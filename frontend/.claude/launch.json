@@ -69,6 +69,16 @@
       ],
       "port": 3014,
       "autoPort": false
+    },
+    {
+      "name": "bladus-frontend-sleepy-3015",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "set BACKEND_API_URL=http://localhost:8099/api/v1&& npx next dev -p 3015"
+      ],
+      "port": 3015,
+      "autoPort": false
     }
   ]
 }

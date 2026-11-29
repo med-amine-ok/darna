@@ -63,5 +63,11 @@
   "dateRange": "{start} – {end}",
   "listSeparator": "{a} · {b}",
   "dataLoadFailedTitle": "Some information could not be loaded",
-  "dataLoadFailedBody": "The service is not answering right now, so this list may be incomplete. Please try again in a moment."
+  "dataLoadFailedBody": "The service is not answering right now, so this list may be incomplete. Please try again in a moment.",
+  "backendWaking": {
+    "title": "BLADUS is waking up",
+    "body": "Our server was resting. Listings will appear here by themselves in a few seconds.",
+    "slowTitle": "Still waking up",
+    "slowBody": "This is taking longer than usual. Reload the page in a moment."
+  }
 }

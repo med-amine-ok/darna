@@ -197,16 +197,90 @@ async function once<T>(path: string, options: ApiOptions): Promise<T> {
   return payload as T;
 }
 
+// ---------------------------------------------------------------------------
+// Cold backend guard (Render free plan sleeps after ~15 min without traffic and
+// needs 30 to 60 s to wake). Without this guard every read of a page waits for
+// its full timeout and retries (about 45 s), longer than the hosting platform
+// lets a page render, so the visitor gets an error page.
+//
+// Before calling the API we make one short health probe (remembered for a
+// minute). If the backend does not answer quickly we stop calling it for a few
+// seconds: reads fail at once with 503 "backend_waking", the data loaders
+// return empty lists and the page renders. The probe itself is what makes
+// Render start the instance, so the next visit (or the client-side refresh of
+// <BackendWakeNotice/>) gets real data.
+// ---------------------------------------------------------------------------
+const PROBE_TIMEOUT_MS = 3_000;
+const HEALTHY_FOR_MS = 60_000;
+const WAKING_FOR_MS = 20_000;
+
+let backendState: { up: boolean; until: number } | null = null;
+let inflightProbe: Promise<boolean> | null = null;
+
+/** Root of the backend (API_BASE without /api/v1 is not needed: health lives under /api/v1). */
+export const HEALTH_URL = `${API_BASE}/health`;
+
+/** One short GET /health. Never throws. */
+export async function probeBackend(timeoutMs = PROBE_TIMEOUT_MS): Promise<boolean> {
+  try {
+    const res = await fetch(HEALTH_URL, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** True when a recent probe found the backend asleep (pages use it to show the waking notice). */
+export function isBackendWaking(): boolean {
+  return Boolean(backendState && !backendState.up && backendState.until > Date.now());
+}
+
+async function backendReady(): Promise<boolean> {
+  const now = Date.now();
+  if (backendState && backendState.until > now) return backendState.up;
+  if (!inflightProbe) {
+    inflightProbe = probeBackend().then((up) => {
+      backendState = { up, until: Date.now() + (up ? HEALTHY_FOR_MS : WAKING_FOR_MS) };
+      inflightProbe = null;
+      return up;
+    });
+  }
+  return inflightProbe;
+}
+
+function markWaking(): void {
+  backendState = { up: false, until: Date.now() + WAKING_FOR_MS };
+}
+
 /** Call the API and return the parsed JSON body (null for 204). Throws ApiError on failure. */
 export async function api<T = unknown>(path: string, options: ApiOptions = {}): Promise<T> {
   const method = options.method ?? "GET";
+  // Reads give up at once while the backend is waking; writes (sign-in, booking)
+  // still try, with their own timeout, because the visitor is waiting on them.
+  if (method === "GET" && !(await backendReady())) {
+    const waking = new ApiError("The server is waking up. Try again in a few seconds.", 503, "backend_waking");
+    waking.stack = `ApiError [backend_waking] GET ${path}`; // expected while Render starts: one log line, no stack
+    throw waking;
+  }
   const canRetry = method === "GET" || Boolean(options.idempotencyKey);
   let retries = canRetry ? options.retries ?? 2 : 0;
   let delay = 250;
   for (;;) {
     try {
-      return await once<T>(path, options);
+      const result = await once<T>(path, options);
+      // Any answer proves the backend is awake (for example a sign-in that woke it).
+      if (!backendState?.up) backendState = { up: true, until: Date.now() + HEALTHY_FOR_MS };
+      return result;
     } catch (error) {
+      if (error instanceof ApiError && error.status < 500 && !backendState?.up) {
+        backendState = { up: true, until: Date.now() + HEALTHY_FOR_MS }; // a 4xx is still an answer
+      }
+      // A read that could not reach the server or timed out: treat the backend as waking,
+      // so the other reads of this page stop waiting too.
+      if (method === "GET" && error instanceof ApiError && (error.code === "backend_unreachable" || error.code === "timeout")) {
+        markWaking();
+        throw error;
+      }
       if (retries <= 0 || !isRetryable(error)) throw error;
       retries -= 1;
       await sleep(delay + Math.random() * 100);

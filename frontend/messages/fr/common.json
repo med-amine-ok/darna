@@ -63,5 +63,11 @@
   "dateRange": "{start} – {end}",
   "listSeparator": "{a} · {b}",
   "dataLoadFailedTitle": "Certaines informations n'ont pas pu être chargées",
-  "dataLoadFailedBody": "Le service ne répond pas pour le moment, cette liste peut donc être incomplète. Veuillez réessayer dans un instant."
+  "dataLoadFailedBody": "Le service ne répond pas pour le moment, cette liste peut donc être incomplète. Veuillez réessayer dans un instant.",
+  "backendWaking": {
+    "title": "BLADUS se réveille",
+    "body": "Notre serveur était en veille. Les annonces s'afficheront ici d'elles-mêmes dans quelques secondes.",
+    "slowTitle": "Toujours en cours de réveil",
+    "slowBody": "Cela prend plus de temps que d'habitude. Rechargez la page dans un instant."
+  }
 }

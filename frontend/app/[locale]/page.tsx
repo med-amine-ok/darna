@@ -19,6 +19,8 @@ import { RevealGroup, RevealItem } from "@/components/motion/Reveal";
 import WilayaTiles from "@/components/home/WilayaTiles";
 import TrustBand from "@/components/home/TrustBand";
 import HostCta from "@/components/home/HostCta";
+import BackendWakeNotice from "@/components/BackendWakeNotice";
+import { isBackendWaking } from "@/lib/api/client";
 import { POPULAR_DESTINATIONS } from "@/components/search/destinations";
 import { wilayaImagery } from "@/lib/imagery";
 import { WILAYAS } from "@/lib/algeria";
@@ -108,10 +110,14 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
     return { key, count };
   });
 
+  // Rendered while the backend slept (Render free plan): lists are empty, the notice refreshes them.
+  const backendWaking = isBackendWaking();
+
   return (
     <div className="relative min-h-[100dvh] flex flex-col overflow-x-hidden">
       {/* Authentic Algerian Hero Section */}
       <HomeHero />
+      {backendWaking && <BackendWakeNotice />}
 
       {/* Main Feed Section */}
       <Container className="max-w-[1360px] lg:px-10 pt-12 pb-20 space-y-16 sm:space-y-20">

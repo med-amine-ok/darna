@@ -5,6 +5,8 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { localeAlternates, OG_LOCALE } from "@/lib/site";
 import SearchResultsClient from "@/components/search/SearchResultsClient";
+import BackendWakeNotice from "@/components/BackendWakeNotice";
+import { isBackendWaking } from "@/lib/api/client";
 import { matchesListing, matchesTrip, parseSideFilters, toFacet, toTripFacet, verticalOf } from "@/components/search/searchFacets";
 
 import { getTrips } from "@/lib/data/trips";
@@ -80,6 +82,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-darnaBg">
+      {isBackendWaking() && <BackendWakeNotice />}
       <SearchResultsClient
         listings={listings}
         trips={trips}

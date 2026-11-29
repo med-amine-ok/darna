@@ -38,11 +38,6 @@ export default function ErrorPage({ error, reset }: ErrorProps) {
             {t("returnHome")}
           </Button>
         </div>
-        {error.digest && (
-          <p className="mt-6 text-meta text-primary-500">
-            {t("errorReference")} <span className="font-mono tabular-nums" dir="ltr">{error.digest}</span>
-          </p>
-        )}
       </div>
     </div>
   );
