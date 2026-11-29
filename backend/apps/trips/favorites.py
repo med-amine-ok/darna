@@ -7,7 +7,7 @@ answers 404, and ``GET /me/favorites`` shows the trip card.
 """
 
 from .models import Trip
-from .selectors import public_trips
+from .selectors import public_trips, with_trip_card_extras
 from .serializers import TripCardSerializer
 
 
@@ -18,7 +18,7 @@ def trip_exists(target_id) -> bool:
 
 def trip_cards(target_ids, request) -> dict:
     """``{id: (card, is_available)}``: the public card when visible now, else a title-only card marked unavailable."""
-    public = {row.pk: row for row in public_trips().filter(pk__in=target_ids)}
+    public = {row.pk: row for row in with_trip_card_extras(public_trips()).filter(pk__in=target_ids)}
     out = {}
     for row in Trip.objects.alive().filter(pk__in=target_ids).only("id", "title"):
         if row.pk in public:

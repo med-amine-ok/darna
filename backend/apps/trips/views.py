@@ -13,6 +13,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.accounts.permissions import IsAdmin
 from apps.catalog.api import page_schema, paginated, query_bool, query_date, query_int
 from apps.catalog.serializers import AdminStatusChangeSerializer, HostStatusChangeSerializer
@@ -48,7 +49,7 @@ def _uuid_param(request, name: str) -> str | None:
     return raw
 
 
-class TripSearchView(APIView):
+class TripSearchView(PublicCacheMixin, APIView):
     """``GET /trips``: filters ``trip_type``, ``wilaya``, ``max_price``, ``from``/``to``, ``host_account``, ``sort``."""
 
     permission_classes = [AllowAny]
@@ -65,7 +66,7 @@ class TripSearchView(APIView):
         return paginated(request, qs, TripCardSerializer)
 
 
-class TripDetailView(APIView):
+class TripDetailView(PublicCacheMixin, APIView):
     """``GET /trips/{id_or_slug}``: public trip page."""
 
     permission_classes = [AllowAny]
@@ -73,11 +74,11 @@ class TripDetailView(APIView):
 
     def get(self, request, key):
         """The trip, if public, else 404."""
-        trip = selectors.get_public_trip(key)
+        trip = selectors.get_public_trip(key, full=True)
         return Response(TripDetailSerializer(trip, context={"request": request}).data)
 
 
-class TripDeparturesView(APIView):
+class TripDeparturesView(PublicCacheMixin, APIView):
     """``GET /trips/{id_or_slug}/departures``: upcoming open departures with seats left."""
 
     permission_classes = [AllowAny]
@@ -102,6 +103,7 @@ def host_trip_for(request, trip_id):
 def _trip_response(request, trip, status_code=status.HTTP_200_OK):
     """Reload and answer with the host shape."""
     trip.refresh_from_db()
+    trip.__dict__.pop("upcoming", None)  # prefetched list of selectors.with_trip_extras, now stale
     return Response(HostTripSerializer(trip, context={"request": request}).data, status=status_code)
 
 
@@ -113,7 +115,7 @@ class HostTripListView(APIView):
         """Trips of the active workspace."""
         ctx = get_host_context(request)
         ctx.require("trips.manage")
-        return paginated(request, selectors.host_trips(ctx.host_account), HostTripSerializer)
+        return paginated(request, selectors.with_trip_extras(selectors.host_trips(ctx.host_account)), HostTripSerializer)
 
     @extend_schema(request=TripWriteSerializer, responses={201: HostTripSerializer})
     def post(self, request):
@@ -132,7 +134,10 @@ class HostTripDetailView(APIView):
     @extend_schema(responses=HostTripSerializer)
     def get(self, request, trip_id):
         """One of my trips."""
-        return _trip_response(request, host_trip_for(request, trip_id))
+        ctx = get_host_context(request)
+        ctx.require("trips.manage")
+        trip = selectors.get_host_trip(ctx.host_account, trip_id, full=True)
+        return Response(HostTripSerializer(trip, context={"request": request}).data)
 
     @extend_schema(request=TripWriteSerializer, responses=HostTripSerializer)
     def patch(self, request, trip_id):
@@ -252,7 +257,7 @@ class AdminTripListView(APIView):
             status=request.query_params.get("status"), trip_type=request.query_params.get("trip_type"),
             host=request.query_params.get("host"), deleted=bool(query_bool(request, "deleted")),
         )
-        return paginated(request, qs, AdminTripSerializer)
+        return paginated(request, selectors.with_trip_extras(qs), AdminTripSerializer)
 
 
 class AdminTripDetailView(APIView):
@@ -263,7 +268,7 @@ class AdminTripDetailView(APIView):
 
     def get(self, request, trip_id):
         """Any trip."""
-        return Response(AdminTripSerializer(selectors.get_admin_trip(trip_id), context={"request": request}).data)
+        return Response(AdminTripSerializer(selectors.get_admin_trip(trip_id, full=True), context={"request": request}).data)
 
 
 class AdminTripStatusView(APIView):
@@ -287,4 +292,5 @@ class AdminTripStatusView(APIView):
             reason_code=values.get("reason_code") or None,
         )
         trip.refresh_from_db()
+        trip.__dict__.pop("upcoming", None)  # prefetched list of selectors.with_trip_extras, now stale
         return Response(AdminTripSerializer(trip, context={"request": request}).data)

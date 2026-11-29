@@ -594,7 +594,7 @@ class ListingDetailSerializer(ListingCardSerializer):
 
     def get_amenities(self, obj) -> list[dict]:
         """Amenities of the listing."""
-        return AmenitySerializer([link.amenity for link in obj.amenity_links.select_related("amenity")], many=True).data
+        return AmenitySerializer([link.amenity for link in obj.amenity_links.all()], many=True).data
 
     def get_photos(self, obj) -> list[dict]:
         """Every photo, in gallery order."""
@@ -602,12 +602,19 @@ class ListingDetailSerializer(ListingCardSerializer):
 
     def get_room_types(self, obj) -> list[dict]:
         """Active room types (hotels and hostels only)."""
-        rooms = RoomType.objects.alive().filter(listing=obj, is_active=True).select_related("listing")
+        prefetched = getattr(obj, "rooms_alive", None)  # selectors.with_listing_extras
+        if prefetched is not None:
+            rooms = [room for room in prefetched if room.is_active]
+        else:
+            rooms = RoomType.objects.alive().filter(listing=obj, is_active=True).select_related("listing")
         return RoomTypeSerializer(rooms, many=True).data
 
     def get_services(self, obj) -> list[dict]:
         """Active services of a hotel or hostel (DEC-017)."""
-        return PropertyServiceSerializer(obj.services.filter(is_active=True).select_related("listing"), many=True).data
+        services = getattr(obj, "active_services", None)  # selectors.with_listing_extras
+        if services is None:
+            services = obj.services.filter(is_active=True).select_related("listing")
+        return PropertyServiceSerializer(services, many=True).data
 
     def get_cancellation_policy(self, obj) -> dict | None:
         """Policy and refund windows (BR-CAN-01)."""
@@ -672,7 +679,9 @@ class HostListingSerializer(ListingDetailSerializer):
 
     def get_room_types(self, obj) -> list[dict]:
         """Every non-deleted room type, active or not."""
-        rooms = RoomType.objects.alive().filter(listing=obj).select_related("listing")
+        rooms = getattr(obj, "rooms_alive", None)  # selectors.with_listing_extras
+        if rooms is None:
+            rooms = RoomType.objects.alive().filter(listing=obj).select_related("listing").prefetch_related("amenity_links", "photos")
         return HostRoomTypeSerializer(rooms, many=True).data
 
     def get_allowed_status_changes(self, obj) -> list[str]:

@@ -8,6 +8,7 @@ from django.db.models import Max
 from django.utils import timezone
 
 from apps.core.errors import ConflictError, DomainError, NotFoundError
+from apps.core.request_cache import forget, memo
 
 from .models import (
     DEFAULTS,
@@ -25,6 +26,15 @@ def get_settings() -> dict:
 
     Always returns every key of ``DEFAULTS``, even on an empty database.
     """
+    values = memo(_SETTINGS_MEMO, _load_settings)
+    # A copy per caller: the memoised dictionary must never be changed by one of them.
+    return {**values, "commission_bp": dict(values["commission_bp"])}
+
+
+_SETTINGS_MEMO = "config.platform_settings"
+
+
+def _load_settings() -> dict:
     current = PlatformSettings.objects.filter(is_current=True).first()
     values = {**DEFAULTS, **(current.data if current else {})}
     values["commission_bp"] = {**DEFAULTS["commission_bp"], **values.get("commission_bp", {})}
@@ -76,7 +86,9 @@ def update_settings(changes: dict, *, actor) -> PlatformSettings:
     if current:
         current.is_current = False
         current.save(update_fields=["is_current"])
-    return PlatformSettings.objects.create(version=next_version, data=data, is_current=True, created_by=actor)
+    row = PlatformSettings.objects.create(version=next_version, data=data, is_current=True, created_by=actor)
+    forget(_SETTINGS_MEMO)
+    return row
 
 
 @transaction.atomic

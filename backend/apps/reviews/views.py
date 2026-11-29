@@ -16,6 +16,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.accounts.permissions import IsAdmin
 from apps.core.errors import DomainError
 from apps.hosts.context import IsHost, get_host_context
@@ -47,7 +48,7 @@ def _review_page(request, qs, **extra) -> Response:
 # ---------------------------------------------------------------------------
 # Public lists (BR-REV-02, BR-REV-03, BR-REV-04)
 # ---------------------------------------------------------------------------
-class ListingReviewListView(APIView):
+class ListingReviewListView(PublicCacheMixin, APIView):
     """``GET /listings/{listing_id}/reviews``: published guest reviews of a public listing, with its rating summary."""
 
     permission_classes = [AllowAny]
@@ -60,7 +61,7 @@ class ListingReviewListView(APIView):
         return _review_page(request, qs, summary=selectors.rating_summary(qs))
 
 
-class TripReviewListView(APIView):
+class TripReviewListView(PublicCacheMixin, APIView):
     """``GET /trips/{trip_id}/reviews``: published guest reviews of a public trip, with its rating summary."""
 
     permission_classes = [AllowAny]
@@ -73,7 +74,7 @@ class TripReviewListView(APIView):
         return _review_page(request, qs, summary=selectors.rating_summary(qs))
 
 
-class UserReviewListView(APIView):
+class UserReviewListView(PublicCacheMixin, APIView):
     """``GET /users/{user_id}/reviews``: reviews written by a person (``role=author``) or received as a host (default)."""
 
     permission_classes = [AllowAny]

@@ -172,6 +172,8 @@ class Booking(UUIDModel, TimeStampedModel):
 
         ordering = ["-created_at"]
         indexes = [
+            # Admin booking list: newest first over every booking (audit 2026-11).
+            models.Index(fields=["-created_at"], name="booking_created_desc"),
             models.Index(fields=["guest", "status"]),
             models.Index(fields=["host_account", "status"]),
             models.Index(fields=["listing", "status", "check_in"]),

@@ -99,6 +99,11 @@ class LedgerTransaction(UUIDModel):
     class Meta:
         """Database options: ordering, indexes and constraints of this model."""
         ordering = ["-occurred_at"]
+        indexes = [
+            # Date windows of the finance summary, earnings, invoices and the ledger list (audit 2026-11).
+            models.Index(fields=["kind", "occurred_at"], name="ledger_tx_kind_occurred"),
+            models.Index(fields=["-occurred_at"], name="ledger_tx_occurred_desc"),
+        ]
         constraints = [
             # BR-PAY-04: the commission of a booking is posted once.
             models.UniqueConstraint(fields=["booking_id"], condition=models.Q(kind="commission"), name="ledger_one_commission_per_booking"),

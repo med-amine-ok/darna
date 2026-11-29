@@ -23,7 +23,7 @@ MAX_CHARS = 100
 
 def _hosts(q: str, limit: int) -> list[dict]:
     """Host accounts by organisation name or the solo host's name, email or phone."""
-    rows = host_selectors.admin_host_accounts().filter(
+    rows = host_selectors.admin_host_accounts().prefetch_related(None).filter(
         Q(organization__display_name__icontains=q) | Q(organization__legal_name__icontains=q)
         | Q(user__first_name_latin__icontains=q) | Q(user__last_name_latin__icontains=q)
         | Q(user__full_name_ar__icontains=q) | Q(user__email__icontains=q) | Q(user__phone_e164__icontains=q)
@@ -41,7 +41,7 @@ def _listings(q: str, limit: int) -> list[dict]:
 
 def _trips(q: str, limit: int) -> list[dict]:
     """Trips by reference or title."""
-    rows = trip_selectors.admin_trips().filter(Q(reference__iexact=q) | Q(title__icontains=q))[:limit]
+    rows = trip_selectors.admin_trips().prefetch_related(None).filter(Q(reference__iexact=q) | Q(title__icontains=q))[:limit]
     return [{"type": "trip", "id": str(x.id), "title": x.title, "subtitle": f"{x.reference} - {x.status}",
              "href": f"/trips/{x.id}"} for x in rows]
 

@@ -124,7 +124,8 @@ class TripCardSerializer(serializers.ModelSerializer):
 
     def get_next_departure(self, obj) -> dict | None:
         """The soonest open departure."""
-        first = selectors.upcoming_departures(obj).first()
+        upcoming = selectors.upcoming_departures(obj)
+        first = (upcoming[0] if upcoming else None) if isinstance(upcoming, list) else upcoming.first()
         return DepartureSerializer(first).data if first else None
 
     def get_rating_avg(self, obj) -> float | None:

@@ -2,7 +2,7 @@
 
 import uuid
 
-from django.db.models import Case, F, Q, QuerySet, When
+from django.db.models import Case, F, Prefetch, Q, QuerySet, When
 
 from .models import (
     HostAccount,
@@ -92,13 +92,24 @@ def documents_of(account: HostAccount) -> QuerySet[HostDocument]:
     return HostDocument.objects.alive().filter(host_account=account).order_by("-created_at")
 
 
+def with_owner(accounts: QuerySet[HostAccount]) -> QuerySet[HostAccount]:
+    """
+    Prefetch the active owner membership (and its user) of organisation accounts.
+
+    One query for the whole page instead of two per row; read it with
+    ``account.organization.owner_memberships`` (a list, empty when none).
+    """
+    owners = Membership.objects.filter(role=MembershipRole.OWNER, is_active=True).select_related("user")
+    return accounts.prefetch_related(Prefetch("organization__memberships", queryset=owners, to_attr="owner_memberships"))
+
+
 def admin_host_accounts(*, verification_status: str = "", host_type: str = "") -> QuerySet[HostAccount]:
     """
     Host accounts for the admin list, newest submissions first.
 
     ``host_type`` is ``individual``, ``agency``, ``hotel`` or ``hostel``.
     """
-    accounts = HostAccount.objects.alive().select_related("user", "organization")
+    accounts = with_owner(HostAccount.objects.alive().select_related("user", "organization"))
     if verification_status:
         accounts = accounts.filter(verification_status=verification_status)
     if host_type == "individual":
@@ -110,7 +121,7 @@ def admin_host_accounts(*, verification_status: str = "", host_type: str = "") -
 
 def admin_host_account(host_account_id) -> HostAccount | None:
     """One host account (not deleted) for the admin detail page, or ``None``."""
-    return HostAccount.objects.alive().select_related("user", "organization").filter(pk=host_account_id).first()
+    return with_owner(HostAccount.objects.alive().select_related("user", "organization")).filter(pk=host_account_id).first()
 
 
 def public_organizations(*, business_category: str = "") -> QuerySet[Organization]:

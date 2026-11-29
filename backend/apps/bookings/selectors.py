@@ -12,13 +12,13 @@ import uuid
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 
-from django.db.models import QuerySet
+from django.db.models import Prefetch, QuerySet
 
 from apps.core.errors import NotFoundError
 from apps.core.timeutils import business_tz
 from apps.ledger import selectors as ledger_selectors
 
-from .models import BLOCKING_STATUSES, Booking, BookingStatus, InventoryKind, Refund
+from .models import BLOCKING_STATUSES, Booking, BookingEvent, BookingStatus, InventoryKind, Refund
 
 # Related rows every booking list shows (one query instead of one per row).
 _RELATED = (
@@ -97,10 +97,19 @@ def get_host_booking(host_account, booking_id) -> Booking:
     return _by_id(host_bookings(host_account), booking_id)
 
 
+def _with_admin_extras(qs: QuerySet) -> QuerySet:
+    """
+    What AdminBookingSerializer reads per row, loaded for the whole page:
+    the history with each actor (one query) and the dispute (joined).
+    """
+    events = BookingEvent.objects.select_related("actor").order_by("created_at", "id")
+    return qs.select_related("dispute").prefetch_related(Prefetch("events", queryset=events))
+
+
 def admin_bookings(*, status: str | None = None, host: str | None = None, listing: str | None = None,
                    guest: str | None = None, reference: str | None = None) -> QuerySet:
     """Every booking for the admin, newest first. Filters: status (comma list), host, listing, guest ids, reference."""
-    qs = Booking.objects.select_related(*_RELATED)
+    qs = _with_admin_extras(Booking.objects.select_related(*_RELATED))
     if statuses := _csv(status):
         qs = qs.filter(status__in=statuses)
     for field, value in (("host_account_id", host), ("listing_id", listing), ("guest_id", guest)):
@@ -116,7 +125,7 @@ def admin_bookings(*, status: str | None = None, host: str | None = None, listin
 
 def get_admin_booking(booking_id) -> Booking:
     """Any booking by id, for an admin; else 404."""
-    return _by_id(Booking.objects.select_related(*_RELATED), booking_id)
+    return _by_id(_with_admin_extras(Booking.objects.select_related(*_RELATED)), booking_id)
 
 
 # ---------------------------------------------------------------------------
@@ -151,6 +160,8 @@ def host_earnings(host_account, start: date, end: date) -> dict:
                                             completed_at__gte=lo, completed_at__lt=hi))
     kept = ledger_selectors.commission_kept_by_booking([b.id for b in upcoming + completed])
     refunds = Refund.objects.filter(booking__host_account=host_account, created_at__gte=lo, created_at__lt=hi)
+    # One grouped query for every month (was one SUM per month).
+    commission_by_month = ledger_selectors.net_commission_by_month(host_account, start, end)
     months = []
     cursor = start.replace(day=1)
     while cursor <= end:
@@ -160,14 +171,15 @@ def host_earnings(host_account, start: date, end: date) -> dict:
         months.append({
             "month": cursor.strftime("%Y-%m"),
             "completed_minor": sum(_host_net(b, kept) for b in in_month),
-            "commission_minor": ledger_selectors.net_commission_minor(host_account, first, last),
+            "commission_minor": commission_by_month.get(cursor.strftime("%Y-%m"), 0),
         })
         cursor = nxt
     return {
         "from": start, "to": end,
         "upcoming_minor": sum(_host_net(b, kept) for b in upcoming),
         "completed_minor": sum(_host_net(b, kept) for b in completed),
-        "commission_paid_minor": ledger_selectors.net_commission_minor(host_account, start, end),
+        # The months cover exactly [start, end], so their sum is the period total.
+        "commission_paid_minor": sum(commission_by_month.values()),
         "refunds_owed_minor": sum(r.amount_minor for r in refunds),
         "by_month": months,
     }

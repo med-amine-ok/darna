@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.core.errors import DomainError, NotFoundError
 
 from . import selectors
@@ -26,7 +27,7 @@ def query_int(raw: str | None, name: str, default: int | None = None) -> int | N
         raise DomainError(f"'{name}' must be a whole number.", code="invalid") from exc
 
 
-class WilayaListView(APIView):
+class WilayaListView(PublicCacheMixin, APIView):
     """``GET /geo/wilayas``: the 69 wilayas, names in the ``Accept-Language`` language."""
 
     permission_classes = [AllowAny]
@@ -38,7 +39,7 @@ class WilayaListView(APIView):
         return Response({"results": data})
 
 
-class WilayaCommunesView(APIView):
+class WilayaCommunesView(PublicCacheMixin, APIView):
     """``GET /geo/wilayas/{code}/communes``: communes of one wilaya."""
 
     permission_classes = [AllowAny]
@@ -53,7 +54,7 @@ class WilayaCommunesView(APIView):
         return Response({"results": CommuneSerializer(communes, many=True, context={"request": request}).data})
 
 
-class CommuneSearchView(APIView):
+class CommuneSearchView(PublicCacheMixin, APIView):
     """``GET /geo/communes?q=``: autocomplete of communes (at most 20 results)."""
 
     permission_classes = [AllowAny]

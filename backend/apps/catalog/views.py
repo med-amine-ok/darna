@@ -23,6 +23,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.accounts.permissions import IsAdmin
 from apps.core.errors import NotFoundError
 from apps.hosts.context import get_host_context
@@ -69,7 +70,7 @@ from .types import EXPERIENCE_TYPE_LABELS, TRIP_TYPE_LABELS, VERTICAL_LABELS, la
 # ---------------------------------------------------------------------------
 # Public
 # ---------------------------------------------------------------------------
-class ListingSearchView(APIView):
+class ListingSearchView(PublicCacheMixin, APIView):
     """``GET /listings``: public search with filters, dates and map box (BR-SRC-01, BR-AVL-05)."""
 
     permission_classes = [AllowAny]
@@ -85,7 +86,7 @@ class ListingSearchView(APIView):
         return paginated(request, results, ListingCardSerializer)
 
 
-class ListingDetailView(APIView):
+class ListingDetailView(PublicCacheMixin, APIView):
     """``GET /listings/{id_or_reference}``: the public listing page."""
 
     permission_classes = [AllowAny]
@@ -93,11 +94,11 @@ class ListingDetailView(APIView):
 
     def get(self, request, key):
         """Return the listing if it is public (BR-SRC-01), else 404."""
-        listing = selectors.get_public_listing(key)
+        listing = selectors.get_public_listing(key, full=True)
         return Response(ListingDetailSerializer(listing, context={"request": request}).data)
 
 
-class ListingServicesView(APIView):
+class ListingServicesView(PublicCacheMixin, APIView):
     """``GET /listings/{id}/services``: services of a public hotel or hostel (DEC-017)."""
 
     permission_classes = [AllowAny]
@@ -182,9 +183,16 @@ def host_listing_for(request, listing_id, permission: str = "listings.manage"):
     return selectors.get_host_listing(ctx.host_account, listing_id)
 
 
+def _drop_prefetched(listing) -> None:
+    """Forget the lists loaded by selectors.with_listing_extras (stale after a write)."""
+    for name in ("rooms_alive", "active_services"):
+        listing.__dict__.pop(name, None)
+
+
 def _host_listing_response(request, listing, status_code=status.HTTP_200_OK):
     """Reload the listing and answer with the host shape."""
     listing.refresh_from_db()
+    _drop_prefetched(listing)
     return Response(HostListingSerializer(listing, context={"request": request}).data, status=status_code)
 
 
@@ -196,7 +204,7 @@ class HostListingListView(APIView):
         """Listings of the active workspace, optionally ``?status=draft,published``."""
         ctx = get_host_context(request)
         ctx.require("listings.manage")
-        qs = selectors.host_listings(ctx.host_account)
+        qs = selectors.with_listing_extras(selectors.host_listings(ctx.host_account))
         if status_filter := request.query_params.get("status"):
             qs = qs.filter(status__in=status_filter.split(","))
         return paginated(request, qs, HostListingSerializer)
@@ -218,7 +226,10 @@ class HostListingDetailView(APIView):
     @extend_schema(responses=HostListingSerializer)
     def get(self, request, listing_id):
         """One of my listings, with private fields."""
-        return _host_listing_response(request, host_listing_for(request, listing_id))
+        ctx = get_host_context(request)
+        ctx.require("listings.manage")
+        listing = selectors.get_host_listing(ctx.host_account, listing_id, full=True)
+        return Response(HostListingSerializer(listing, context={"request": request}).data)
 
     @extend_schema(request=ListingWriteSerializer, responses=HostListingSerializer)
     def patch(self, request, listing_id):
@@ -386,6 +397,7 @@ class HostServiceDetailView(APIView):
 def _admin_listing_response(request, listing):
     """Reload the listing and answer with the admin shape."""
     listing.refresh_from_db()
+    _drop_prefetched(listing)
     return Response(AdminListingSerializer(listing, context={"request": request}).data)
 
 
@@ -412,7 +424,7 @@ class AdminListingDetailView(APIView):
 
     def get(self, request, listing_id):
         """Any listing, even deleted."""
-        listing = selectors.get_admin_listing(listing_id)
+        listing = selectors.get_admin_listing(listing_id, full=True)
         return Response(AdminListingSerializer(listing, context={"request": request}).data)
 
     @extend_schema(responses={204: None})

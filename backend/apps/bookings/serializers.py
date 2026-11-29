@@ -274,8 +274,11 @@ class AdminBookingSerializer(HostBookingSerializer):
     @extend_schema_field(serializers.DictField(allow_null=True))
     def get_dispute(self, obj: Booking) -> dict | None:
         """The dispute of the booking, if one was opened (R2, BR-CAN-05)."""
-        dispute = Dispute.objects.filter(booking=obj).first()
-        return DisputeSerializer(dispute).data if dispute else None
+        try:
+            dispute = obj.dispute  # joined by selectors._with_admin_extras (no query per row)
+        except Dispute.DoesNotExist:
+            return None
+        return DisputeSerializer(dispute).data
 
 
 class StayCodeSerializer(serializers.Serializer):

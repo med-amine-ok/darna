@@ -8,7 +8,7 @@ non-deleted host accounts (BR-SRC-01 applied to trips).
 import uuid
 from datetime import date
 
-from django.db.models import Exists, OuterRef, QuerySet
+from django.db.models import Exists, OuterRef, Prefetch, QuerySet
 
 from apps.core.errors import NotFoundError
 from apps.core.timeutils import business_today
@@ -23,22 +23,48 @@ def _csv(value: str | None) -> list[str]:
     return [v.strip() for v in (value or "").split(",") if v.strip()]
 
 
+# Everything a trip serializer reads beyond the row itself, loaded for a whole page.
+_TRIP_JOINS = ("host_account", "host_account__organization", "host_account__user", "start_commune",
+               "start_commune__wilaya", "cancellation_policy")
+
+
+def with_trip_card_extras(qs: QuerySet) -> QuerySet:
+    """
+    What a trip card reads (TripCardSerializer), for a whole page in a fixed
+    number of queries: photos and upcoming open departures (``trip.upcoming``).
+    """
+    upcoming = TripDeparture.objects.filter(status__in=OPEN_DEPARTURE_STATUSES, starts_on__gte=business_today()).order_by("starts_on")
+    return qs.select_related(*_TRIP_JOINS).prefetch_related(
+        "photos", Prefetch("departures", queryset=upcoming, to_attr="upcoming"),
+    )
+
+
+def with_trip_extras(qs: QuerySet) -> QuerySet:
+    """Card extras plus every departure and the itinerary (trip page, host and admin serializers)."""
+    return with_trip_card_extras(qs).prefetch_related("departures", "itinerary")
+
+
 def public_trips() -> QuerySet:
     """Trips guests may see: published, alive, agency approved and alive."""
-    return (
+    qs = (
         Trip.objects.alive()
         .filter(
             status=ListingStatus.PUBLISHED,
             host_account__verification_status=VerificationStatus.APPROVED,
             host_account__deleted_at__isnull=True,
         )
-        .select_related("host_account", "host_account__organization", "start_commune", "start_commune__wilaya",
-                        "cancellation_policy")
     )
+    return qs.select_related(*_TRIP_JOINS)
 
 
-def upcoming_departures(trip: Trip) -> QuerySet:
-    """Departures of a trip that start today or later and still accept bookings, soonest first."""
+def upcoming_departures(trip: Trip):
+    """
+    Departures of a trip that start today or later and still accept bookings, soonest first.
+
+    Uses the ``upcoming`` prefetch of :func:`with_trip_extras` when present (a list), else queries.
+    """
+    if hasattr(trip, "upcoming"):
+        return trip.upcoming
     return trip.departures.filter(status__in=OPEN_DEPARTURE_STATUSES, starts_on__gte=business_today()).order_by("starts_on")
 
 
@@ -54,7 +80,7 @@ def search_trips(*, trip_type: str | None = None, wilaya: int | None = None, max
     ``host_account``: only the trips of one agency (its public page).
     Sort: ``price``, ``-price``, ``rating``, ``newest`` (default).
     """
-    qs = public_trips()
+    qs = with_trip_card_extras(public_trips())
     if types := _csv(trip_type):
         qs = qs.filter(trip_type__in=types)
     if wilaya:
@@ -79,9 +105,13 @@ def search_trips(*, trip_type: str | None = None, wilaya: int | None = None, max
     return qs.order_by(*order, "-created_at")
 
 
-def get_public_trip(key: str) -> Trip:
-    """One public trip by id or slug, else 404 (the website links trips by slug)."""
-    qs = public_trips()
+def get_public_trip(key: str, *, full: bool = False) -> Trip:
+    """
+    One public trip by id or slug, else 404 (the website links trips by slug).
+
+    ``full=True`` also loads what TripDetailSerializer reads (the trip page).
+    """
+    qs = with_trip_extras(public_trips()) if full else public_trips()
     try:
         trip = qs.filter(id=uuid.UUID(str(key))).first()
     except ValueError:
@@ -92,13 +122,18 @@ def get_public_trip(key: str) -> Trip:
 
 
 def host_trips(host_account) -> QuerySet:
-    """Every non-deleted trip of a host account. Always scope host queries with this."""
-    return Trip.objects.alive().filter(host_account=host_account).select_related("start_commune", "cancellation_policy")
+    """
+    Every non-deleted trip of a host account. Always scope host queries with this.
+
+    Light (writes use it); wrap it in :func:`with_trip_extras` before serializing.
+    """
+    return Trip.objects.alive().filter(host_account=host_account).select_related(*_TRIP_JOINS)
 
 
-def get_host_trip(host_account, trip_id) -> Trip:
-    """One trip of this host account, else 404."""
-    trip = host_trips(host_account).filter(id=trip_id).first()
+def get_host_trip(host_account, trip_id, *, full: bool = False) -> Trip:
+    """One trip of this host account, else 404. ``full=True`` for the trip page."""
+    qs = host_trips(host_account)
+    trip = (with_trip_extras(qs) if full else qs).filter(id=trip_id).first()
     if trip is None:
         raise NotFoundError("Trip not found.")
     return trip
@@ -114,12 +149,13 @@ def admin_trips(*, status: str | None = None, trip_type: str | None = None, host
         qs = qs.filter(trip_type__in=types)
     if host:
         qs = qs.filter(host_account_id=host)
-    return qs.select_related("host_account", "host_account__organization").order_by("submitted_at", "created_at")
+    return qs.select_related(*_TRIP_JOINS).order_by("submitted_at", "created_at")
 
 
-def get_admin_trip(trip_id) -> Trip:
-    """Any trip, deleted or not, for an admin; 404 when unknown."""
-    trip = Trip.objects.filter(id=trip_id).first()
+def get_admin_trip(trip_id, *, full: bool = False) -> Trip:
+    """Any trip, deleted or not, for an admin; 404 when unknown. ``full=True`` for the detail page."""
+    qs = Trip.objects.all()
+    trip = (with_trip_extras(qs) if full else qs).filter(id=trip_id).first()
     if trip is None:
         raise NotFoundError("Trip not found.")
     return trip

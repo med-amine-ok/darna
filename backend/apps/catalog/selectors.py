@@ -17,7 +17,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.db import connection
-from django.db.models import CharField, Count, F, Func, OuterRef, Q, QuerySet, Subquery, Sum, Value
+from django.db.models import CharField, Count, F, Func, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
@@ -31,6 +31,7 @@ from .models import (
     FeaturedPlacement,
     InventoryKind,
     Listing,
+    PropertyService,
     PropertyType,
     RoomType,
 )
@@ -76,13 +77,14 @@ def public_listings() -> QuerySet:
     )
 
 
-def get_public_listing(key: str) -> Listing:
+def get_public_listing(key: str, *, full: bool = False) -> Listing:
     """
     One public listing by its UUID or its reference (``LST-7K2M9Q``), else 404.
 
     The website links listings by reference; the apps use the id.
     """
-    queryset = public_listings()
+    # full=True: room types and services too (the listing page); lookups by other apps stay light.
+    queryset = with_listing_extras(public_listings()) if full else public_listings()
     try:
         listing = queryset.filter(id=uuid.UUID(str(key))).first()
     except ValueError:
@@ -310,16 +312,48 @@ def search_listings(
     return qs
 
 
+_LISTING_JOINS = (
+    "host_account", "host_account__organization", "host_account__user", "commune", "commune__wilaya",
+    "property_type", "category", "cancellation_policy", "vehicle_detail", "experience_detail",
+)
+
+
+def with_listing_extras(qs: QuerySet) -> QuerySet:
+    """
+    Load what the listing detail, host and admin serializers read, in a fixed
+    number of queries whatever the page size: photos, amenities, room types
+    (``listing.rooms_alive``, each with its amenities and photos) and active
+    services (``listing.active_services``).
+    """
+    rooms = RoomType.objects.alive().prefetch_related("amenity_links", "photos")
+    services = PropertyService.objects.filter(is_active=True)
+    return qs.select_related(*_LISTING_JOINS).prefetch_related(
+        "photos", "amenity_links__amenity",
+        Prefetch("room_types", queryset=rooms, to_attr="rooms_alive"),
+        Prefetch("services", queryset=services, to_attr="active_services"),
+    )
+
+
 def host_listings(host_account) -> QuerySet:
-    """Every non-deleted listing of one host account (host dashboard). Always scope host queries with this."""
+    """
+    Every non-deleted listing of one host account. Always scope host queries with this.
+
+    Light on purpose (writes and the calendar use it); wrap it in
+    :func:`with_listing_extras` before serializing full listings.
+    """
     return Listing.objects.alive().filter(host_account=host_account).select_related(
         "commune", "property_type", "category", "cancellation_policy"
     )
 
 
-def get_host_listing(host_account, listing_id) -> Listing:
-    """One listing of this host account, else 404 (someone else's listing looks like a missing one)."""
-    listing = host_listings(host_account).filter(id=listing_id).first()
+def get_host_listing(host_account, listing_id, *, full: bool = False) -> Listing:
+    """
+    One listing of this host account, else 404 (someone else's listing looks like a missing one).
+
+    ``full=True`` also loads what HostListingSerializer reads (read endpoints).
+    """
+    qs = host_listings(host_account)
+    listing = (with_listing_extras(qs) if full else qs).filter(id=listing_id).first()
     if listing is None:
         raise NotFoundError("Listing not found.")
     return listing
@@ -344,9 +378,10 @@ def admin_listings(*, status: str | None = None, vertical: str | None = None, ho
     )
 
 
-def get_admin_listing(listing_id) -> Listing:
-    """Any listing, deleted or not, for an admin; 404 when the id is unknown."""
-    listing = Listing.objects.filter(id=listing_id).first()
+def get_admin_listing(listing_id, *, full: bool = False) -> Listing:
+    """Any listing, deleted or not, for an admin; 404 when unknown. ``full=True`` for the detail page."""
+    qs = Listing.objects.all()
+    listing = (with_listing_extras(qs) if full else qs).filter(id=listing_id).first()
     if listing is None:
         raise NotFoundError("Listing not found.")
     return listing

@@ -22,6 +22,8 @@ def _test_settings(settings):
     settings.PHONE_OTP_REQUIRED = True
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+    # Tests read right after they write; the public cache has its own tests (apps/core/tests/test_public_cache.py).
+    settings.PUBLIC_CACHE_SECONDS = 0
     settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "DEFAULT_THROTTLE_CLASSES": [], "DEFAULT_THROTTLE_RATES": {}}
     cache.clear()
     MemorySmsBackend.outbox.clear()

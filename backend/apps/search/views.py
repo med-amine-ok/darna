@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.catalog.api import SEARCH_PARAMETERS, search_filters
 from apps.catalog.serializers import MoneyInputSerializer
 
@@ -53,7 +54,7 @@ def _locale(request) -> str:
     return code if code in ("en", "fr", "ar") else "fr"
 
 
-class ListingFacetsView(APIView):
+class ListingFacetsView(PublicCacheMixin, APIView):
     """``GET /listings/facets``: counts per filter value for the current search (BR-SRC-01, BR-SRC-04)."""
 
     permission_classes = [AllowAny]
@@ -64,7 +65,7 @@ class ListingFacetsView(APIView):
         return Response(selectors.listing_facets(search_filters(request), _locale(request)))
 
 
-class ListingMapView(APIView):
+class ListingMapView(PublicCacheMixin, APIView):
     """``GET /listings/map``: map pins (public points, BR-SRC-03) of the current search, at most 500."""
 
     permission_classes = [AllowAny]

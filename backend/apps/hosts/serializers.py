@@ -385,11 +385,24 @@ class AdminHostAccountSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def _owner(self, account: HostAccount):
-        """The solo host, or the active owner of the organisation (BR-ORG-04)."""
+        """
+        The solo host, or the active owner of the organisation (BR-ORG-04).
+
+        Uses the ``owner_memberships`` prefetch of ``selectors.with_owner`` when
+        present and remembers the answer on the row (three fields read it).
+        """
         if account.user_id:
             return account.user
-        member = account.organization.memberships.filter(role=MembershipRole.OWNER, is_active=True).first()
-        return member.user if member else None
+        if hasattr(account, "_owner_cache"):
+            return account._owner_cache
+        org = account.organization
+        prefetched = getattr(org, "owner_memberships", None)
+        if prefetched is not None:
+            member = prefetched[0] if prefetched else None
+        else:
+            member = org.memberships.filter(role=MembershipRole.OWNER, is_active=True).select_related("user").first()
+        account._owner_cache = member.user if member else None
+        return account._owner_cache
 
     def get_owner(self, account: HostAccount) -> dict | None:
         """Owner as ``UserRef``: id and display name."""

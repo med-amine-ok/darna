@@ -13,6 +13,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.accounts.permissions import IsAdmin
 from apps.accounts.views import client_ip
 from apps.core.errors import NotFoundError
@@ -41,7 +42,7 @@ def admin_settings_body() -> dict:
     return admin_settings_data(selectors.current_version(), services.get_settings())
 
 
-class PublicSettingsView(APIView):
+class PublicSettingsView(PublicCacheMixin, APIView):
     """``GET /settings/public``: commission by host type, request window and switches."""
 
     permission_classes = [AllowAny]
@@ -120,7 +121,7 @@ def flow_response(row, *, status_code: int = status.HTTP_200_OK) -> Response:
     return response
 
 
-class PublicOnboardingFlowView(APIView):
+class PublicOnboardingFlowView(PublicCacheMixin, APIView):
     """``GET /onboarding-flows/{host_type}``: the published wizard the website renders (BR-HST-01)."""
 
     permission_classes = [AllowAny]

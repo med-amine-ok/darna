@@ -121,7 +121,8 @@ def _last_change_request(kind: str, subject_id) -> ModerationCase | None:
 
 
 def open_case(*, kind: str, subject_type: str, subject_id, title: str = "", reference: str = "",
-              host_account_id=None, submitted_at=None, priority: str | None = None) -> ModerationCase:
+              host_account_id=None, submitted_at=None, priority: str | None = None,
+              existing: ModerationCase | None = None) -> ModerationCase:
     """
     Open a case for a subject, or refresh the open one (hook for other apps, idempotent).
 
@@ -129,10 +130,14 @@ def open_case(*, kind: str, subject_type: str, subject_id, title: str = "", refe
     ``submitted_at`` (the waiting clock restarts, BR-MOD-01). A new case
     links to the last change request of the subject and marks its items
     resolved, because the host has resubmitted (BR-MOD-02).
+
+    ``existing``: the open case of this subject when the caller already holds it
+    (``sync_cases`` walks them), which saves one query per case.
     """
     now = timezone.now()
     submitted_at = submitted_at or now
-    existing = ModerationCase.objects.filter(kind=kind, subject_id=subject_id).exclude(status=CaseStatus.RESOLVED).first()
+    if existing is None:
+        existing = ModerationCase.objects.filter(kind=kind, subject_id=subject_id).exclude(status=CaseStatus.RESOLVED).first()
     if existing is not None:
         changed = []
         if existing.submitted_at != submitted_at:
@@ -184,7 +189,7 @@ def pending_subjects() -> dict[tuple[str, str], dict]:
     Read through each app's admin selectors; one query per kind.
     """
     found: dict[tuple[str, str], dict] = {}
-    for account in host_selectors.admin_host_accounts(verification_status=VerificationStatus.UNDER_REVIEW):
+    for account in host_selectors.admin_host_accounts(verification_status=VerificationStatus.UNDER_REVIEW).prefetch_related(None):
         found[(CaseKind.HOST_VERIFICATION, str(account.id))] = {
             "kind": CaseKind.HOST_VERIFICATION, "subject_type": SubjectType.HOST_ACCOUNT, "subject_id": account.id,
             "title": account.display_name, "reference": "", "host_account_id": account.id,
@@ -198,7 +203,7 @@ def pending_subjects() -> dict[tuple[str, str], dict]:
             "title": row["title"], "reference": row["reference"], "host_account_id": row["host_account_id"],
             "submitted_at": row["submitted_at"] or row["created_at"],
         }
-    for row in trip_selectors.admin_trips(status=ListingStatus.PENDING_REVIEW).values(
+    for row in trip_selectors.admin_trips(status=ListingStatus.PENDING_REVIEW).prefetch_related(None).values(
         "id", "title", "reference", "host_account_id", "submitted_at", "created_at"
     ):
         found[(CaseKind.TRIP_REVIEW, str(row["id"]))] = {
@@ -239,7 +244,7 @@ def sync_cases() -> dict[str, int]:
             case.save(update_fields=["status", "outcome", "resolved_at"])
             closed += 1
             continue
-        open_case(**subject)
+        open_case(**subject, existing=case)
     for subject in pending.values():
         open_case(**subject)
         opened += 1

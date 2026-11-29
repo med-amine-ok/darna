@@ -120,6 +120,8 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
     # First: the visitor's real address when the website or admin server vouches for it (BR-SYS-07).
     "apps.core.client_ip.TrustedClientIpMiddleware",
+    # A fresh per-request memo (settings row and other values read by every row of a list).
+    "apps.core.request_cache.RequestCacheMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Serves the Django admin and Swagger static files from gunicorn (no separate file server).
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -485,6 +487,10 @@ if REDIS_URL:
             "TIMEOUT": 300,
         }
     }
+
+# Anonymous public reads (search, map, listing and trip pages) are cached this many
+# seconds (apps.core.public_cache); writes invalidate them at once. 0 switches it off.
+PUBLIC_CACHE_SECONDS = env.int("PUBLIC_CACHE_SECONDS", default=60)
 
 # Logs go to standard output, where Render (and Docker) collect them.
 LOGGING = {

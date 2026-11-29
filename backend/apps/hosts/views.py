@@ -20,6 +20,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.accounts.permissions import IsAdmin
 from apps.accounts.views import client_ip
 from apps.core import idempotency
@@ -326,7 +327,7 @@ class IntegrationDetailView(APIView):
 # ---------------------------------------------------------------------------
 # Public
 # ---------------------------------------------------------------------------
-class PublicOrganizationView(APIView):
+class PublicOrganizationView(PublicCacheMixin, APIView):
     """``GET /organizations/{slug}``: public profile of an approved organisation."""
 
     permission_classes = [AllowAny]
@@ -529,7 +530,7 @@ class AdminCreditLimitView(APIView):
 # ---------------------------------------------------------------------------
 # Public organisation directory (ORG-07)
 # ---------------------------------------------------------------------------
-class OrganizationDirectoryView(APIView):
+class OrganizationDirectoryView(PublicCacheMixin, APIView):
     """``GET /organizations``: approved organisations for the directory and the sitemap (BR-SRC-01)."""
 
     permission_classes = [AllowAny]

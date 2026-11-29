@@ -29,7 +29,7 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Coalesce
+from django.db.models.functions import Coalesce, TruncMonth
 
 from apps.config import services as config
 from apps.core.errors import DomainError
@@ -186,21 +186,26 @@ def finance_summary() -> dict:
         negative=Count("pk", filter=Q(balance_minor__lt=0)),
         below=Count("pk", filter=Q(wallet_state="below_floor")),
     )
-    since = month_start()
-    revenue = {"account__kind": AccountKind.COMMISSION_REVENUE, "transaction__occurred_at__gte": since}
+    # The four month totals in one pass over this month's ledger lines (was four queries).
+    month = LedgerEntry.objects.filter(transaction__occurred_at__gte=month_start()).aggregate(
+        commission=Sum("amount_minor", filter=Q(account__kind=AccountKind.COMMISSION_REVENUE,
+                                                  transaction__kind=TransactionKind.COMMISSION)),
+        reversed=Sum("amount_minor", filter=Q(account__kind=AccountKind.COMMISSION_REVENUE,
+                                                transaction__kind=TransactionKind.COMMISSION_REVERSAL)),
+        topups=Sum("amount_minor", filter=Q(account__kind=AccountKind.PLATFORM_CASH,
+                                              transaction__kind=TransactionKind.WALLET_TOPUP)),
+        refunds=Sum("amount_minor", filter=Q(account__kind=AccountKind.HOST_REFUND_PAYABLE,
+                                               transaction__kind=TransactionKind.REFUND_DUE)),
+    )
     summary = {
         "wallets_total_minor": rows["total"] or 0,
         "negative_wallets": rows["negative"] or 0,
         "below_floor_wallets": rows["below"] or 0,
-        "commission_this_month_minor": -_sum_lines(transaction__kind=TransactionKind.COMMISSION, **revenue),
-        "commission_reversed_this_month_minor": _sum_lines(transaction__kind=TransactionKind.COMMISSION_REVERSAL, **revenue),
-        "topups_this_month_minor": _sum_lines(account__kind=AccountKind.PLATFORM_CASH,
-                                              transaction__kind=TransactionKind.WALLET_TOPUP,
-                                              transaction__occurred_at__gte=since),
+        "commission_this_month_minor": -(month["commission"] or 0),
+        "commission_reversed_this_month_minor": month["reversed"] or 0,
+        "topups_this_month_minor": month["topups"] or 0,
         "pending_topup_approvals": WalletTopup.objects.filter(status=TopupStatus.PENDING_APPROVAL).count(),
-        "refunds_owed_this_month_minor": _sum_lines(account__kind=AccountKind.HOST_REFUND_PAYABLE,
-                                                    transaction__kind=TransactionKind.REFUND_DUE,
-                                                    transaction__occurred_at__gte=since),
+        "refunds_owed_this_month_minor": month["refunds"] or 0,
         "dormant": None,
     }
     if gateways.payouts_enabled() or gateways.guest_payments_enabled():
@@ -295,6 +300,25 @@ def net_commission_minor(host_account, start: date, end: date) -> int:
         account__host_account=host_account, account__kind=AccountKind.HOST_WALLET,
         transaction__kind__in=_COMMISSION_KINDS, transaction__occurred_at__gte=lo, transaction__occurred_at__lt=hi,
     ).aggregate(total=Sum("amount_minor"))["total"] or 0
+
+
+def net_commission_by_month(host_account, start: date, end: date) -> dict[str, int]:
+    """
+    :func:`net_commission_minor` per calendar month (Algerian time) in one query:
+    ``{"2026-11": amount_minor}``; months without commission are absent.
+    """
+    lo, hi = _day_bounds(start, end)
+    rows = (
+        LedgerEntry.objects.filter(
+            account__host_account=host_account, account__kind=AccountKind.HOST_WALLET,
+            transaction__kind__in=_COMMISSION_KINDS, transaction__occurred_at__gte=lo, transaction__occurred_at__lt=hi,
+        )
+        .annotate(month=TruncMonth("transaction__occurred_at", tzinfo=business_tz()))
+        .order_by()
+        .values("month")
+        .annotate(total=Sum("amount_minor"))
+    )
+    return {row["month"].strftime("%Y-%m"): row["total"] or 0 for row in rows}
 
 
 def commission_kept_by_booking(booking_ids) -> dict:

@@ -125,10 +125,12 @@ def listing_facets(filters: dict, locale: str = "fr") -> dict:
         [(value or "individual", count) for value, count in host_rows], _localized(HOST_TYPE_LABELS, locale)
     )
 
-    instant_set = _matching(filters, frozenset({"instant"}))
-    instant_count = instant_set.filter(catalog_selectors.instant_q()).count()
+    # Both buckets in one query (was two counts over the same set).
+    instant = _matching(filters, frozenset({"instant"})).aggregate(
+        all=Count("id"), yes=Count("id", filter=catalog_selectors.instant_q())
+    )
     facets["instant"] = _buckets(
-        [("true", instant_count), ("false", instant_set.count() - instant_count)],
+        [("true", instant["yes"]), ("false", instant["all"] - instant["yes"])],
         _localized(INSTANT_LABELS, locale),
     )
 

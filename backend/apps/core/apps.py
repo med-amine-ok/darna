@@ -9,3 +9,9 @@ class CoreConfig(AppConfig):
     name = "apps.core"
     label = "core"
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        """Drop cached public answers when what they show changes (apps.core.public_cache)."""
+        from .public_cache import connect_invalidation
+
+        connect_invalidation()
