@@ -10,7 +10,7 @@ import {
   signSession,
   verifySession,
 } from "@/lib/auth/session-token";
-import { API_TOKEN_COOKIE, api, currentApiToken } from "@/lib/api/client";
+import { API_TOKEN_COOKIE, api, currentApiToken, rethrowNextSignal } from "@/lib/api/client";
 import { activeWorkspace, loadMe, type ApiWorkspace, type MeBundle } from "@/lib/api/me";
 
 /**
@@ -32,10 +32,23 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
   return verifySession(token);
 });
 
-/** The signed-in user, its profile and its workspaces, loaded once per request from the API. */
+/**
+ * The signed-in user, its profile and its workspaces, loaded once per request from the API.
+ *
+ * When the API cannot answer (Render's free instance asleep or waking, a timeout,
+ * a 5xx), the page renders as signed out for this request instead of failing:
+ * the cookies are kept, so the next request shows the user again. A revoked or
+ * expired token is still handled by loadMe() (null on 401/403).
+ */
 export const getMe = cache(async (): Promise<MeBundle | null> => {
   if (!currentApiToken()) return null;
-  return loadMe();
+  try {
+    return await loadMe();
+  } catch (error) {
+    rethrowNextSignal(error);
+    console.warn("[session] user not loaded, rendering as signed out:", error instanceof Error ? error.message : error);
+    return null;
+  }
 });
 
 /** The signed-in user as the frontend User type, or null. */
