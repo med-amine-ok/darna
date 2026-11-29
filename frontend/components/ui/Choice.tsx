@@ -102,9 +102,9 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             <span
               aria-hidden="true"
               className={cn(
-                "flex h-5 w-5 items-center justify-center rounded-md bg-white text-white shadow-[0_0_0_1.5px_rgba(30,38,31,0.28)]",
+                "flex h-5 w-5 items-center justify-center rounded-md bg-white text-white shadow-[0_0_0_1.5px_rgba(21,44,82,0.45)]",
                 "transition-[background-color,box-shadow,transform] duration-fast ease-standard",
-                "group-hover:shadow-[0_0_0_1.5px_rgba(30,38,31,0.5)] group-active:scale-90",
+                "group-hover:shadow-[0_0_0_1.5px_rgba(21,44,82,0.75)] group-active:scale-90",
                 "peer-checked:bg-primary-800 peer-checked:shadow-none",
                 "peer-checked:[&_.check]:[stroke-dashoffset:0]",
                 indeterminate && "bg-primary-800 shadow-none",
@@ -187,8 +187,8 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
         <span
           aria-hidden="true"
           className={cn(
-            "flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_rgba(30,38,31,0.28)]",
-            "transition-[box-shadow,transform] duration-fast ease-standard group-hover:shadow-[0_0_0_1.5px_rgba(30,38,31,0.5)] group-active:scale-90",
+            "flex h-5 w-5 items-center justify-center rounded-full bg-white shadow-[0_0_0_1.5px_rgba(21,44,82,0.45)]",
+            "transition-[box-shadow,transform] duration-fast ease-standard group-hover:shadow-[0_0_0_1.5px_rgba(21,44,82,0.75)] group-active:scale-90",
             "peer-checked:shadow-[0_0_0_1.5px_#152C52] peer-checked:[&>span]:scale-100",
             peerFocus,
           )}

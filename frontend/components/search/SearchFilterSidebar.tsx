@@ -155,8 +155,10 @@ function Section({
         )}
       </div>
       <div id={id} className={cn("grid transition-[grid-template-rows] duration-base ease-standard", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-        <div className={cn("min-h-0 overflow-hidden", !open && "invisible")}>
-          <div className="pb-5">{children}</div>
+        {/* -mx-1 px-1: room for the outlines and focus rings of radios and checkboxes,
+            which the collapse animation's overflow-hidden would otherwise cut on the edges. */}
+        <div className={cn("-mx-1 min-h-0 overflow-hidden px-1", !open && "invisible")}>
+          <div className="pb-5 pt-0.5">{children}</div>
         </div>
       </div>
     </section>
