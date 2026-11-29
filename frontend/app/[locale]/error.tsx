@@ -11,7 +11,7 @@ interface ErrorProps {
   reset: () => void;
 }
 
-/** Route-level error boundary: branded card on paper with retry and a way home. */
+
 export default function ErrorPage({ error, reset }: ErrorProps) {
   const t = useTranslations("errors");
 
