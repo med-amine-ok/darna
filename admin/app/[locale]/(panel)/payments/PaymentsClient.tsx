@@ -105,6 +105,11 @@ function useDebounced(value: string, ms = 300): string {
 }
 
 /** Account identifier for a payout, masked to its last 4 characters. */
+/** "Person (Business)" for organisation wallets, the person alone otherwise. */
+function walletOptionLabel(w: HostWallet): string {
+  return w.businessName && w.businessName !== w.ownerName ? `${w.ownerName} (${w.businessName})` : w.ownerName;
+}
+
 function payoutAccount(p: PayoutRequest): string {
   return maskAccount(
     p.accountDetails?.ccpRip ??
@@ -849,11 +854,18 @@ export default function PaymentsClient({
                   <tr key={w.hostId} className="hover:bg-darnaBg-100">
                     <td className="py-3 px-4">
                       <div className="font-semibold text-primary">
-                        {w.businessName || w.ownerName}
+                        {w.ownerName}
                       </div>
-                      <div className="text-[11px] text-neutral-500">
-                        {w.hostId}
-                      </div>
+                      {w.businessName && w.businessName !== w.ownerName && (
+                        <div className="text-[11px] text-neutral-600">
+                          {w.businessName}
+                        </div>
+                      )}
+                      {(w.ownerEmail || w.ownerPhone) && (
+                        <div className="text-[11px] text-neutral-500" dir="ltr">
+                          {w.ownerEmail || w.ownerPhone}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-100 text-primary">
@@ -882,7 +894,7 @@ export default function PaymentsClient({
                           size="sm"
                           onClick={() => openRecharge(w)}
                           aria-label={t("rechargeFor", {
-                            host: w.businessName || w.ownerName,
+                            host: w.ownerName,
                           })}
                         >
                           {t("recharge")}
@@ -1296,12 +1308,12 @@ export default function PaymentsClient({
               {selectedWallet &&
                 !wallets.some((w) => w.hostId === selectedWallet.hostId) && (
                   <option value={selectedWallet.hostId}>
-                    {selectedWallet.businessName || selectedWallet.ownerName}
+                    {walletOptionLabel(selectedWallet)}
                   </option>
                 )}
               {wallets.map((w) => (
                 <option key={w.hostId} value={w.hostId}>
-                  {w.businessName || w.ownerName}
+                  {walletOptionLabel(w)}
                 </option>
               ))}
             </select>

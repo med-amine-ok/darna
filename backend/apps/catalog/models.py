@@ -243,12 +243,17 @@ class Listing(UUIDModel, TimeStampedModel, SoftDeleteModel):
     address_line = models.CharField(max_length=255, blank=True, help_text="Private until a booking is confirmed (BR-SRC-03).")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, help_text="Exact point, private.")
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, help_text="Exact point, private.")
+    location_url = models.URLField(
+        max_length=500, blank=True,
+        help_text="Map link of the exact place (GPS share link), private like the address (BR-SRC-03).",
+    )
     public_latitude = models.DecimalField(
         max_digits=9, decimal_places=6, null=True, blank=True, help_text="Exact point moved by up to about 500 m."
     )
     public_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
 
     capacity_guests = models.PositiveSmallIntegerField(default=1)
+    max_pets = models.PositiveSmallIntegerField(default=0, help_text="Pets the host accepts; 0 = no pets.")
     bedrooms = models.PositiveSmallIntegerField(null=True, blank=True)
     beds = models.PositiveSmallIntegerField(null=True, blank=True)
     bathrooms = models.DecimalField(max_digits=3, decimal_places=1, null=True, blank=True)
@@ -287,7 +292,8 @@ class Listing(UUIDModel, TimeStampedModel, SoftDeleteModel):
 
     # Fields whose change on a published listing needs a new review (BR-LST-02).
     REVIEWED_FIELDS = (
-        "title", "description", "commune", "address_line", "latitude", "longitude", "capacity_guests", "experience_type",
+        "title", "description", "commune", "address_line", "latitude", "longitude", "location_url", "capacity_guests",
+        "experience_type",
     )
 
     class Meta:

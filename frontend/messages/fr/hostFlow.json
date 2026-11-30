@@ -140,7 +140,17 @@
     "exactStreet": "Adresse exacte",
     "streetPlaceholder": "ex. 14 Route de la Corniche",
     "mapLabel": "Position sur la carte",
-    "mapPreview": "Aperçu de la carte de la wilaya sélectionnée"
+    "mapPreview": "Aperçu de la carte de la wilaya sélectionnée",
+    "gpsTitle": "Emplacement exact (GPS)",
+    "gpsHint": "Collez le lien carte de l'endroit exact, ou utilisez le GPS de votre téléphone sur place.",
+    "gpsLabel": "Lien carte (Google Maps, Waze, OpenStreetMap)",
+    "gpsUseCurrent": "Utiliser ma position GPS actuelle",
+    "gpsFound": "Repère placé à {lat}, {lng}.",
+    "gpsShortLink": "Lien enregistré. Le repère reste sur la zone ; les voyageurs ouvrent le lien pour l'endroit exact.",
+    "gpsPrivate": "Seuls les voyageurs avec une réservation confirmée voient ce lien.",
+    "gpsUnsupported": "Cet appareil ne peut pas partager sa position. Collez plutôt un lien carte.",
+    "gpsDenied": "L'accès à la position a été refusé. Autorisez-le dans le navigateur, ou collez un lien carte.",
+    "gpsFailed": "Impossible de lire votre position. Réessayez ou collez un lien carte."
   },
   "wilayas": {
     "algiers": "Alger",
@@ -161,7 +171,8 @@
     "bathroomsHint": "Combien de salles de bain (complètes ou d’appoint) ?",
     "summary": "Résumé : {guests} · {bedrooms} · {beds} · {bathrooms}",
     "groupHint": "Combien de personnes peuvent participer à une session ?",
-    "seatsHint": "Combien de passagers le véhicule peut-il transporter ?"
+    "seatsHint": "Combien de passagers le véhicule peut-il transporter ?",
+    "petsHint": "Combien d'animaux les voyageurs peuvent-ils amener ? Laissez 0 si les animaux sont interdits."
   },
   "counts": {
     "guests": "{count, plural, one {# voyageur} other {# voyageurs}}",
@@ -477,7 +488,8 @@
     "hostelAddress": "Veuillez saisir l’adresse de l’auberge.",
     "experienceType": "Veuillez choisir un type d'expérience.",
     "description": "Ajoutez une courte description pour que les voyageurs sachent à quoi s'attendre.",
-    "listingAfterOnboarding": "Votre compte hôte est créé, mais l'annonce n'a pas pu être publiée ({reason}). Ajoutez-la depuis votre espace hôte."
+    "listingAfterOnboarding": "Votre compte hôte est créé, mais l'annonce n'a pas pu être publiée ({reason}). Ajoutez-la depuis votre espace hôte.",
+    "locationUrl": "Ajoutez l'emplacement exact : collez un lien carte ou utilisez votre position GPS."
   },
   "discarded": "Modifications non enregistrées abandonnées.",
   "units": {
@@ -567,5 +579,6 @@
     "body": "Votre espace agence est prêt. Les agences publient des expériences et des circuits.",
     "experience": "Créer une expérience",
     "trip": "Créer un circuit"
-  }
+  },
+  "pets": "Animaux"
 }

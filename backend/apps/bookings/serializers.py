@@ -191,7 +191,7 @@ class GuestBookingSerializer(BookingBaseSerializer):
         snap = obj.listing_snapshot
         if not self._revealed(obj) or snap.get("latitude") is None:
             return None
-        return {"latitude": snap["latitude"], "longitude": snap.get("longitude")}
+        return {"latitude": snap["latitude"], "longitude": snap.get("longitude"), "map_url": snap.get("location_url")}
 
     def get_host_phone_e164(self, obj: Booking) -> str | None:
         """Phone of a solo host, only once confirmed; organisations are reached through messaging instead."""

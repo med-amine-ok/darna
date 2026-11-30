@@ -172,6 +172,11 @@ export default function ListingInfo({
             listing.bathroomCount
               ? t("bathCount", { count: listing.bathroomCount })
               : null,
+            listing.category === "home" || !listing.category
+              ? listing.maxPets
+                ? t("petsAllowed", { count: listing.maxPets })
+                : t("noPets")
+              : null,
           ]
   ).filter((v): v is string => Boolean(v));
   const hostSinceYear = host?.createdAt

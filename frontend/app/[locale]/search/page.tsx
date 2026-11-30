@@ -21,6 +21,7 @@ interface SearchPageProps {
     wilayas?: string;
     communes?: string;
     roomCount?: string;
+    pets?: string;
     minRating?: string;
     duration?: string;
     months?: string;

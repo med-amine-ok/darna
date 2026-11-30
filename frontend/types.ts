@@ -181,6 +181,10 @@ export interface Listing {
 
   // Homes-specific fields
   guestCount?: number;
+  /** Pets the host accepts (0 = no pets). */
+  maxPets?: number;
+  /** Map link of the exact place (host and admin only, never public). */
+  locationUrl?: string;
   roomCount?: number;
   bathroomCount?: number;
   bedroomCount?: number;

@@ -135,6 +135,32 @@ def test_br_src_01_unapproved_host_listing_hidden(api):
     assert api.get(f"/api/v1/listings/{listing.id}").status_code == 404
 
 
+def test_admin_cannot_approve_listing_of_unapproved_host(admin_client, api):
+    """Approving a listing of a host still in review would publish a listing nobody can find: refused."""
+    host, _ = f.individual_host(approved=False)
+    listing = f.listing(host, "home", status=ListingStatus.PENDING_REVIEW)
+    response = admin_client.post(f"/api/v1/admin/listings/{listing.id}/approve")
+    assert response.status_code == 409
+    assert response.json()["code"] == "host_not_approved"
+    listing.refresh_from_db()
+    assert listing.status == ListingStatus.PENDING_REVIEW
+
+
+def test_pets_filter_and_location_url_stays_private(api):
+    """``pets`` keeps listings that accept that many pets; the GPS link is never public."""
+    host, user = f.approved_individual_host()
+    no_pets = f.published_home(host)
+    pets_ok = f.published_home(host, max_pets=2, location_url="https://maps.google.com/?q=36.75,3.05")
+    ids = {r["id"] for r in api.get("/api/v1/listings?pets=1").json()["results"]}
+    assert ids == {str(pets_ok.id)}
+    assert str(no_pets.id) not in ids
+    detail = api.get(f"/api/v1/listings/{pets_ok.id}").json()
+    assert detail["max_pets"] == 2
+    assert "location_url" not in detail
+    own = client_for(user, host).get(f"/api/v1/host/listings/{pets_ok.id}").json()
+    assert own["location_url"].startswith("https://maps.google.com")
+
+
 def test_br_lst_02_editing_title_of_published_listing_sends_back_to_review(api):
     """First version of BR-LST-02: reviewed field -> pending_review; price change stays live."""
     host, user = f.approved_individual_host()

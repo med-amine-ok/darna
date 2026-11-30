@@ -221,6 +221,9 @@
     "roomsHint": "Au moins un adulte par chambre",
     "passengers": "Passagers",
     "passengersHint": "Places nécessaires, conducteur compris",
-    "childrenNote": "L'hôte voit l'âge des enfants après la réservation pour préparer un lit bébé ou d'appoint."
-  }
+    "childrenNote": "L'hôte voit l'âge des enfants après la réservation pour préparer un lit bébé ou d'appoint.",
+    "pets": "Animaux",
+    "petsHint": "Un animal d'assistance ? Inutile de le compter."
+  },
+  "petCount": "{count, plural, one {# animal} other {# animaux}}"
 }

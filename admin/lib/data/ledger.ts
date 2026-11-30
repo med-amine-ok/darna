@@ -29,10 +29,17 @@ export interface LedgerFilterParams {
  * Host display names by host account id, read once per request from
  * /admin/wallets (ledger lines and invoices carry only the id).
  */
+function walletLabel(w: ApiAdminWallet): string {
+  const person = w.owner?.display_name || w.host?.display_name || "";
+  const business = w.host?.kind === "organization" ? w.host.display_name : "";
+  return business && business !== person ? `${person} (${business})` : person;
+}
+
 export const hostNameMap = cache(async (): Promise<Map<string, string>> => {
   try {
     const rows = await apiAll<ApiAdminWallet>("/admin/wallets", {}, 10);
-    return new Map(rows.map((w) => [w.host_account_id, w.host?.display_name ?? ""]));
+    // The person who holds the wallet, with the business in brackets for organisations.
+    return new Map(rows.map((w) => [w.host_account_id, walletLabel(w)]));
   } catch (error) {
     logReadError("hostNameMap", error);
     return new Map();

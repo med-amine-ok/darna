@@ -404,5 +404,7 @@
   },
   "discount": "خصم الإقامة الطويلة",
   "sessionLabel": "الحصة",
-  "sessionOption": "{time} ({seats, plural, one {# مقعد متبقٍ} other {# مقاعد متبقية}})"
+  "sessionOption": "{time} ({seats, plural, one {# مقعد متبقٍ} other {# مقاعد متبقية}})",
+  "petsAllowed": "{count, plural, one {حيوان أليف واحد مسموح} two {حيوانان أليفان مسموحان} other {حتى # حيوانات أليفة}}",
+  "noPets": "الحيوانات الأليفة غير مسموحة"
 }

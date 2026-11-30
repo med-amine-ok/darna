@@ -10,10 +10,12 @@ export interface Party {
   adults: number;
   children: number;
   infants: number;
+  /** Pets coming along (homes only); search keeps listings that accept that many. */
+  pets: number;
   rooms: number;
 }
 
-export const DEFAULT_PARTY: Party = { adults: 1, children: 0, infants: 0, rooms: 1 };
+export const DEFAULT_PARTY: Party = { adults: 1, children: 0, infants: 0, pets: 0, rooms: 1 };
 
 export function partyGuests(p: Party): number {
   return p.adults + p.children;
@@ -23,14 +25,14 @@ type Vertical = "home" | "hotel" | "experience" | "vehicle" | "trip";
 
 /** Which counters each vertical asks for. */
 const FIELDS: Record<Vertical, (keyof Party)[]> = {
-  home: ["adults", "children", "infants"],
+  home: ["adults", "children", "infants", "pets"],
   hotel: ["rooms", "adults", "children"],
   experience: ["adults", "children"],
   trip: ["adults", "children"],
   vehicle: ["adults"],
 };
 
-const MAX: Record<keyof Party, number> = { adults: 16, children: 10, infants: 5, rooms: 8 };
+const MAX: Record<keyof Party, number> = { adults: 16, children: 10, infants: 5, pets: 5, rooms: 8 };
 
 interface WhoPopoverProps {
   vertical: Vertical;

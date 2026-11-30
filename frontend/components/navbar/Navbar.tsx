@@ -59,6 +59,9 @@ export default function Navbar({ currentUser, isHero = false }: NavbarProps) {
   }, [isHero]);
 
   const searchHidden = isHero && scrollProgress < 0.5;
+  // The full bar (640px) does not fit between the logo and the account menu: while it is
+  // open the header grows and the bar takes its own row under them (no overlap).
+  const [searchExpanded, setSearchExpanded] = useState(false);
 
   // `inert` keeps the hidden header search out of the tab order. React 18 has no boolean
   // `inert` prop, so it is toggled on the DOM node directly.
@@ -69,7 +72,11 @@ export default function Navbar({ currentUser, isHero = false }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-tertiary-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
-      <div className="py-2.5 sm:py-3 relative">
+      <div
+        className={`py-2.5 sm:py-3 relative transition-[padding] duration-base ease-out ${
+          searchExpanded ? "md:pb-[86px]" : ""
+        }`}
+      >
         <Container>
           <div className="flex flex-row items-center justify-between gap-2 sm:gap-3 md:gap-0 min-h-[44px]">
             {/* Start: logo (horizontal on desktop; on mobile the icon once the header search shows) */}
@@ -84,14 +91,14 @@ export default function Navbar({ currentUser, isHero = false }: NavbarProps) {
 
             {/* Desktop center: compact search pill (hidden over the home hero, which has its own bar) */}
             <div
-              className={`hidden md:flex absolute inset-x-0 top-1/2 -translate-y-1/2 justify-center pointer-events-none transition-[opacity,transform] duration-base ease-out ${
-                searchHidden ? "opacity-0 translate-y-1" : "opacity-100"
-              }`}
+              className={`hidden md:flex absolute inset-x-0 justify-center pointer-events-none transition-[opacity,transform] duration-base ease-out ${
+                searchExpanded ? "bottom-2.5 sm:bottom-3" : "top-1/2 -translate-y-1/2"
+              } ${searchHidden ? "opacity-0 translate-y-1" : "opacity-100"}`}
               aria-hidden={searchHidden || undefined}
               ref={desktopSearchRef}
             >
               <div className={`flex justify-center ${searchHidden ? "" : "pointer-events-auto"}`}>
-                <Search />
+                <Search onExpandedChange={setSearchExpanded} />
               </div>
             </div>
 

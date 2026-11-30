@@ -236,6 +236,7 @@ def _snapshot(result: PriceResult) -> tuple[dict, list]:
         data = {
             "vertical": listing.vertical, "title": listing.title, "reference": listing.reference,
             "address_line": listing.address_line,
+            "location_url": listing.location_url or None,
             "commune": listing.commune.name_fr if listing.commune_id else None,
             "latitude": str(listing.latitude) if listing.latitude is not None else None,
             "longitude": str(listing.longitude) if listing.longitude is not None else None,

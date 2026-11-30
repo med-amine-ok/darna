@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "@/navigation";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, m } from "framer-motion";
@@ -27,6 +27,8 @@ interface SearchProps {
   scrollProgress?: number;
   /** Always-open full-width bar for the home hero card (no scroll morph, no pill). */
   inline?: boolean;
+  /** Told when the compact pill opens into the full bar (the header makes room for it). */
+  onExpandedChange?: (expanded: boolean) => void;
 }
 
 const segmentBase =
@@ -39,7 +41,7 @@ const segmentBase =
  * from the corner nearest their segment. On the home hero it morphs with scroll; elsewhere
  * it rests as a compact pill that expands into the full bar when clicked.
  */
-export default function Search({ isHero = false, scrollProgress = 0, inline = false }: SearchProps) {
+export default function Search({ isHero = false, scrollProgress = 0, inline = false, onExpandedChange }: SearchProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const locale = useLocale();
@@ -68,7 +70,7 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
     };
     const guests = num("guests", 1);
     const children = num("children", 0);
-    return { adults: num("adults", Math.max(1, guests - children)), children, infants: num("infants", 0), rooms: num("rooms", 1) };
+    return { adults: num("adults", Math.max(1, guests - children)), children, infants: num("infants", 0), pets: num("pets", 0), rooms: num("rooms", 1) };
   });
   const guestCount = partyGuests(party);
   const [types, setTypes] = useState<string[]>(() =>
@@ -85,6 +87,9 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
     setExpanded(false);
   }, []);
   useDismiss(expanded || activePopover !== null, containerRef, collapse, summaryRef);
+  useEffect(() => {
+    onExpandedChange?.(expanded);
+  }, [expanded, onExpandedChange]);
 
   const vertical = activeVertical || "home";
   const typeVertical = vertical === "experience" || vertical === "trip" ? vertical : null;
@@ -123,7 +128,7 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
           : tripTypeLabel(activeTypes[0], locale)
         : t("typeCount", { count: activeTypes.length });
 
-  const partyIsDefault = party.adults === 1 && party.children === 0 && party.infants === 0 && party.rooms === 1;
+  const partyIsDefault = party.adults === 1 && party.children === 0 && party.infants === 0 && party.pets === 0 && party.rooms === 1;
   const guestSummary = partyIsDefault
     ? ""
     : vertical === "vehicle"
@@ -132,6 +137,7 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
           vertical === "hotel" ? t("roomCount", { count: party.rooms }) : null,
           t("guestCount", { count: guestCount }),
           party.infants > 0 && vertical === "home" ? t("infantCount", { count: party.infants }) : null,
+          party.pets > 0 && vertical === "home" ? t("petCount", { count: party.pets }) : null,
         ]
           .filter(Boolean)
           .join(" · ");
@@ -152,6 +158,7 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
         query.set("adults", String(party.adults));
         if (party.children) query.set("children", String(party.children));
         if (party.infants && vertical === "home") query.set("infants", String(party.infants));
+        if (party.pets && vertical === "home") query.set("pets", String(party.pets));
         if (vertical === "hotel") query.set("rooms", String(party.rooms));
       }
       if (typeVertical && activeTypes.length) query.set(typeVertical === "experience" ? "expType" : "tripType", activeTypes.join(","));

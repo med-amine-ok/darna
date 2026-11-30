@@ -13,6 +13,7 @@ import {
   BrandChevronLeftIcon,
   BrandChevronRightIcon,
   BrandStarIcon,
+  BrandPinIcon,
   InstantBookingIcon,
   RequestReviewIcon,
 } from "@/components/icons";
@@ -329,6 +330,170 @@ export function LocationFields({
         <div className="relative isolate h-56 overflow-hidden rounded-2xl bg-tertiary-100 shadow-e1 sm:h-64">
           <LocationMap center={latlng} />
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Exact location link (GPS)                                           */
+/* ------------------------------------------------------------------ */
+
+/** Hosts whose share links we accept as the exact location of a listing. */
+const MAP_LINK_HOSTS = /(^|\.)(google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl|openstreetmap\.org|osm\.org|waze\.com|apple\.com|bing\.com)$/i;
+
+function validCoords(lat: number, lng: number): LatLng | null {
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return [lat, lng];
+}
+
+/**
+ * Coordinates found in a map link or typed as "lat, lng". Reads the usual
+ * share formats: `@36.75,3.05`, `?q=36.75,3.05`, `ll=`, `query=`, `!3d36.75!4d3.05`.
+ * Short links (maps.app.goo.gl) carry no coordinates: null.
+ */
+export function coordsFromMapLink(raw: string): LatLng | null {
+  let text = raw.trim();
+  try {
+    text = decodeURIComponent(text);
+  } catch {
+    // A malformed escape: read the link as typed.
+  }
+  const patterns = [
+    /!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/,
+    /@(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/,
+    /[?&](?:q|query|ll|destination|center|daddr)=(?:loc:)?(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/,
+    /[?&]mlat=(-?\d{1,3}(?:\.\d+)?)&mlon=(-?\d{1,3}(?:\.\d+)?)/,
+    /^(-?\d{1,3}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)$/,
+  ];
+  for (const re of patterns) {
+    const match = text.match(re);
+    if (match) {
+      const point = validCoords(Number(match[1]), Number(match[2]));
+      if (point) return point;
+    }
+  }
+  return null;
+}
+
+/** True for an http(s) link of a known map service, or bare "lat, lng" coordinates. */
+export function isMapLink(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return false;
+  if (coordsFromMapLink(value) && !/^https?:/i.test(value)) return true;
+  try {
+    const url = new URL(value);
+    return (url.protocol === "https:" || url.protocol === "http:") && MAP_LINK_HOSTS.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** A storable link: bare coordinates become a Google Maps link. */
+export function normalizeMapLink(raw: string): string {
+  const value = raw.trim();
+  if (!/^https?:/i.test(value)) {
+    const point = coordsFromMapLink(value);
+    if (point) return `https://www.google.com/maps?q=${point[0].toFixed(6)},${point[1].toFixed(6)}`;
+  }
+  return value;
+}
+
+/**
+ * The exact place of the listing: a map share link pasted by the host, or
+ * the phone's GPS position. When the link carries coordinates the map pin
+ * moves there. Private: guests only get it once a booking is confirmed.
+ */
+export function GpsLocationField({
+  id,
+  value,
+  onChange,
+  onCoords,
+  invalid = false,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  onCoords: (latlng: LatLng) => void;
+  invalid?: boolean;
+}) {
+  const t = useTranslations("hostFlow");
+  const [locating, setLocating] = useState(false);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const point = value ? coordsFromMapLink(value) : null;
+  const shortLink = Boolean(value) && !point && isMapLink(value);
+
+  const update = (next: string) => {
+    onChange(next);
+    setGpsError(null);
+    const coords = coordsFromMapLink(next);
+    if (coords) onCoords(coords);
+  };
+
+  const useGps = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setGpsError(t("location.gpsUnsupported"));
+      return;
+    }
+    setLocating(true);
+    setGpsError(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        onChange(`https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}`);
+        onCoords([lat, lng]);
+      },
+      (err) => {
+        setLocating(false);
+        setGpsError(err.code === err.PERMISSION_DENIED ? t("location.gpsDenied") : t("location.gpsFailed"));
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  };
+
+  return (
+    <div className="space-y-3 rounded-2xl bg-white p-4 shadow-e1 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-tertiary-100 text-primary">
+          <BrandPinIcon size={18} aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-body font-semibold text-primary">{t("location.gpsTitle")}</p>
+          <p className="text-meta text-primary-600">{t("location.gpsHint")}</p>
+        </div>
+      </div>
+      <TextField
+        id={id}
+        type="url"
+        inputMode="url"
+        label={t("location.gpsLabel")}
+        value={value}
+        onValueChange={update}
+        placeholder="https://maps.app.goo.gl/..."
+        invalid={invalid}
+        tone="white"
+        autoComplete="off"
+        dir="ltr"
+        helper={
+          point
+            ? t("location.gpsFound", { lat: point[0].toFixed(5), lng: point[1].toFixed(5) })
+            : shortLink
+              ? t("location.gpsShortLink")
+              : t("location.gpsPrivate")
+        }
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="button" variant="secondary" size="sm" loading={locating} onClick={useGps}>
+          {t("location.gpsUseCurrent")}
+        </Button>
+        {gpsError && (
+          <p role="alert" className="text-meta font-medium text-accent-700">
+            {gpsError}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -83,6 +83,7 @@ export default function SearchModal() {
       adults: vertical === "vehicle" ? undefined : party.adults,
       children: party.children || undefined,
       infants: vertical === "home" && party.infants ? party.infants : undefined,
+      pets: vertical === "home" && party.pets ? party.pets : undefined,
       rooms: vertical === "hotel" ? party.rooms : undefined,
       expType: typeVertical === "experience" && types.length ? types.join(",") : undefined,
       tripType: typeVertical === "trip" && types.length ? types.join(",") : undefined,

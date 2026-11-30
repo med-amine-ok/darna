@@ -213,7 +213,12 @@ export function TopupsPanel({ locale, onChanged }: { locale: string; onChanged?:
             {list.data.rows.map((row) => (
               <tr key={row.id} className="hover:bg-darnaBg-100">
                 <td className={`${tdCls} tabular-nums text-neutral-500 whitespace-nowrap`}>{formatDate(row.createdAt, locale)}</td>
-                <td className={`${tdCls} font-semibold text-primary`}>{row.hostName}</td>
+                <td className={`${tdCls} text-primary`}>
+                  <div className="font-semibold">{row.hostName}</div>
+                  {row.businessName && row.businessName !== row.hostName && (
+                    <div className="text-[11px] text-neutral-500">{row.businessName}</div>
+                  )}
+                </td>
                 <td className={`${tdCls} text-neutral-600`}>
                   <div>{t(`methods.${row.method}` as "methods.ccp_transfer")}</div>
                   <div className="font-mono text-[11px] text-neutral-500" dir="ltr">{row.receiptReference}</div>
@@ -453,7 +458,7 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
             <label className="block font-semibold text-primary mb-1" htmlFor="adjust-host">{t("adjust.host")}</label>
             <select id="adjust-host" value={hostId} onChange={(e) => setHostId(e.target.value)} className={`${fieldCls} font-semibold`}>
               {wallets.map((w) => (
-                <option key={w.hostId} value={w.hostId}>{w.businessName || w.ownerName}</option>
+                <option key={w.hostId} value={w.hostId}>{w.businessName && w.businessName !== w.ownerName ? `${w.ownerName} (${w.businessName})` : w.ownerName}</option>
               ))}
             </select>
           </div>

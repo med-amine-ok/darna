@@ -88,6 +88,7 @@ export interface ApiListingCard {
   instant_bookable: boolean;
   host_type: ApiHostCard["host_type"];
   capacity_guests?: number;
+  max_pets?: number;
   bedrooms?: number | null;
   bathrooms?: string | number | null;
   amenity_slugs?: string[];
@@ -141,6 +142,7 @@ export interface ApiHostListing extends ApiListingDetail {
   address_line: string;
   latitude: string | null;
   longitude: string | null;
+  location_url?: string;
   base_price_minor: number;
   cleaning_fee_minor: number;
   approval_mode: "instant" | "request" | null;
@@ -450,6 +452,8 @@ export function toListing(raw: ApiListingCard | ApiListingDetail | ApiHostListin
         })
       : undefined,
     guestCount: raw.capacity_guests,
+    maxPets: raw.max_pets ?? 0,
+    locationUrl: host?.location_url || undefined,
     roomCount: raw.bedrooms ?? undefined,
     bathroomCount: bathrooms,
     bedroomCount: raw.bedrooms ?? undefined,

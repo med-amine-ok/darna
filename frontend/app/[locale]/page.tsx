@@ -116,8 +116,8 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
   return (
     <div className="relative min-h-[100dvh] flex flex-col overflow-x-hidden">
       {/* Authentic Algerian Hero Section */}
-      <HomeHero />
-      {backendWaking && <BackendWakeNotice />}
+      <HomeHero     />
+  {/*    {backendWaking && <BackendWakeNo}tic/>}
 
       {/* Main Feed Section */}
       <Container className="max-w-[1360px] lg:px-10 pt-12 pb-20 space-y-16 sm:space-y-20">

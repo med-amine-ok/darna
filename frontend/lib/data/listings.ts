@@ -50,6 +50,8 @@ export interface ListingSearch extends SearchParams {
   /** Only the listings of one individual host (user id). */
   hostUser?: string;
   featured?: boolean;
+  /** Pets coming: only listings whose host accepts at least this many. */
+  pets?: number | string;
   /** Most rows to read (default 200, pages of 50). */
   limit?: number;
 }
@@ -73,6 +75,8 @@ export function listingSearchQuery(params: ListingSearch = {}): Query {
   }
   const guests = Number(params.guests ?? (params as { guestCount?: number }).guestCount);
   if (Number.isFinite(guests) && guests > 1) query.guests = clamp(guests, 1, 50);
+  const pets = Number(params.pets);
+  if (Number.isFinite(pets) && pets >= 1) query.pets = clamp(Math.floor(pets), 1, 10);
   if (params.minPrice && params.minPrice > 0) query.min_price_minor = toMinor(params.minPrice);
   if (params.maxPrice && params.maxPrice > 0) query.max_price_minor = toMinor(params.maxPrice);
   if (params.instantBook) query.instant = true;
@@ -271,6 +275,9 @@ async function listingWriteBody(
   if (has("address")) body.address_line = str(input.address, 255) ?? "";
   const guests = int(input.guestCount, 1, 500);
   if (guests !== undefined) body.capacity_guests = guests;
+  const pets = int(input.maxPets, 0, 10);
+  if (pets !== undefined) body.max_pets = pets;
+  if (has("locationUrl")) body.location_url = str(input.locationUrl, 500) ?? "";
   const bedrooms = int(input.bedroomCount, 0, 100);
   if (bedrooms !== undefined) body.bedrooms = bedrooms;
   const bathrooms = num(input.bathroomCount);

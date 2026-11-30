@@ -17,6 +17,14 @@ export interface ApiUserRef {
   display_name: string;
 }
 
+/** The person who holds a wallet (admin APIs only). */
+export interface ApiWalletOwner {
+  id: string;
+  display_name: string;
+  email: string | null;
+  phone_e164: string | null;
+}
+
 export interface ApiAdminWallet {
   host_account_id: string;
   balance: ApiMoney;
@@ -26,6 +34,7 @@ export interface ApiAdminWallet {
   commission_rate_source: "default" | "override";
   updated_at: string;
   host: ApiHostSummary;
+  owner?: ApiWalletOwner | null;
   total_topups: ApiMoney;
   total_commission: ApiMoney;
   last_entry_at: string | null;
@@ -60,6 +69,7 @@ export interface ApiTopup {
   id: string;
   host_account_id: string;
   host: ApiHostSummary;
+  owner?: ApiWalletOwner | null;
   method: string;
   amount: ApiMoney;
   receipt_reference: string;
@@ -137,6 +147,8 @@ export interface TopupRow {
   id: string;
   hostId: string;
   hostName: string;
+  /** Organisation name, when the wallet belongs to a business. */
+  businessName?: string;
   method: string;
   amountDzd: number;
   receiptReference: string;
@@ -237,8 +249,12 @@ export function toWallet(raw: ApiAdminWallet): HostWallet {
   return {
     id: raw.host_account_id,
     hostId: raw.host_account_id,
-    ownerName: raw.host?.display_name ?? "",
-    hostName: raw.host?.display_name ?? "",
+    // The person who holds the wallet; the business name only for organisations.
+    ownerName: raw.owner?.display_name || raw.host?.display_name || "",
+    businessName: raw.host?.kind === "organization" ? raw.host.display_name : undefined,
+    ownerEmail: raw.owner?.email ?? undefined,
+    ownerPhone: raw.owner?.phone_e164 ?? undefined,
+    hostName: raw.owner?.display_name || raw.host?.display_name || "",
     hostType: toHostType(raw.host?.host_type),
     wilayaCode: "",
     balance,
@@ -334,7 +350,8 @@ export function toTopup(raw: ApiTopup, actorId: string | null): TopupRow {
   return {
     id: raw.id,
     hostId: raw.host_account_id,
-    hostName: raw.host?.display_name ?? "",
+    hostName: raw.owner?.display_name || raw.host?.display_name || "",
+    businessName: raw.host?.kind === "organization" ? raw.host.display_name : undefined,
     method: raw.method,
     amountDzd: dzd(raw.amount),
     receiptReference: raw.receipt_reference,

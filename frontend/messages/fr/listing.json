@@ -404,5 +404,7 @@
   },
   "discount": "Réduction longue durée",
   "sessionLabel": "Séance",
-  "sessionOption": "{time} ({seats, plural, one {# place restante} other {# places restantes}})"
+  "sessionOption": "{time} ({seats, plural, one {# place restante} other {# places restantes}})",
+  "petsAllowed": "{count, plural, one {# animal accepté} other {jusqu'à # animaux}}",
+  "noPets": "Animaux non admis"
 }

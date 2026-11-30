@@ -83,6 +83,9 @@ import {
   BookingModeChooser,
   ChoiceCard,
   LocationFields,
+  GpsLocationField,
+  isMapLink,
+  normalizeMapLink,
   Notice,
   PhotoGalleryEditor,
   ReviewRow,
@@ -273,9 +276,13 @@ export default function BecomeHostFlow({
   const [city, setCity] = useState<string>("Hydra");
   const [address, setAddress] = useState<string>("Rue Djenane El Malik");
   const [latlng, setLatlng] = useState<[number, number]>([36.7538, 3.0588]);
+  // Exact place: a map share link or the GPS position (private until a booking is confirmed).
+  const [locationUrl, setLocationUrl] = useState<string>("");
 
   // Capacity
   const [guestCount, setGuestCount] = useState<number>(4);
+  // Pets the host accepts (homes only); 0 = no pets.
+  const [maxPets, setMaxPets] = useState<number>(0);
   const [bedroomCount, setBedroomCount] = useState<number>(2);
   const [bedsCount, setBedsCount] = useState<number>(3);
   const [bathroomCount, setBathroomCount] = useState<number>(2);
@@ -793,6 +800,9 @@ export default function BecomeHostFlow({
       locationValue: wilaya || "Algiers",
       imageSrc: finalPhotos,
       guestCount,
+      ...(vertical === "home" ? { maxPets } : {}),
+      address: address.trim(),
+      locationUrl: normalizeMapLink(locationUrl),
       bedroomCount,
       roomCount: bedroomCount + 1,
       bathroomCount,
@@ -1162,6 +1172,9 @@ export default function BecomeHostFlow({
           Boolean,
         ) as string[],
       });
+    }
+    if (currentStep === 4 && !isMapLink(locationUrl)) {
+      return setStepError({ message: t("errors.locationUrl"), fields: ["locationUrl"] });
     }
     if (currentStep === 8 && !title.trim()) {
       return setStepError({ message: t("errors.title"), fields: ["title"] });
@@ -1640,6 +1653,13 @@ export default function BecomeHostFlow({
                         invalidStreet={invalid("street")}
                         showMapLabel={false}
                       />
+                      <GpsLocationField
+                        id="listing-location-url"
+                        value={locationUrl}
+                        onChange={setLocationUrl}
+                        onCoords={setLatlng}
+                        invalid={invalid("locationUrl")}
+                      />
                       {renderDynamicFieldsForStep("location")}
                     </div>
                   )}
@@ -1664,12 +1684,19 @@ export default function BecomeHostFlow({
                             ["bedrooms", "capacity.bedroomsHint", bedroomCount, setBedroomCount],
                             ["beds", "capacity.bedsHint", bedsCount, setBedsCount],
                             ["bathrooms", "capacity.bathroomsHint", bathroomCount, setBathroomCount],
+                            ["pets", "capacity.petsHint", maxPets, setMaxPets],
                           ] as const
                         )
                           .filter(([key]) => vertical === "home" || key === "guests")
                           .map(([key, hint, value, setter]) => (
                           <div key={key} className="py-4">
-                            <Counter title={t(key)} subtitle={t(hint)} value={value} onChange={setter} />
+                            <Counter
+                              title={t(key)}
+                              subtitle={t(hint)}
+                              value={value}
+                              onChange={setter}
+                              {...(key === "pets" ? { minValue: 0, maxValue: 10 } : {})}
+                            />
                           </div>
                         ))}
                       </div>

@@ -59,7 +59,7 @@ METRES_PER_DEGREE = 111_320
 # managed by the platform: status, ratings, references, public point...).
 EDITABLE_FIELDS = (
     "title", "description", "source_language", "category", "property_type", "commune", "address_line",
-    "latitude", "longitude", "capacity_guests", "bedrooms", "beds", "bathrooms", "surface_m2",
+    "latitude", "longitude", "location_url", "capacity_guests", "max_pets", "bedrooms", "beds", "bathrooms", "surface_m2",
     "base_price_minor", "cleaning_fee_minor", "weekly_discount_bp", "monthly_discount_bp",
     "min_nights", "max_nights", "advance_notice_days", "available_from", "available_until",
     "check_in_time", "check_out_time", "approval_mode", "cancellation_policy", "house_rules",

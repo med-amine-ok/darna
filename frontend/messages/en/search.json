@@ -221,6 +221,9 @@
     "roomsHint": "One adult at least per room",
     "passengers": "Passengers",
     "passengersHint": "Seats needed, driver included",
-    "childrenNote": "Hosts see the children's ages after you book, so they can prepare a cot or extra bed."
-  }
+    "childrenNote": "Hosts see the children's ages after you book, so they can prepare a cot or extra bed.",
+    "pets": "Pets",
+    "petsHint": "Bringing a service animal? No need to count it."
+  },
+  "petCount": "{count, plural, one {# pet} other {# pets}}"
 }

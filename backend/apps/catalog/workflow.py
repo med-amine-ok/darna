@@ -107,6 +107,23 @@ def restore(obj, *, actor) -> None:
     audit.record(actor=actor, action=f"{_audit_prefix(obj)}_RESTORE", obj=obj, before=before, after={"status": obj.status})
 
 
+def _require_approved_host(obj) -> None:
+    """
+    Refuse to publish an offer whose host account is not approved yet (BR-SRC-01).
+
+    Guests only see offers of approved hosts, so publishing one of an
+    ``applied`` or ``under_review`` host would give a listing nobody can find
+    (search miss, 404 on its page). The admin approves the host first.
+    """
+    host = getattr(obj, "host_account", None)
+    if host is not None and host.verification_status != "approved":
+        raise ConflictError(
+            f"The host account is not approved yet (status: {host.verification_status}). "
+            "Approve the host in Hosts first, then approve this listing.",
+            code="host_not_approved",
+        )
+
+
 def check_reason(reason: str | None) -> str:
     """Return the cleaned reason, or raise 422 ``reason_required`` when it is shorter than 10 characters."""
     reason = (reason or "").strip()
@@ -137,6 +154,8 @@ def admin_moderate(obj, action: str, *, actor, reason: str | None = None) -> Non
     # Lock the row: the second of two simultaneous decisions sees the new status.
     locked = type(obj).objects.select_for_update().get(pk=obj.pk)
     before = {"status": locked.status}
+    if target == ListingStatus.PUBLISHED:
+        _require_approved_host(locked)
     change_status(locked, target, actor_kind=ADMIN, note=clean_reason if needs_reason else None)
     audit.record(
         actor=actor, action=f"{_audit_prefix(obj)}_{action.upper()}", obj=locked,
@@ -198,6 +217,8 @@ def admin_set_status(obj, target: str, *, actor, reason: str | None = None, reas
         action = "RESTORE"
     else:
         action = _admin_action_name(locked.status, target)
+        if target == ListingStatus.PUBLISHED:
+            _require_approved_host(locked)
         change_status(locked, target, actor_kind=ADMIN, note=clean_reason if needs_reason else None)
     audit.record(
         actor=actor, action=f"{prefix}_{action}", obj=locked, before=before,

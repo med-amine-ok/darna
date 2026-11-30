@@ -140,7 +140,17 @@
     "exactStreet": "Exact street address",
     "streetPlaceholder": "e.g. 14 Route de la Corniche",
     "mapLabel": "Map pin position",
-    "mapPreview": "Map preview of the selected wilaya"
+    "mapPreview": "Map preview of the selected wilaya",
+    "gpsTitle": "Exact location (GPS)",
+    "gpsHint": "Paste the map link of the exact place, or use your phone GPS while you are there.",
+    "gpsLabel": "Map link (Google Maps, Waze, OpenStreetMap)",
+    "gpsUseCurrent": "Use my current GPS location",
+    "gpsFound": "Pin placed at {lat}, {lng}.",
+    "gpsShortLink": "Link saved. The map pin stays on the area; guests open the link for the exact place.",
+    "gpsPrivate": "Only guests with a confirmed booking see this link.",
+    "gpsUnsupported": "This device cannot share its location. Paste a map link instead.",
+    "gpsDenied": "Location access was refused. Allow it in your browser, or paste a map link.",
+    "gpsFailed": "Could not read your location. Try again or paste a map link."
   },
   "wilayas": {
     "algiers": "Algiers",
@@ -161,7 +171,8 @@
     "bathroomsHint": "How many full or half bathrooms?",
     "summary": "Summary: {guests} · {bedrooms} · {beds} · {bathrooms}",
     "groupHint": "How many people can join one session?",
-    "seatsHint": "How many passengers can travel in the vehicle?"
+    "seatsHint": "How many passengers can travel in the vehicle?",
+    "petsHint": "How many pets can guests bring? Leave 0 if pets are not allowed."
   },
   "counts": {
     "guests": "{count, plural, one {# guest} other {# guests}}",
@@ -477,7 +488,8 @@
     "hostelAddress": "Please enter the hostel address.",
     "experienceType": "Please choose an experience type.",
     "description": "Add a short description so travellers know what to expect.",
-    "listingAfterOnboarding": "Your host account is created, but the listing could not be published ({reason}). Add it from your host space."
+    "listingAfterOnboarding": "Your host account is created, but the listing could not be published ({reason}). Add it from your host space.",
+    "locationUrl": "Add the exact location: paste a map link or use your GPS location."
   },
   "discarded": "Unsaved changes discarded.",
   "units": {
@@ -567,5 +579,6 @@
     "body": "Your agency workspace is ready. Agencies publish experiences and trips.",
     "experience": "Create an experience",
     "trip": "Create a trip"
-  }
+  },
+  "pets": "Pets"
 }

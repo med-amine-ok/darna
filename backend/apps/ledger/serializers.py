@@ -90,6 +90,26 @@ def host_summary(host_account: HostAccount) -> dict:
     }
 
 
+def wallet_owner(host_account: HostAccount) -> dict | None:
+    """Person behind a host account: the solo user, or the organisation's active owner."""
+    if host_account.user_id:
+        user = host_account.user
+    else:
+        org = host_account.organization
+        members = getattr(org, "owner_memberships", None) if org else None
+        if members is None and org is not None:
+            members = list(org.memberships.filter(role="owner", is_active=True).select_related("user")[:1])
+        user = members[0].user if members else None
+    if user is None:
+        return None
+    return {
+        "id": str(user.id),
+        "display_name": user.display_name,
+        "email": user.email or None,
+        "phone_e164": getattr(user, "phone_e164", None) or None,
+    }
+
+
 # ---------------------------------------------------------------------------
 # Host wallet (read by the host)
 # ---------------------------------------------------------------------------
@@ -141,6 +161,7 @@ class AdminWalletSerializer(serializers.Serializer):
     commission_rate_source = serializers.SerializerMethodField()
     updated_at = serializers.SerializerMethodField()
     host = serializers.SerializerMethodField()
+    owner = serializers.SerializerMethodField()
     total_topups = serializers.SerializerMethodField()
     total_commission = serializers.SerializerMethodField()
     last_entry_at = serializers.DateTimeField(allow_null=True)
@@ -171,6 +192,15 @@ class AdminWalletSerializer(serializers.Serializer):
     def get_host(self, host: HostAccount) -> dict:
         """Who owns the wallet."""
         return host_summary(host)
+
+    @extend_schema_field(serializers.DictField(allow_null=True))
+    def get_owner(self, host: HostAccount) -> dict | None:
+        """
+        The person who holds the wallet (admins only): the solo host, or the
+        active owner of the organisation, with contact details so the admin
+        can match a deposit receipt to a person.
+        """
+        return wallet_owner(host)
 
     @extend_schema_field(MoneySerializer)
     def get_total_topups(self, host: HostAccount) -> dict:
@@ -294,6 +324,7 @@ class TopupSerializer(serializers.ModelSerializer):
 
     host_account_id = serializers.UUIDField()
     host = serializers.SerializerMethodField()
+    owner = serializers.SerializerMethodField()
     amount = serializers.SerializerMethodField()
     requested_by = serializers.SerializerMethodField()
     approved_by = serializers.SerializerMethodField()
@@ -305,7 +336,7 @@ class TopupSerializer(serializers.ModelSerializer):
         """Model and fields this serializer reads."""
         model = WalletTopup
         fields = [
-            "id", "host_account_id", "host", "method", "amount", "receipt_reference", "note", "status",
+            "id", "host_account_id", "host", "owner", "method", "amount", "receipt_reference", "note", "status",
             "requested_by", "approved_by", "approved_at", "rejection_reason", "ledger_transaction_id",
             "needs_second_approval", "wallet_balance_after", "created_at",
         ]
@@ -314,6 +345,11 @@ class TopupSerializer(serializers.ModelSerializer):
     def get_host(self, topup: WalletTopup) -> dict:
         """Who the deposit is for."""
         return host_summary(topup.host_account)
+
+    @extend_schema_field(serializers.DictField(allow_null=True))
+    def get_owner(self, topup: WalletTopup) -> dict | None:
+        """The person whose wallet is topped up (see ``wallet_owner``)."""
+        return wallet_owner(topup.host_account)
 
     @extend_schema_field(MoneySerializer)
     def get_amount(self, topup: WalletTopup) -> dict:

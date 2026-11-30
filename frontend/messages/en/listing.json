@@ -404,5 +404,7 @@
   },
   "discount": "Length-of-stay discount",
   "sessionLabel": "Session",
-  "sessionOption": "{time} ({seats, plural, one {# seat left} other {# seats left}})"
+  "sessionOption": "{time} ({seats, plural, one {# seat left} other {# seats left}})",
+  "petsAllowed": "{count, plural, one {# pet allowed} other {up to # pets}}",
+  "noPets": "No pets"
 }

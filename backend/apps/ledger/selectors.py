@@ -31,6 +31,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce, TruncMonth
 
+from apps.hosts.selectors import with_owner
 from apps.config import services as config
 from apps.core.errors import DomainError
 from apps.core.timeutils import business_today, business_tz
@@ -103,9 +104,9 @@ def wallets_queryset() -> QuerySet:
                   .values("account").annotate(total=Sum("amount_minor")).values("total")[:1])
     last_entry = _wallet_lines().order_by("-transaction__occurred_at").values("transaction__occurred_at")[:1]
     default_floor = int(config.get_value("credit_limit_minor"))
+    # with_owner: the wallet list names the person behind an organisation too.
     return (
-        HostAccount.objects.alive()
-        .select_related("organization", "user")
+        with_owner(HostAccount.objects.alive().select_related("organization", "user"))
         .annotate(
             balance_minor=Coalesce(Subquery(balance.values("balance_minor")[:1]), Value(0), output_field=BigIntegerField()),
             wallet_updated_at=Subquery(balance.values("updated_at")[:1]),
@@ -151,10 +152,18 @@ def wallets(*, host_type: str | None = None, wilaya: str | None = None, state: s
         qs = qs.filter(balance_minor__lte=max_balance_minor)
     if q := (q or "").strip():
         cond = (Q(organization__display_name__icontains=q) | Q(user__first_name_latin__icontains=q)
-                | Q(user__last_name_latin__icontains=q) | Q(user__full_name_ar__icontains=q))
+                | Q(user__last_name_latin__icontains=q) | Q(user__full_name_ar__icontains=q)
+                | Q(user__email__icontains=q)
+                | Q(organization__memberships__role="owner", organization__memberships__is_active=True,
+                    organization__memberships__user__email__icontains=q)
+                | Q(organization__memberships__role="owner", organization__memberships__is_active=True,
+                    organization__memberships__user__first_name_latin__icontains=q)
+                | Q(organization__memberships__role="owner", organization__memberships__is_active=True,
+                    organization__memberships__user__last_name_latin__icontains=q))
         if host_id := _uuid_or_none(q):
             cond |= Q(pk=host_id)
-        qs = qs.filter(cond)
+        # The membership join can repeat a host: keep each wallet once.
+        qs = qs.filter(pk__in=HostAccount.objects.filter(cond).values("pk"))
     if ordering and ordering not in WALLET_ORDERING:
         raise DomainError("Invalid query parameter.", code="invalid", errors={"ordering": [", ".join(WALLET_ORDERING)]})
     return qs.order_by(WALLET_ORDERING.get(ordering or "balance"), "id")

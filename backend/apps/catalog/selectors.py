@@ -188,6 +188,7 @@ def search_listings(
     wilaya: int | None = None,
     commune: int | None = None,
     guests: int | None = None,
+    pets: int | None = None,
     rooms: int | None = None,
     min_price: int | None = None,
     max_price: int | None = None,
@@ -220,7 +221,7 @@ def search_listings(
       :func:`_filter_text`); ignored below two characters, cut at 100;
     - ``vertical``: exact (``hotel`` does not include ``hostel``, DEC-005);
     - ``wilaya`` (code) or ``commune`` (id) (BR-SRC-02);
-    - ``guests``: capacity at least this; ``rooms``: hotels and hostels with
+    - ``guests``: capacity at least this; ``pets``: the host accepts at least this many pets; ``rooms``: hotels and hostels with
       at least this many active units (other verticals are not affected);
     - ``min_price`` / ``max_price``: on ``base_price_minor``, in centimes;
     - ``property_type``: slugs; ``category``: one slug;
@@ -251,6 +252,8 @@ def search_listings(
         qs = qs.filter(commune_id=commune)
     if guests:
         qs = qs.filter(capacity_guests__gte=guests)
+    if pets:
+        qs = qs.filter(max_pets__gte=pets)
     if rooms:
         units = (
             RoomType.objects.alive().filter(listing=OuterRef("pk"), is_active=True)

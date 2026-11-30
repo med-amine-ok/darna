@@ -552,6 +552,8 @@ export interface HostWallet {
   id: string;
   hostId: string;
   ownerName: string;
+  ownerEmail?: string;
+  ownerPhone?: string;
   businessName?: string;
   hostName?: string;
   hostType: HostType;

@@ -500,7 +500,7 @@ class ListingCardSerializer(serializers.ModelSerializer):
         model = Listing
         fields = ("id", "reference", "vertical", "experience_type", "title", "property_type", "commune",
                   "location_public", "cover_photo", "price_from", "price_unit", "rating_avg", "review_count",
-                  "instant_bookable", "host_type", "capacity_guests", "bedrooms", "bathrooms", "amenity_slugs",
+                  "instant_bookable", "host_type", "capacity_guests", "max_pets", "bedrooms", "bathrooms", "amenity_slugs",
                   "cancellation_policy_code", "star_rating", "vehicle_summary", "experience_summary", "host_card")
 
     def get_amenity_slugs(self, obj) -> list[str]:
@@ -670,7 +670,7 @@ class HostListingSerializer(ListingDetailSerializer):
         """Which model and fields this serializer uses."""
 
         fields = ListingDetailSerializer.Meta.fields + (
-            "status", "moderation_note", "inventory_kind", "address_line", "latitude", "longitude",
+            "status", "moderation_note", "inventory_kind", "address_line", "latitude", "longitude", "location_url",
             "base_price_minor", "cleaning_fee_minor", "approval_mode", "allowed_status_changes", "submitted_at",
             "published_at", "created_at", "updated_at",
         )
@@ -770,7 +770,9 @@ class ListingWriteSerializer(serializers.Serializer):
                                         min_value=-90, max_value=90)
     longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True,
                                          min_value=-180, max_value=180)
+    location_url = serializers.URLField(required=False, allow_blank=True, max_length=500)
     capacity_guests = serializers.IntegerField(required=False, min_value=1, max_value=500)
+    max_pets = serializers.IntegerField(required=False, min_value=0, max_value=10)
     bedrooms = serializers.IntegerField(required=False, allow_null=True, min_value=0)
     beds = serializers.IntegerField(required=False, allow_null=True, min_value=0)
     bathrooms = serializers.DecimalField(max_digits=3, decimal_places=1, required=False, allow_null=True, min_value=0)
