@@ -1636,7 +1636,7 @@
       "creditLimit": "Default credit floor of host wallets (DZD)",
       "creditLimitHint": "How far below zero a host wallet may go before new bookings are blocked.",
       "fourEyes": "Second approval for top-ups above (DZD)",
-      "fourEyesHint": "Wallet top-ups above this amount must be approved by a second admin.",
+      "fourEyesHint": "Wallet top-ups above this amount (per host, over 24 hours) must be approved by a second admin. Set 0 to credit every top-up at once.",
       "instantBooking": "Instant booking",
       "instantBookingHint": "Lets hosts accept bookings without a manual answer.",
       "history": "Change history",
@@ -1831,7 +1831,7 @@
     "rechargeDone": "Wallet recharged",
     "invalidAmount": "Enter a whole amount between 1 and {max}.",
     "commissionsTitle": "Commission rates per host type",
-    "commissionsHint": "Applied to the base price when a booking is confirmed. 0–100 %, at most 2 decimals.",
+    "commissionsHint": "Applied to the full booking price (cleaning fee included) when a booking is confirmed. 0–100 %, at most 2 decimals.",
     "commissionLabels": {
       "individual": "Individual hosts",
       "agency": "Travel agencies",

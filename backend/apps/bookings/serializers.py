@@ -263,8 +263,8 @@ class AdminBookingSerializer(HostBookingSerializer):
 
     @extend_schema_field(MoneySerializer)
     def get_commission_base(self, obj: Booking) -> dict:
-        """Base of the commission (DEC-002)."""
-        return money_dict(obj.commission_base_minor, obj.currency)
+        """Base of the commission: the full price the guest pays (BR-PAY-04)."""
+        return money_dict(obj.total_minor, obj.currency)  # commission is on the full price (BR-PAY-04)
 
     @extend_schema_field(HostSummarySerializer)
     def get_host(self, obj: Booking) -> dict:

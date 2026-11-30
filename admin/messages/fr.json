@@ -1636,7 +1636,7 @@
       "creditLimit": "Plancher de crédit par défaut des portefeuilles hôtes (DZD)",
       "creditLimitHint": "Jusqu'où un portefeuille hôte peut descendre sous zéro avant le blocage des nouvelles réservations.",
       "fourEyes": "Seconde validation des recharges au-delà de (DZD)",
-      "fourEyesHint": "Les recharges au-delà de ce montant doivent être validées par un second administrateur.",
+      "fourEyesHint": "Les recharges au-delà de ce montant (par hôte, sur 24 heures) doivent être validées par un second administrateur. Mettez 0 pour créditer chaque recharge immédiatement.",
       "instantBooking": "Réservation instantanée",
       "instantBookingHint": "Permet aux hôtes d'accepter les réservations sans réponse manuelle.",
       "history": "Historique des modifications",
@@ -1831,7 +1831,7 @@
     "rechargeDone": "Portefeuille rechargé",
     "invalidAmount": "Saisissez un montant entier entre 1 et {max}.",
     "commissionsTitle": "Taux de commission par type de prestataire",
-    "commissionsHint": "Appliqués au prix de base lors de la confirmation d'une réservation. 0 à 100 %, 2 décimales maximum.",
+    "commissionsHint": "Appliqués au prix total de la réservation (ménage compris) lors de sa confirmation. 0 à 100 %, 2 décimales maximum.",
     "commissionLabels": {
       "individual": "Hôtes particuliers",
       "agency": "Agences de voyages",

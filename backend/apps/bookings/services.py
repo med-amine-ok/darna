@@ -403,7 +403,10 @@ def create_booking(*, guest, quote_id) -> Booking:
         currency=result.currency, subtotal_minor=result.subtotal_minor, discount_minor=result.discount_minor,
         cleaning_fee_minor=result.cleaning_fee_minor, taxes_minor=result.taxes_minor, total_minor=result.total_minor,
         commission_base_minor=result.commission_base_minor, commission_rate_bp=rate_bp,
-        commission_minor=apply_bp(result.commission_base_minor, rate_bp),  # BR-PAY-04, DEC-002
+        # BR-PAY-04: commission on the full price the guest pays (cleaning fee and taxes
+        # included). ``commission_base_minor`` keeps the accommodation subtotal: the
+        # cancellation refunds are computed on it.
+        commission_minor=apply_bp(result.total_minor, rate_bp),
         price_lines=result.lines, cancellation_windows=windows, listing_snapshot=snapshot, quote=quote,
         check_in_code=_new_check_in_code() if instant else "",
     )
@@ -525,11 +528,17 @@ def refund_of_base_for(booking: Booking, refund_minor: int) -> int:
     return max(0, min(rest, booking.commission_base_minor))
 
 
-def commission_to_return(booking: Booking, refund_of_base_minor: int) -> int:
-    """Commission share given back to the host: it follows the refund (DEC-018 revised 2026-11-13)."""
+def commission_to_return(booking: Booking, refund_minor: int) -> int:
+    """
+    Commission share given back to the host: it follows the refund (DEC-018 revised 2026-11-13).
+
+    The commission is taken on the full price, so the share is
+    ``refund / total``: refunding half of what the guest paid returns half
+    of the commission.
+    """
     return ledger.commission_share_to_return(
-        commission_minor=booking.commission_minor, commission_base_minor=booking.commission_base_minor,
-        refund_of_base_minor=refund_of_base_minor,
+        commission_minor=booking.commission_minor, commission_base_minor=booking.total_minor,
+        refund_of_base_minor=refund_minor,
     )
 
 
@@ -548,10 +557,10 @@ def commission_back_for_total_refund(booking: Booking, total_refund_minor: int) 
     """
     Commission to return now when the guest's refunds add up to ``total_refund_minor`` (BR-CAN-04).
 
-    refund_of_base = clamp(R - cleaning fee - taxes, 0, base); the share of
-    the commission follows it; earlier reversals are subtracted.
+    The share of the commission follows R / total (commission on the full
+    price); earlier reversals are subtracted.
     """
-    return _commission_increment(booking, commission_to_return(booking, refund_of_base_for(booking, total_refund_minor)))
+    return _commission_increment(booking, commission_to_return(booking, total_refund_minor))
 
 
 @dataclass(frozen=True)
@@ -610,7 +619,7 @@ def guest_cancellation_terms(booking: Booking, *, now=None) -> CancellationTerms
         return _refused(booking, "too_late_to_cancel", now, rate)
     refund_total, refund_of_base = guest_refund_parts(booking, today=now.astimezone(business_tz()).date())
     refund_now = max(0, refund_total - booking.refund_due_minor)
-    commission_back = _commission_increment(booking, commission_to_return(booking, refund_of_base))
+    commission_back = _commission_increment(booking, commission_to_return(booking, refund_total))
     kept = booking.total_minor - booking.refund_due_minor - refund_now
     return CancellationTerms(True, None, policy, days, rate, refund_now, kept, commission_back)
 

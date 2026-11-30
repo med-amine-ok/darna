@@ -73,8 +73,10 @@ def test_br_pay_10_admin_wallets_list_states_and_detail(host, admin_user, admin_
     assert admin_client.get(f"/api/v1/admin/wallets/{uuid.uuid4()}").status_code == 404
 
 
-def test_br_pay_03_finance_summary(host, admin_user, admin_client):
+def test_br_pay_03_finance_summary(host, admin_user, admin_client, monkeypatch):
     """The overview adds up wallets, commission of the month and pending approvals from ledger lines."""
+    from apps.config import models as config_models
+    monkeypatch.setitem(config_models.DEFAULTS, "topup_four_eyes_minor", dzd(500_000))  # four-eyes on for this one
     _, account = host
     _topup(admin_user, account)
     booking = uuid.uuid4()

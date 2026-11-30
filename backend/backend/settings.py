@@ -367,7 +367,9 @@ if not DEBUG and SMS_BACKEND.endswith("ConsoleSmsBackend"):
 DEFAULT_COMMISSION_BP = {"individual": 1200, "agency": 1500, "hotel": 1800, "hostel": 1000}
 DEFAULT_REQUEST_TTL_HOURS = 24            # BR-BKG-04
 DEFAULT_CREDIT_LIMIT_MINOR = 20_000 * 100  # 20,000 DZD in centimes (BR-PAY-10)
-TOPUP_FOUR_EYES_MINOR = 500_000 * 100      # second admin above 500,000 DZD (BR-PAY-07)
+# Second admin needed above this rolling 24 h top-up total (BR-PAY-07); 0 = off, every
+# top-up is credited at once. Off by default (one-admin team); set it in the admin settings.
+TOPUP_FOUR_EYES_MINOR = env.int("TOPUP_FOUR_EYES_MINOR", default=0)
 QUOTE_TTL_MINUTES = 30                     # BR-PRC-01
 DEFAULT_CURRENCY = "DZD"
 

@@ -100,7 +100,7 @@
     "cleaningFee": "رسوم التنظيف",
     "refunded": "مبلغ مسترد للضيف",
     "commission": "عمولة BLADUS",
-    "commissionWithRate": "عمولة BLADUS ({rate}٪ من المجموع الفرعي)",
+    "commissionWithRate": "عمولة BLADUS ({rate}٪ من السعر الإجمالي)",
     "negative": "− {amount}",
     "net": "صافي مستحقاتك",
     "download": "طباعة الفاتورة",

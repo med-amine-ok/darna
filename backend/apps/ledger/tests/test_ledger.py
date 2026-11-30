@@ -9,9 +9,16 @@ from apps.core.money import dzd
 from apps.hosts.models import HostAccount, HostAccountKind, VerificationStatus
 from apps.ledger import services
 from apps.ledger.models import LedgerEntry, LedgerTransaction, TopupStatus
+from apps.config import models as config_models
 from conftest import client_for, make_user
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def four_eyes_on(monkeypatch):
+    """Switch the BR-PAY-07 rule on at 500,000 DZD (it is off by default)."""
+    monkeypatch.setitem(config_models.DEFAULTS, "topup_four_eyes_minor", dzd(500_000))
 
 
 @pytest.fixture
@@ -110,7 +117,7 @@ def test_br_pay_08_gateway_method_refused_for_manual_topups(host, admin_client):
     assert _post_topup(admin_client, account, _topup_body(method="gateway")).status_code == 400
 
 
-def test_br_pay_07_large_topup_needs_a_second_admin(host, admin_user, admin_client):
+def test_br_pay_07_large_topup_needs_a_second_admin(host, admin_user, admin_client, four_eyes_on):
     """Above 500,000 DZD the top-up waits; the same admin cannot approve it; another admin can."""
     _, account = host
     big = topup(admin_user, account, amount=dzd(600_000), receipt="BANK-1")
@@ -126,7 +133,15 @@ def test_br_pay_07_large_topup_needs_a_second_admin(host, admin_user, admin_clie
     assert late.status_code == 409 and late.data["code"] == "topup_not_pending"
 
 
-def test_br_pay_07_reject_pending_topup(host, admin_user, admin_client):
+def test_four_eyes_off_by_default_credits_large_topup_at_once(host, admin_user):
+    """Default threshold 0: even a large top-up is credited immediately by one admin."""
+    _, account = host
+    big = topup(admin_user, account, amount=dzd(600_000), receipt="BANK-OFF")
+    assert big.status == TopupStatus.APPROVED and not big.needs_second_approval
+    assert services.wallet_balance_minor(account) == dzd(600_000)
+
+
+def test_br_pay_07_reject_pending_topup(host, admin_user, admin_client, four_eyes_on):
     """A pending top-up is refused with a reason; nothing is credited."""
     _, account = host
     big = topup(admin_user, account, amount=dzd(600_000), receipt="BANK-2")
@@ -184,7 +199,7 @@ def _second_admin():
     return second
 
 
-def test_br_pay_07_split_topups_still_need_a_second_admin(host, admin_user):
+def test_br_pay_07_split_topups_still_need_a_second_admin(host, admin_user, four_eyes_on):
     """Two top-ups of 300,000 DZD in 24 hours: the second one waits for another admin (review R6)."""
     _, account = host
     first = topup(admin_user, account, amount=dzd(300_000), receipt="CCP-A")

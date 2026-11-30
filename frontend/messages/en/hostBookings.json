@@ -100,7 +100,7 @@
     "cleaningFee": "Cleaning fee",
     "refunded": "Refunded to guest",
     "commission": "BLADUS commission",
-    "commissionWithRate": "BLADUS commission ({rate}% of subtotal)",
+    "commissionWithRate": "BLADUS commission ({rate}% of the total price)",
     "negative": "− {amount}",
     "net": "Your Net Payout",
     "download": "Print invoice",

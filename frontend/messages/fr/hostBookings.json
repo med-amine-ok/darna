@@ -100,7 +100,7 @@
     "cleaningFee": "Frais de ménage",
     "refunded": "Remboursé au voyageur",
     "commission": "Commission BLADUS",
-    "commissionWithRate": "Commission BLADUS ({rate} % du sous-total)",
+    "commissionWithRate": "Commission BLADUS ({rate} % du prix total)",
     "negative": "− {amount}",
     "net": "Votre versement net",
     "download": "Imprimer la facture",

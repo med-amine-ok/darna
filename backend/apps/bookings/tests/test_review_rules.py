@@ -48,13 +48,18 @@ def test_br_pay_05_commission_share_rounding():
     assert share(commission_minor=3, commission_base_minor=2, refund_of_base_minor=1) == 2  # 1.5 rounds up
 
 
-def test_br_pay_05_guest_cancel_with_no_refund_keeps_all_commission(user):
-    """On arrival day with no refund window reached, nothing comes back to the host."""
+def test_br_pay_05_guest_cancel_with_no_refund_keeps_commission_except_cleaning_share(user):
+    """
+    On arrival day no stay refund is due; only the cleaning fee goes back to the guest,
+    so only the commission on that fee comes back to the host (commission on the full price).
+    """
     listing = villa(check_in_time=time(23, 59))
     booking = services.create_booking(guest=user, quote_id=quote_stay(listing, 0, 2).id)
     services.cancel_by_guest(guest=user, booking_id=booking.id)
-    assert not LedgerTransaction.objects.filter(booking_id=booking.id, kind=TransactionKind.COMMISSION_REVERSAL).exists()
-    assert ledger.wallet_balance_minor(listing.host_account) == -booking.commission_minor
+    back = ledger.commission_returned_minor(booking.id)
+    expected = (booking.commission_minor * booking.cleaning_fee_minor * 2 + booking.total_minor) // (2 * booking.total_minor)
+    assert back == expected
+    assert ledger.wallet_balance_minor(listing.host_account) == -booking.commission_minor + back
 
 
 # ---------------------------------------------------------------------------

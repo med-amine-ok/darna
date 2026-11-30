@@ -197,7 +197,9 @@ def create_topup(*, host_account, method: str, amount_minor: int, receipt_refere
         host_account=host_account, created_at__gte=timezone.now() - timedelta(hours=24),
         status__in=[TopupStatus.PENDING_APPROVAL, TopupStatus.APPROVED],
     ).aggregate(total=Sum("amount_minor"))["total"] or 0
-    needs_second_admin = recent + amount_minor > int(config.get_value("topup_four_eyes_minor"))
+    threshold = int(config.get_value("topup_four_eyes_minor"))
+    # 0 switches the four-eyes rule off: every top-up is credited at once.
+    needs_second_admin = threshold > 0 and recent + amount_minor > threshold
     try:
         with transaction.atomic():
             topup = WalletTopup.objects.create(
@@ -244,14 +246,16 @@ def approve_topup(topup_id, *, actor) -> WalletTopup:
     """
     Second admin approves a large top-up (BR-PAY-07).
 
-    The approver must always differ from the admin who recorded it
-    (403 ``four_eyes_same_user``); only a ``pending_approval`` top-up can be
+    The approver must differ from the admin who recorded it (403
+    ``four_eyes_same_user``) while the four-eyes threshold is on; once it is
+    off (0), the same admin may release a top-up left pending from before. Only a ``pending_approval`` top-up can be
     approved (409 ``topup_not_pending``). Posts the ledger transaction.
     """
     topup = WalletTopup.objects.select_for_update().filter(pk=topup_id).first()
     if topup is None:
         raise NotFoundError("Top-up not found.")
-    if topup.requested_by_id == actor.id:
+    four_eyes_on = int(config.get_value("topup_four_eyes_minor")) > 0
+    if four_eyes_on and topup.requested_by_id == actor.id:
         raise ForbiddenError("A second admin must approve this top-up.", code="four_eyes_same_user")
     if topup.status != TopupStatus.PENDING_APPROVAL:
         raise ConflictError("This top-up is not waiting for approval.", code="topup_not_pending")

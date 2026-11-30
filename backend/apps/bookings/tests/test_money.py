@@ -52,7 +52,7 @@ def test_br_can_02_guest_preview_matches_the_real_cancellation(user_client):
     terms = services.guest_cancellation_terms(booking)
     done = user_client.post(f"/api/v1/me/bookings/{booking.id}/cancel", {}, format="json")
     assert done.data["refund_due"]["amount_minor"] == preview.data["refund_amount"]["amount_minor"]
-    assert ledger.commission_returned_minor(booking.id) == terms.commission_back_minor == dzd(3_330)
+    assert ledger.commission_returned_minor(booking.id) == terms.commission_back_minor == dzd(3_810)
 
 
 def test_br_can_03_host_preview_matches_the_real_cancellation(user_client):
@@ -61,11 +61,11 @@ def test_br_can_03_host_preview_matches_the_real_cancellation(user_client):
     host = host_client(listing)
     preview = host.get(f"/api/v1/host/bookings/{booking.id}/cancellation-preview").data
     assert preview["allowed"] is True and preview["refund_amount"]["amount_minor"] == dzd(59_500)
-    assert preview["commission_returned_to_host"]["amount_minor"] == dzd(6_660)
+    assert preview["commission_returned_to_host"]["amount_minor"] == dzd(7_140)
     host.post(f"/api/v1/host/bookings/{booking.id}/cancel", {"reason": "Water leak"}, format="json")
     booking.refresh_from_db()
     assert booking.refund_due_minor == dzd(59_500)
-    assert ledger.commission_returned_minor(booking.id) == dzd(6_660)
+    assert ledger.commission_returned_minor(booking.id) == dzd(7_140)
     after = host.get(f"/api/v1/host/bookings/{booking.id}/cancellation-preview").data
     assert after["allowed"] is False and after["not_allowed_code"] == "booking_not_cancellable"
 
@@ -90,19 +90,19 @@ def client_for_stranger(db):
 def test_br_can_04_partial_refunds_add_up_and_commission_follows(user_client, admin_client):
     """Two partial refunds add up, each opens a debt, the commission follows; over the total is refused."""
     listing, booking = _confirmed(user_client)
-    first = _refund(admin_client, booking, dzd(4_000))  # the cleaning fee only: no commission back
+    first = _refund(admin_client, booking, dzd(4_000))  # the cleaning fee: its share of commission back
     assert first.status_code == 201 and first.data["refund_due"]["amount_minor"] == dzd(4_000)
-    assert ledger.commission_returned_minor(booking.id) == 0
+    assert ledger.commission_returned_minor(booking.id) == dzd(480)  # 7,140 x 4,000 / 59,500
     second = _refund(admin_client, booking, dzd(27_750), key="refund-key-0002")  # half of the base
     assert second.status_code == 201
-    assert ledger.commission_returned_minor(booking.id) == dzd(3_330)
+    assert ledger.commission_returned_minor(booking.id) == dzd(3_810)
     assert RefundObligation.objects.filter(booking=booking).count() == 2
     assert Refund.objects.filter(booking=booking, kind="staff").count() == 2
     too_much = _refund(admin_client, booking, dzd(30_000), key="refund-key-0003")
     assert too_much.status_code == 422 and too_much.data["code"] == "refund_exceeds_total"
     rest = _refund(admin_client, booking, dzd(27_750), key="refund-key-0004")
     assert rest.data["refund_due"]["amount_minor"] == dzd(59_500)
-    assert ledger.commission_returned_minor(booking.id) == dzd(6_660)
+    assert ledger.commission_returned_minor(booking.id) == dzd(7_140)
     assert AuditEvent.objects.filter(action="BOOKING_REFUND").count() == 3
 
 
@@ -126,7 +126,7 @@ def test_refund_after_guest_cancellation_only_adds_the_rest(user_client, admin_c
     user_client.post(f"/api/v1/me/bookings/{booking.id}/cancel", {}, format="json")
     assert _refund(admin_client, booking, dzd(27_751)).status_code == 422
     assert _refund(admin_client, booking, dzd(27_750), key="refund-key-0002").status_code == 201
-    assert ledger.commission_returned_minor(booking.id) == dzd(6_660)
+    assert ledger.commission_returned_minor(booking.id) == dzd(7_140)
 
 
 def test_refund_is_admin_only(user_client):
@@ -214,9 +214,9 @@ def test_br_rpt_02_host_earnings(user_client):
     listing, booking = _confirmed(user_client, 10, 13)
     host = host_client(listing)
     data = host.get("/api/v1/host/earnings").data
-    assert data["upcoming"]["amount_minor"] == dzd(59_500 - 6_660)
+    assert data["upcoming"]["amount_minor"] == dzd(59_500 - 7_140)
     assert data["completed"]["amount_minor"] == 0
-    assert data["commission_paid"]["amount_minor"] == dzd(6_660)
-    assert data["by_month"][-1]["commission"]["amount_minor"] == dzd(6_660)
+    assert data["commission_paid"]["amount_minor"] == dzd(7_140)
+    assert data["by_month"][-1]["commission"]["amount_minor"] == dzd(7_140)
     assert host.get("/api/v1/host/earnings?from=2026-05-01&to=2026-04-01").status_code == 400
     assert user_client.get("/api/v1/host/earnings").status_code == 403

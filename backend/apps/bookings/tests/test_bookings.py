@@ -90,9 +90,9 @@ def test_br_bkg_01_instant_booking_posts_commission_villa_example(user, user_cli
     assert body["reference"].startswith("BLD-")
     booking = Booking.objects.get(id=body["id"])
     assert booking.commission_rate_bp == 1200
-    assert booking.commission_minor == dzd(6_660)
+    assert booking.commission_minor == dzd(7_140)
     assert booking.cancellation_windows[0] == {"min_days_before": 5, "refund_bp": 10000}
-    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(6_660)
+    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(7_140)
     assert BookingEvent.objects.filter(booking=booking, to_status="confirmed").count() == 1
 
 
@@ -128,7 +128,7 @@ def test_br_sys_01_idempotent_retry_returns_same_booking(user_client):
     assert first.status_code == second.status_code == 201
     assert first.data["id"] == second.data["id"]
     assert Booking.objects.count() == 1
-    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(6_660)
+    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(7_140)
 
 
 def test_quote_cannot_be_booked_twice_without_key(user_client):
@@ -206,7 +206,7 @@ def test_br_bkg_03_request_accept_posts_commission(user, user_client):
     accepted = host_client(listing).post(f"/api/v1/host/bookings/{response.data['id']}/accept")
     assert accepted.status_code == 200, accepted.data
     assert accepted.data["status"] == "confirmed"
-    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(6_660)
+    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(7_140)
 
 
 def test_br_bkg_03_decline_frees_dates_and_needs_reason(user_client):
@@ -281,13 +281,13 @@ def test_br_can_02_guest_cancel_moderate_three_days_before(user, user_client):
     """
     listing = villa()
     booking_id = book(user_client, quote_stay(listing, 3, 6)).data["id"]
-    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(6_660)
+    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(7_140)
     response = user_client.post(f"/api/v1/me/bookings/{booking_id}/cancel", {}, format="json")
     assert response.status_code == 200, response.data
     assert response.data["status"] == "cancelled"
     assert response.data["cancelled_by_role"] == "guest"
     assert response.data["refund_due"]["amount_minor"] == dzd(31_750)
-    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(3_330)  # DEC-018 revised: half back
+    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(3_330)  # 7,140 x 31,750 / 59,500 = 3,810 back
 
 
 def test_br_can_01_refund_windows_table():
@@ -334,8 +334,8 @@ def test_admin_cancel_with_partial_refund_is_audited(user, admin_client):
     """
     Admin cancels with a chosen refund; reason required; audited.
 
-    DEC-018 revised: 10,000 DZD refunded = 4,000 cleaning + 6,000 of the
-    55,500 subtotal, so 6,660 x 6,000 / 55,500 = 720 DZD of commission back.
+    Commission on the full price: 10,000 of the 59,500 DZD paid is refunded,
+    so 7,140 x 10,000 / 59,500 = 1,200 DZD of commission back.
     """
     listing = villa()
     booking = services.create_booking(guest=user, quote_id=quote_stay(listing, 10, 13).id)
@@ -346,7 +346,7 @@ def test_admin_cancel_with_partial_refund_is_audited(user, admin_client):
     response = admin_client.post(url, {"reason": "Support case", "refund_due_minor": dzd(10_000)}, format="json")
     assert response.status_code == 200, response.data
     assert response.data["refund_due"]["amount_minor"] == dzd(10_000)
-    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(6_660) + dzd(720)
+    assert ledger.wallet_balance_minor(listing.host_account) == -dzd(7_140) + dzd(1_200)
     assert AuditEvent.objects.filter(action="BOOKING_CANCEL_BY_ADMIN", object_id=str(booking.id)).exists()
 
 
