@@ -30,8 +30,9 @@ def test_br_stf_01_admin_endpoints_refuse_non_admins(user_client):
     assert user_client.post(host_url(agency, "approve")).status_code == 403
 
 
-def test_br_hst_03_approve_blocked_without_required_approved_documents(admin_client, admin_user):
-    """An agency needs RC, NIF and licence approved; a pending one blocks approval."""
+def test_br_hst_03_approve_blocked_without_required_approved_documents(admin_client, admin_user, settings):
+    """With documents required: an agency needs RC, NIF and licence approved; a pending one blocks approval."""
+    settings.HOST_APPROVAL_REQUIRES_DOCUMENTS = True
     agency = set_status(make_org(), VerificationStatus.UNDER_REVIEW)
     add_docs(agency, "commercial_register", "tax_card_nif")
     add_docs(agency, "tourism_licence", status="pending")
@@ -47,6 +48,29 @@ def test_br_hst_03_approve_blocked_without_required_approved_documents(admin_cli
     assert agency.approved_at is not None
     event = AuditEvent.objects.get(action="HOST_APPROVE")
     assert event.actor == admin_user and event.before == {"verification_status": "under_review"}
+
+
+def test_applied_host_approved_without_documents_while_waived(admin_client, settings):
+    """No upload screen yet: the admin approves an applied host directly; the audit lists the waived documents."""
+    settings.HOST_APPROVAL_REQUIRES_DOCUMENTS = False
+    account = HostAccount.objects.create(kind="individual", user=new_user(), verification_status="applied")
+    res = admin_client.post(host_url(account, "approve"))
+    assert res.status_code == 200 and res.data["verification_status"] == "approved"
+    account.refresh_from_db()
+    assert account.approved_at is not None and account.submitted_at is not None
+    event = AuditEvent.objects.get(action="HOST_APPROVE")
+    assert event.before == {"verification_status": "applied"}
+    assert event.after["documents_waived"] == ["national_id"]
+
+
+def test_applied_host_needs_documents_when_required(admin_client, settings):
+    """With documents required, an applied host without them stays applied."""
+    settings.HOST_APPROVAL_REQUIRES_DOCUMENTS = True
+    account = HostAccount.objects.create(kind="individual", user=new_user(), verification_status="applied")
+    res = admin_client.post(host_url(account, "approve"))
+    assert res.status_code == 409 and res.data["code"] == "invalid_transition"
+    account.refresh_from_db()
+    assert account.verification_status == "applied"
 
 
 def test_br_hst_03_passport_counts_as_national_id(admin_client):
@@ -67,8 +91,9 @@ def test_br_hst_04_reason_required(admin_client, action):
     assert AuditEvent.objects.get(object_id=str(agency.id), note=REASON)
 
 
-def test_br_hst_04_state_machine(admin_client):
-    """Approve only from under review; suspend then unsuspend; banned is final."""
+def test_br_hst_04_state_machine(admin_client, settings):
+    """With documents required: approve only from under review; suspend then unsuspend; banned is final."""
+    settings.HOST_APPROVAL_REQUIRES_DOCUMENTS = True
     agency = make_org()  # applied
     res = admin_client.post(host_url(agency, "approve"))
     assert res.status_code == 409 and res.data["code"] == "invalid_transition"

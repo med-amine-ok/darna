@@ -16,6 +16,7 @@ import re
 import secrets
 from datetime import datetime, timedelta
 
+from django.conf import settings
 from django.core import signing
 from django.core.mail import send_mail
 from django.db import IntegrityError, transaction
@@ -568,7 +569,9 @@ def delete_integration(ctx: HostContext, integration_id) -> None:
 # action name -> (new status, statuses it may start from or None for "any allowed by
 # table 3b", reason required, audit action)
 ADMIN_HOST_ACTIONS: dict[str, tuple[str, set[str] | None, bool, str]] = {
-    "approve": (VerificationStatus.APPROVED, {VerificationStatus.UNDER_REVIEW}, False, "HOST_APPROVE"),
+    # From "applied" too while hosts cannot upload documents themselves (see admin_host_action).
+    "approve": (VerificationStatus.APPROVED, {VerificationStatus.APPLIED, VerificationStatus.UNDER_REVIEW,
+                                             VerificationStatus.CHANGES_REQUESTED}, False, "HOST_APPROVE"),
     "reject": (VerificationStatus.REJECTED, None, True, "HOST_REJECT"),
     "request-changes": (VerificationStatus.CHANGES_REQUESTED, None, True, "HOST_REQUEST_CHANGES"),
     "suspend": (VerificationStatus.SUSPENDED, None, True, "HOST_SUSPEND"),
@@ -585,9 +588,17 @@ def admin_host_action(admin, host_account_id, action: str, *, reason: str = "", 
     ``action`` is a key of :data:`ADMIN_HOST_ACTIONS`. Reject, request
     changes, suspend and ban need a reason of at least 10 characters.
     Approve needs every required document of the host type approved
-    (BR-HST-03), otherwise 409 ``documents_missing``.
+    (BR-HST-03), otherwise 409 ``documents_missing``, when the setting
+    ``HOST_APPROVAL_REQUIRES_DOCUMENTS`` is on. While it is off (hosts have
+    no upload screen yet) the admin vouches for the host: approval works
+    from ``applied`` or ``changes_requested`` too, passing through
+    ``under_review`` so the state machine of table 3b still holds, and the
+    audit line says the documents were waived.
     """
     new_status, allowed_from, needs_reason, audit_action = ADMIN_HOST_ACTIONS[action]
+    documents_required = getattr(settings, "HOST_APPROVAL_REQUIRES_DOCUMENTS", False)
+    if action == "approve" and documents_required:
+        allowed_from = {VerificationStatus.UNDER_REVIEW}  # the strict rule of table 3b
     reason = require_reason(reason) if needs_reason else (reason or "").strip()
     account = HostAccount.objects.select_for_update().filter(pk=host_account_id, deleted_at__isnull=True).first()
     if account is None:
@@ -596,21 +607,32 @@ def admin_host_action(admin, host_account_id, action: str, *, reason: str = "", 
         raise ConflictError(
             f"Cannot {action} a host that is {account.verification_status}.", code="invalid_transition"
         )
+    waived: list[str] = []
     if action == "approve":
         missing = missing_required_documents(account)
-        if missing:
+        if missing and documents_required:
             raise ConflictError(
                 "Every required document must be approved first.", code="documents_missing",
                 errors={"missing_documents": missing},
             )
-    before = _move_status(account, new_status)
+        waived = missing
+    original = account.verification_status
+    if action == "approve" and original != VerificationStatus.UNDER_REVIEW:
+        _move_status(account, VerificationStatus.UNDER_REVIEW)
+        if account.submitted_at is None:
+            account.submitted_at = timezone.now()
+    _move_status(account, new_status)
+    before = original
     update = ["verification_status", "updated_at"]
     if action == "approve":
         account.approved_at = timezone.now()
-        update.append("approved_at")
+        update += ["approved_at", "submitted_at"]
     account.save(update_fields=update)
+    after = {"verification_status": new_status}
+    if waived:
+        after["documents_waived"] = waived
     record(actor=admin, action=audit_action, obj=account, ip=ip, note=reason,
-           before={"verification_status": before}, after={"verification_status": new_status})
+           before={"verification_status": before}, after=after)
     return account
 
 

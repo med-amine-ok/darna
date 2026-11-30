@@ -427,6 +427,10 @@ BFF_PROXY_SECRET = env.str("BFF_PROXY_SECRET", default="")
 # CSV exports (apps.audit.exports) and uploads (apps.media.storage). Local
 # folders are for development; production uses S3-compatible storage.
 EXPORTS_ROOT = env.str("EXPORTS_ROOT", default=str(BASE_DIR / "var" / "exports"))
+# BR-HST-03: approving a host needs its required documents approved. Off until hosts
+# can upload documents themselves (no upload screen yet); the admin then vouches
+# for the host and the audit line lists the waived documents.
+HOST_APPROVAL_REQUIRES_DOCUMENTS = env.bool("HOST_APPROVAL_REQUIRES_DOCUMENTS", default=False)
 MEDIA_STORAGE_BACKEND = env.str("MEDIA_STORAGE_BACKEND", default="local")  # local or s3
 MEDIA_LOCAL_ROOT = env.str("MEDIA_LOCAL_ROOT", default=str(BASE_DIR / "var" / "media"))
 MEDIA_SCANNER = env.str("MEDIA_SCANNER", default="")  # dotted path; empty = development stub (BR-MED-02)
