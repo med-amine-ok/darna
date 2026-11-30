@@ -1825,6 +1825,7 @@
       "cash_guarantee": "Dépôt d'espèces (garantie)"
     },
     "rechargeReceipt": "Numéro de reçu / référence",
+    "rechargeReceiptHint": "Référence inscrite sur le bordereau ou le virement, au moins {min} caractères.",
     "rechargeReason": "Motif interne",
     "rechargeConfirm": "Confirmer la recharge",
     "rechargeDone": "Portefeuille rechargé",

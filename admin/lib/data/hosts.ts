@@ -90,6 +90,10 @@ function matches(h: Host, params: HostFilterParams): boolean {
     const hay = [h.ownerName, h.businessName, h.email, h.phone, h.id, h.formattedId].filter(Boolean).join(" ").toLowerCase();
     if (!hay.includes(q)) return false;
   }
+  if (params.wilayaCode && params.wilayaCode !== "all") {
+    const wanted = (Array.isArray(params.wilayaCode) ? params.wilayaCode : [params.wilayaCode]).map((c) => Number(c));
+    if (!wanted.includes(Number(h.wilayaCode))) return false;
+  }
   if (params.approvalMode && params.approvalMode !== "all" && h.bookingApprovalMode !== params.approvalMode) return false;
   if (params.minRating && params.minRating > 0 && h.rating < params.minRating) return false;
   if (params.onlyNegativeBalance && h.walletBalance >= 0) return false;

@@ -95,6 +95,9 @@ const RECHARGE_METHODS: readonly TopupMethod[] = ["ccp_transfer", "bank_transfer
 const NO_RATES: Record<HostType, number> = { individual: NaN, agency: NaN, hotel: NaN, hostel: NaN };
 
 /** Value of a search box, settled 300 ms after the last keystroke. */
+/** Shortest receipt reference the API accepts (TopupCreate.receipt_reference). */
+const MIN_RECEIPT_CHARS = 3;
+
 function useDebounced(value: string, ms = 300): string {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
@@ -311,7 +314,9 @@ export default function PaymentsClient({
   const rechargeValid =
     rechargeAmount.trim() !== "" &&
     isValidDzdAmount(parsedRecharge, 1, MAX_RECHARGE_DZD) &&
-    rechargeReceipt.trim().length >= 3;
+    rechargeReceipt.trim().length >= MIN_RECEIPT_CHARS;
+  // Shown as soon as something is typed, so a disabled Confirm button always has a visible reason.
+  const receiptTooShort = rechargeReceipt.trim().length > 0 && rechargeReceipt.trim().length < MIN_RECEIPT_CHARS;
 
   const openRecharge = (w: HostWallet) => {
     setSelectedWallet(w);
@@ -1403,8 +1408,16 @@ export default function PaymentsClient({
               maxLength={200}
               value={rechargeReceipt}
               onChange={(e) => setRechargeReceipt(e.target.value)}
+              aria-invalid={receiptTooShort || undefined}
+              aria-describedby="recharge-receipt-hint"
               className={`${fieldCls} font-mono`}
             />
+            <p
+              id="recharge-receipt-hint"
+              className={`mt-1 text-[11px] ${receiptTooShort ? "text-accent-700 font-semibold" : "text-neutral-500"}`}
+            >
+              {t("rechargeReceiptHint", { min: MIN_RECEIPT_CHARS })}
+            </p>
           </div>
 
           <div>

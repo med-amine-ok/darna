@@ -372,12 +372,14 @@ class AdminHostAccountSerializer(serializers.ModelSerializer):
     commission_rate_bp = serializers.SerializerMethodField()
     credit_limit = serializers.SerializerMethodField()
     rating_avg = serializers.DecimalField(max_digits=3, decimal_places=2, read_only=True, coerce_to_string=False)
+    wilaya_code = serializers.SerializerMethodField()
 
     class Meta:
         """Model and fields this serializer reads or writes."""
         model = HostAccount
         fields = [
             "id", "host_account_id", "kind", "host_type", "display_name", "verification_status", "organization",
+            "wilaya_code",
             "user", "owner", "owner_email", "owner_phone_e164", "default_approval_mode",
             "commission_rate_override_bp", "commission_rate_bp", "credit_limit_override_minor", "credit_limit",
             "rating_avg", "review_count", "submitted_at", "approved_at", "created_at", "deleted_at",
@@ -403,6 +405,23 @@ class AdminHostAccountSerializer(serializers.ModelSerializer):
             member = org.memberships.filter(role=MembershipRole.OWNER, is_active=True).select_related("user").first()
         account._owner_cache = member.user if member else None
         return account._owner_cache
+
+    def get_wilaya_code(self, account: HostAccount) -> int | None:
+        """
+        Where the host is, for the admin wilaya filter: the organisation's commune,
+        else the solo host's home commune, else the commune of its first listing.
+        """
+        commune = None
+        if account.organization_id and account.organization.commune_id:
+            commune = account.organization.commune
+        elif account.user_id and account.user.home_commune_id:
+            commune = account.user.home_commune
+        if commune is not None:
+            return commune.wilaya_id
+        # Reverse relation of catalog.Listing (no import: hosts sits below catalog).
+        first = account.listings.filter(commune__isnull=False).order_by("created_at").values_list(
+            "commune__wilaya_id", flat=True).first()
+        return first
 
     def get_owner(self, account: HostAccount) -> dict | None:
         """Owner as ``UserRef``: id and display name."""

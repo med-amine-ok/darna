@@ -1825,6 +1825,7 @@
       "cash_guarantee": "إيداع نقدي (ضمان)"
     },
     "rechargeReceipt": "رقم الوصل / المرجع",
+    "rechargeReceiptHint": "المرجع المكتوب على وصل الإيداع أو التحويل، {min} أحرف على الأقل.",
     "rechargeReason": "السبب الداخلي",
     "rechargeConfirm": "تأكيد الشحن",
     "rechargeDone": "تم شحن المحفظة",

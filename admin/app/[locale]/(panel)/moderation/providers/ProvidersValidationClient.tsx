@@ -62,6 +62,17 @@ function wilayaName(w: Wilaya, locale: string) {
 // Public guest/host site (the frontend app), for "view public profile" links.
 const FRONTEND_URL = (process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");
 
+/** The validation queue: hosts in review and hosts that applied (approvable directly while uploads are off). */
+const PENDING_STATUSES = "under_review,applied";
+
+/** Drawer "document completeness" -> the verification state the list knows (verified, pending, missing). */
+const COMPLETENESS_TO_VERIFICATION: Record<string, string | undefined> = {
+  all: undefined,
+  complete: "verified",
+  partial: "pending",
+  missing: "missing",
+};
+
 export default function ProvidersValidationClient() {
   const locale = useLocale() as "en" | "fr" | "ar";
   const router = useRouter();
@@ -77,7 +88,7 @@ export default function ProvidersValidationClient() {
   // URL state
   const isModeration = pathname.includes("/moderation");
   const currentCategory = searchParams.get("category") || "all";
-  const currentStatus = searchParams.get("status") || (isModeration ? "under_review" : "all");
+  const currentStatus = searchParams.get("status") || (isModeration ? PENDING_STATUSES : "all");
   const selectedHostIdFromUrl = searchParams.get("selected") || null;
   const initialPage = Number(searchParams.get("page")) || 1;
 
@@ -91,6 +102,11 @@ export default function ProvidersValidationClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState("all");
   const [selectedWilaya, setSelectedWilaya] = useState("all");
+  // "More filters" drawer: applied when the drawer's Apply button is pressed.
+  const [completeness, setCompleteness] = useState<"all" | "complete" | "partial" | "missing">("all");
+  const [bookingMode, setBookingMode] = useState<"all" | "instant" | "request">("all");
+  const [minRating, setMinRating] = useState("0");
+  const [appliedDrawer, setAppliedDrawer] = useState({ completeness: "all", bookingMode: "all", minRating: 0 });
   const [page, setPage] = useState(initialPage);
   const [pageSize, setPageSize] = useState(10);
   const [selectedHostId, setSelectedHostId] = useState<string | null>(selectedHostIdFromUrl);
@@ -115,6 +131,9 @@ export default function ProvidersValidationClient() {
         status: currentStatus !== "all" ? currentStatus : undefined,
         hostType: selectedType !== "all" ? selectedType : undefined,
         wilayaCode: selectedWilaya !== "all" ? selectedWilaya : undefined,
+        verificationStatus: COMPLETENESS_TO_VERIFICATION[appliedDrawer.completeness],
+        approvalMode: appliedDrawer.bookingMode !== "all" ? (appliedDrawer.bookingMode as "instant" | "request") : undefined,
+        minRating: appliedDrawer.minRating || undefined,
         search: searchQuery,
         page,
         pageSize,
@@ -134,7 +153,7 @@ export default function ProvidersValidationClient() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentCategory, currentStatus, selectedType, selectedWilaya, searchQuery, page, pageSize, addToast, t]);
+  }, [currentCategory, currentStatus, selectedType, selectedWilaya, appliedDrawer, searchQuery, page, pageSize, addToast, t]);
 
   useEffect(() => {
     fetchData();
@@ -179,12 +198,13 @@ export default function ProvidersValidationClient() {
   const kpiItems: KpiCardItem[] = [
     {
       id: "under_review",
-      value: facets.status?.under_review ?? 0,
+      // Hosts cannot send their documents yet, so "applied" ones wait here too and can be approved.
+      value: (facets.status?.under_review ?? 0) + (facets.status?.applied ?? 0),
       label: t("kpi.underReview"),
       icon: <Clock className="w-5 h-5 text-amber-700" aria-hidden="true" />,
       iconBg: "tertiary",
-      isActive: currentStatus === "under_review",
-      onClick: () => handleKpiClick("under_review"),
+      isActive: currentStatus === PENDING_STATUSES || currentStatus === "under_review",
+      onClick: () => handleKpiClick(PENDING_STATUSES),
     },
     {
       id: "approved",
@@ -431,7 +451,7 @@ export default function ProvidersValidationClient() {
       value: currentStatus,
       options: [
         { value: "all", label: t("filters.allStatuses") },
-        { value: "under_review", label: t("filters.underReview") },
+        { value: PENDING_STATUSES, label: t("filters.underReview") },
         { value: "approved", label: t("filters.approved") },
         { value: "applied", label: t("filters.applied") },
         { value: "rejected", label: t("filters.rejected") },
@@ -498,13 +518,18 @@ export default function ProvidersValidationClient() {
         onOpenDrawer={() => setIsFilterDrawerOpen(true)}
         drawerButtonLabel={t("filters.more")}
         hasActiveFilters={
-          searchQuery !== "" || selectedType !== "all" || selectedWilaya !== "all" || currentStatus !== "under_review"
+          searchQuery !== "" || selectedType !== "all" || selectedWilaya !== "all" || currentStatus !== PENDING_STATUSES ||
+          appliedDrawer.completeness !== "all" || appliedDrawer.bookingMode !== "all" || appliedDrawer.minRating > 0
         }
         onReset={() => {
           setSearchQuery("");
           setSelectedType("all");
           setSelectedWilaya("all");
-          handleKpiClick("under_review");
+          setCompleteness("all");
+          setBookingMode("all");
+          setMinRating("0");
+          setAppliedDrawer({ completeness: "all", bookingMode: "all", minRating: 0 });
+          handleKpiClick(PENDING_STATUSES);
         }}
       />
 
@@ -813,20 +838,33 @@ export default function ProvidersValidationClient() {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         title={t("drawer.title")}
-        hasActiveFilters={selectedType !== "all" || selectedWilaya !== "all"}
+        hasActiveFilters={
+          selectedType !== "all" || selectedWilaya !== "all" || completeness !== "all" || bookingMode !== "all" || minRating !== "0"
+        }
         onReset={() => {
           setSelectedType("all");
           setSelectedWilaya("all");
-          fetchData();
+          setCompleteness("all");
+          setBookingMode("all");
+          setMinRating("0");
+          setAppliedDrawer({ completeness: "all", bookingMode: "all", minRating: 0 });
+          setPage(1);
         }}
-        onApply={fetchData}
+        onApply={() => {
+          setAppliedDrawer({ completeness, bookingMode, minRating: Number(minRating) || 0 });
+          setPage(1);
+        }}
       >
         <div className="space-y-4 text-xs">
           <div>
             <label htmlFor="providers-completeness" className="font-semibold text-primary-700 block mb-1">
               {t("drawer.completeness")}
             </label>
-            <select id="providers-completeness" className="w-full p-2.5 rounded-xl border border-primary/[0.12] bg-white">
+            <select
+              id="providers-completeness"
+              value={completeness}
+              onChange={(e) => setCompleteness(e.target.value as typeof completeness)}
+              className="w-full p-2.5 rounded-xl border border-primary/[0.12] bg-white">
               <option value="all">{t("drawer.completenessAll")}</option>
               <option value="complete">{t("drawer.completenessFull")}</option>
               <option value="partial">{t("drawer.completenessPartial")}</option>
@@ -838,7 +876,11 @@ export default function ProvidersValidationClient() {
             <label htmlFor="providers-booking-mode" className="font-semibold text-primary-700 block mb-1">
               {t("drawer.bookingMode")}
             </label>
-            <select id="providers-booking-mode" className="w-full p-2.5 rounded-xl border border-primary/[0.12] bg-white">
+            <select
+              id="providers-booking-mode"
+              value={bookingMode}
+              onChange={(e) => setBookingMode(e.target.value as typeof bookingMode)}
+              className="w-full p-2.5 rounded-xl border border-primary/[0.12] bg-white">
               <option value="all">{t("drawer.bookingModeAll")}</option>
               <option value="instant">{t("drawer.bookingModeInstant")}</option>
               <option value="request">{t("drawer.bookingModeRequest")}</option>
@@ -849,7 +891,11 @@ export default function ProvidersValidationClient() {
             <label htmlFor="providers-min-rating" className="font-semibold text-primary-700 block mb-1">
               {t("drawer.minRating")}
             </label>
-            <select id="providers-min-rating" className="w-full p-2.5 rounded-xl border border-primary/[0.12] bg-white">
+            <select
+              id="providers-min-rating"
+              value={minRating}
+              onChange={(e) => setMinRating(e.target.value)}
+              className="w-full p-2.5 rounded-xl border border-primary/[0.12] bg-white">
               <option value="0">{t("drawer.minRatingAll")}</option>
               <option value="4.5">
                 {t("drawer.minRatingValue", { rating: formatNumber(4.5, locale) })}

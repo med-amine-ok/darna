@@ -1825,6 +1825,7 @@
       "cash_guarantee": "Cash deposit (guarantee)"
     },
     "rechargeReceipt": "Receipt number / reference",
+    "rechargeReceiptHint": "Reference written on the deposit slip or transfer, at least {min} characters.",
     "rechargeReason": "Internal reason",
     "rechargeConfirm": "Confirm recharge",
     "rechargeDone": "Wallet recharged",

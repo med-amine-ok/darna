@@ -10,6 +10,8 @@ export interface ApiAdminHost {
   kind: "individual" | "organization";
   host_type: string;
   display_name: string;
+  /** Official wilaya number (organisation commune, home commune or first listing). */
+  wilaya_code?: number | null;
   verification_status: string;
   organization: {
     id: string;
@@ -167,8 +169,7 @@ export function toHost(raw: ApiAdminHost, wallet?: ApiAdminWallet | null): Host 
     hostType,
     status: toHostStatus(raw),
     verificationStatus: verificationOf(raw),
-    // The admin host API does not give a location yet.
-    wilayaCode: "",
+    wilayaCode: raw.wilaya_code ? String(raw.wilaya_code).padStart(2, "0") : "",
     city: "",
     rating: raw.rating_avg ?? 0,
     reviewsCount: raw.review_count ?? 0,
