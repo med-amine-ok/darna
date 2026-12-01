@@ -11,6 +11,18 @@
         "dev"
       ],
       "port": 3000
+    },
+    {
+      "name": "backend",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "backend/manage.py",
+        "runserver",
+        "8000",
+        "--noreload"
+      ],
+      "port": 8000,
+      "autoPort": false
     }
   ]
 }

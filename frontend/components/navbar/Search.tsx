@@ -89,7 +89,8 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
   // The header bar stays mounted across client navigations: follow the URL when it changes
   // (e.g. after searching from the home hero) so the summary shows the current place and dates.
   const paramsKey = searchParams?.toString() ?? "";
-  const lastParamsKey = useRef(paramsKey);
+  // null on mount so a page opened directly on /search?vertical=... also sets the header type.
+  const lastParamsKey = useRef<string | null>(null);
   useEffect(() => {
     if (lastParamsKey.current === paramsKey) return;
     lastParamsKey.current = paramsKey;

@@ -23,7 +23,6 @@ import {
   FILTER_PARAMS,
   clearAllParams,
   countSideFilters,
-  paramsToReset,
   parseSideFilters,
   scopeFilters,
   useSearchFacets,
@@ -35,13 +34,10 @@ import {
 import { findWilaya, wilayaLabel } from "@/lib/algeria";
 import SearchFilterSidebar from "./SearchFilterSidebar";
 import {
-  PremiumStarIcon,
   BrandFilterIcon,
   BrandCompassIcon,
   BrandMapIcon,
   BrandListIcon,
-  CategoryHouseIcon,
-  CategoryHotelIcon,
   CategoryVehicleIcon,
   BrandPinIcon,
   BrandLightningIcon,
@@ -247,16 +243,7 @@ export default function SearchResultsClient({
 
   const hasAnyFilter = activeFilterCount > 0;
 
-  const verticalTabs = [
-    { id: "all", label: t("tabs.all"), Icon: PremiumStarIcon },
-    { id: "home", label: t("tabs.home"), Icon: CategoryHouseIcon },
-    { id: "hotel", label: t("tabs.hotel"), Icon: CategoryHotelIcon },
-    { id: "vehicle", label: t("tabs.vehicle"), Icon: CategoryVehicleIcon },
-    { id: "experience", label: t("tabs.experience"), Icon: BrandPinIcon },
-    { id: "trip", label: t("tabs.trip"), Icon: BrandCompassIcon },
-  ];
-
-  // Phones: keep the selected category chip visible in the horizontally scrolling bar.
+  // Phones: keep the selected chip visible in the horizontally scrolling bar.
   const chipRowRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const row = chipRowRef.current;
@@ -428,32 +415,10 @@ export default function SearchResultsClient({
   return (
     <LazyMotion features={loadMaxFeatures}>
       <div className="flex min-h-[calc(100dvh-72px)] flex-col bg-darnaBg">
-        {/* 1. Sticky glass filter bar: verticals · quick filters · all filters */}
+        {/* 1. Sticky glass filter bar: quick filters of the searched type · all filters */}
         <div className="glass sticky top-[64px] z-30 border-b border-primary/[0.08] sm:top-[72px]">
           <div className="mx-auto flex max-w-[1920px] items-center gap-3 px-4 sm:px-6 lg:px-8">
             <div ref={chipRowRef} role="group" aria-label={t("filterBarLabel")} className="no-scrollbar -my-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-3.5 ps-0.5 pe-4 [mask-image:linear-gradient(to_right,#000_92%,transparent)] rtl:[mask-image:linear-gradient(to_left,#000_92%,transparent)]">
-              <div role="group" aria-label={t("tabsLabel")} className="flex shrink-0 items-center gap-2">
-                {verticalTabs.map(({ id, label, Icon }) => {
-                  const active = (id === "all" && !currentVertical) || currentVertical === id;
-                  return (
-                    <Chip
-                      key={id}
-                      selected={active}
-                      onSelectedChange={() => {
-                        const next = id === "all" ? undefined : id;
-                        // A new vertical has its own filter bar: drop the filters it does not show.
-                        if (verticalKey(next) !== verticalKey(currentVertical)) updateQuery({ ...paramsToReset(next), vertical: next, selectedId: undefined });
-                      }}
-                      icon={<Icon size={16} strokeWidth={1.8} />}
-                    >
-                      {label}
-                    </Chip>
-                  );
-                })}
-              </div>
-
-              <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-primary/[0.12]" />
-
               {quickFilters.map((q) => (
                 <div key={`${q.group}:${q.value ?? ""}`} className={cn("contents", q.compact && "lg:hidden")}>
                   <Chip selected={quickOn(q)} onSelectedChange={() => quickToggle(q)} icon={<q.Icon size={16} />}>

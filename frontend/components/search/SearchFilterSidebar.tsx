@@ -10,13 +10,7 @@ import { WILAYAS, findWilaya, wilayaLabel } from "@/lib/algeria";
 import {
   BrandChevronDownIcon,
   BrandCloseIcon,
-  BrandCompassIcon,
-  BrandPinIcon,
   BrandSearchIcon,
-  CategoryHotelIcon,
-  CategoryHouseIcon,
-  CategoryVehicleIcon,
-  PremiumStarIcon,
 } from "@/components/icons";
 import PriceRange, { STEP, priceStats } from "./PriceRange";
 import { EXPERIENCE_TYPES, TRIP_TYPES, experienceTypeLabel, tripTypeLabel } from "@/lib/catalog-types";
@@ -44,7 +38,6 @@ import {
   matchesListing,
   matchesTrip,
   matchesType,
-  paramsToReset,
   parseSideFilters,
   scopeFilters,
   useSearchFacets,
@@ -57,15 +50,6 @@ import {
 } from "./searchFacets";
 
 /* ------------------------------------------------------------------ Options */
-
-const CATEGORIES = [
-  { id: "all", Icon: PremiumStarIcon },
-  { id: "home", Icon: CategoryHouseIcon },
-  { id: "hotel", Icon: CategoryHotelIcon },
-  { id: "experience", Icon: BrandPinIcon },
-  { id: "vehicle", Icon: CategoryVehicleIcon },
-  { id: "trip", Icon: BrandCompassIcon },
-] as const;
 
 const RATINGS = [4.8, 4.5, 4] as const;
 const SHOWN = 6;
@@ -352,7 +336,6 @@ export default function SearchFilterSidebar({ isTrips, vertical, categoryCounts,
   const t = useTranslations("filters.sidebar");
   const tFilters = useTranslations("filters");
   const tAmenities = useTranslations("amenities");
-  const tSearch = useTranslations("search");
   const locale = useLocale();
   const searchParams = useSearchParams();
   const storePool = useSearchFacets((s) => s.pool);
@@ -507,14 +490,7 @@ export default function SearchFilterSidebar({ isTrips, vertical, categoryCounts,
     set({ minPrice: undefined, maxPrice: undefined });
   };
 
-  const changeCategory = (id: string) => {
-    const next = id === "all" ? undefined : id;
-    setDraft({ min: "", max: "" });
-    onUpdate({ ...paramsToReset(next), vertical: next, selectedId: undefined });
-  };
-
   const nameBase = useId();
-  const currentCategory = vk;
   const ratingBase: { rating: number }[] = isTrips ? T("rating") : L("rating");
 
   /* ---------------------------------------------------------------- Section helpers */
@@ -780,33 +756,6 @@ export default function SearchFilterSidebar({ isTrips, vertical, categoryCounts,
             <ChipList chips={chips} onRemove={(patch) => set(patch)} />
           </div>
         )
-      )}
-
-      {/* Category (the modal leaves it to the category chips of the results bar) */}
-      {!embedded && (
-      <Section title={t("category")}>
-        <div role="radiogroup" aria-label={t("category")} className="space-y-0.5">
-          {CATEGORIES.map(({ id, Icon }) => (
-            <Radio
-              key={id}
-              name={`${nameBase}-category`}
-              checked={currentCategory === id}
-              onChange={() => changeCategory(id)}
-              label={
-                <OptionLabel
-                  label={
-                    <span className="inline-flex items-center gap-2">
-                      <Icon size={15} className="text-secondary-600" aria-hidden="true" />
-                      {tSearch(`tabs.${id}`)}
-                    </span>
-                  }
-                  count={categoryCounts?.[id] ?? 0}
-                />
-              }
-            />
-          ))}
-        </div>
-      </Section>
       )}
 
       {homeSections}
