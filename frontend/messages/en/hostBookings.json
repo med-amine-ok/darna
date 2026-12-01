@@ -165,5 +165,14 @@
     "confirm": "Confirm arrival",
     "success": "Arrival confirmed."
   },
-  "viewGuestProfile": "View guest profile"
+  "viewGuestProfile": "View guest profile",
+  "picker": {
+    "title": "Your listings",
+    "all": "All listings",
+    "bookings": "{count, plural, =0 {No bookings} one {# booking} other {# bookings}}",
+    "pending": "{count, plural, one {# request to answer} other {# requests to answer}}",
+    "hint": "Choose a listing to see its calendar, block dates and see only its bookings.",
+    "calendarTitle": "Calendar of {title}",
+    "fullCalendar": "Open the full calendar"
+  }
 }

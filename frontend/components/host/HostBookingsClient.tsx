@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useId, useEffect } from "react";
 import Image from "next/image";
-import { Link, useRouter } from "@/navigation";
+import { Link, useRouter, usePathname } from "@/navigation";
+import { useSearchParams } from "next/navigation";
 import { Reservation, Listing, User } from "@/types";
 import {
   confirmGuestStayAction,
@@ -13,7 +14,6 @@ import {
   BrandBanIcon,
   BrandCalendarIcon,
   BrandSearchIcon,
-  BrandFilterIcon,
   BrandCheckIcon,
   BrandCloseIcon,
   BrandMessageIcon,
@@ -48,7 +48,6 @@ import {
   Input,
   KitEmptyState,
   RadioGroup,
-  Select,
   TabPanel,
   Tabs,
   Textarea,
@@ -56,6 +55,10 @@ import {
   focusRing,
 } from "@/components/ui";
 import { useActionError } from "@/hook/useActionError";
+import { computeListingStats } from "./calendar/listingStats";
+import { AvailabilityStrip, ListingStatsGrid } from "./calendar/HostCalendarOverview";
+
+const FALLBACK_LISTING_IMAGE = "https://images.unsplash.com/photo-1580587771525-78b9dba3b914";
 
 interface HostBookingsClientProps {
   initialReservations: Reservation[];
@@ -98,7 +101,18 @@ export default function HostBookingsClient({
   const [reservations, setReservations] = useState<Reservation[]>(initialReservations);
   const [selectedTab, setSelectedTab] = useState<TabType>("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedListingId, setSelectedListingId] = useState<string>("all");
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  // ?listing=<id> opens the page on one listing (links from the listing page and host mode).
+  const [selectedListingId, setSelectedListingIdState] = useState<string>(() => {
+    const wanted = searchParams?.get("listing");
+    return wanted && hostListings.some((l) => l.id === wanted) ? wanted : "all";
+  });
+  const setSelectedListingId = (id: string) => {
+    setSelectedListingIdState(id);
+    setSelectedTab("all");
+    router.replace(id === "all" ? pathname : `${pathname}?listing=${encodeURIComponent(id)}`, { scroll: false });
+  };
   const [selectedReservation, setSelectedReservation] = useState<Reservation | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
   const [decliningId, setDecliningId] = useState<string | null>(null);
@@ -114,7 +128,6 @@ export default function HostBookingsClient({
   const miniCalendarId = `${baseId}-mini-calendar`;
   const resultsId = `${baseId}-results`;
   const searchId = `${baseId}-search`;
-  const listingFilterId = `${baseId}-listing-filter`;
   const tabsId = `host-bookings${baseId.replace(/:/g, "")}`;
   const customReasonId = `${baseId}-custom-reason`;
   const cancelReasonId = `${baseId}-cancel-reason`;
@@ -161,7 +174,8 @@ export default function HostBookingsClient({
 
   // Solo Host Mini-Calendar State (Section 4)
   const isIndividual = currentUser?.hostType === "individual" || !currentUser?.hostType;
-  const [showMiniCalendar, setShowMiniCalendar] = useState<boolean>(isIndividual);
+  // The calendar belongs to the listing picked above (every host type); it can be folded away.
+  const [showMiniCalendar, setShowMiniCalendar] = useState<boolean>(true);
   const [calendarRange, setCalendarRange] = useState<Range>({
     startDate: new Date(),
     endDate: addDays(new Date(), 2),
@@ -227,13 +241,32 @@ export default function HostBookingsClient({
       pending: 0,
     };
 
-    reservations.forEach((r) => {
+    const scoped = selectedListingId === "all" ? reservations : reservations.filter((r) => r.listingId === selectedListingId);
+    resCounts.all = scoped.length;
+    scoped.forEach((r) => {
       const cat = getReservationCategory(r, todayStr);
       resCounts[cat] = (resCounts[cat] || 0) + 1;
     });
 
     return resCounts;
-  }, [reservations, todayStr]);
+  }, [reservations, todayStr, selectedListingId]);
+
+  // Per-listing figures for the picker cards and the selected listing's panel.
+  const listingCounts = useMemo(() => {
+    const map: Record<string, { total: number; pending: number }> = {};
+    for (const r of reservations) {
+      const row = (map[r.listingId] ||= { total: 0, pending: 0 });
+      row.total += 1;
+      if (r.status === "pending") row.pending += 1;
+    }
+    return map;
+  }, [reservations]);
+  const selectedListing = selectedListingId === "all" ? undefined : hostListings.find((l) => l.id === selectedListingId);
+  const selectedStats = useMemo(() => {
+    if (!selectedListing) return null;
+    const blocks = (blockedKeys[selectedListing.id] || []).map((date) => ({ id: date, listingId: selectedListing.id, date, isBlocked: true }));
+    return computeListingStats(selectedListing, reservations, blocks, new Date());
+  }, [selectedListing, reservations, blockedKeys]);
 
   // Filtered reservations
   const filteredReservations = useMemo(() => {
@@ -466,7 +499,7 @@ export default function HostBookingsClient({
             <div className="rounded-2xl bg-white px-4 py-2.5 shadow-e1">
               <dt className="text-meta text-primary-600">{t("totalStays")}</dt>
               <dd className="font-serif text-heading tabular-nums text-primary-900">
-                {formatNumber(reservations.length, locale)}
+                {formatNumber(counts.all, locale)}
               </dd>
             </div>
             <div className="rounded-2xl bg-white px-4 py-2.5 shadow-e1">
@@ -479,7 +512,7 @@ export default function HostBookingsClient({
               </dd>
             </div>
           </dl>
-          {isIndividual && (
+          {selectedListing && (
             <Button
               variant="tertiary"
               size="md"
@@ -494,8 +527,61 @@ export default function HostBookingsClient({
         </div>
       </header>
 
-      {/* Solo host mini calendar */}
-      {showMiniCalendar && (
+      {/* Listing picker: each listing has its own calendar and bookings */}
+      {hostListings.length > 0 && (
+        <section aria-labelledby={`${baseId}-picker-title`} className="mb-6">
+          <h2 id={`${baseId}-picker-title`} className="mb-3 text-eyebrow uppercase text-primary-600">
+            {t("picker.title")}
+          </h2>
+          <div role="radiogroup" aria-labelledby={`${baseId}-picker-title`} className="-mx-4 flex gap-3 overflow-x-auto scrollbar-none px-4 pb-1 sm:mx-0 sm:px-0">
+            {[{ id: "all" as const }, ...hostListings.map((l) => ({ id: l.id, listing: l }))].map((item) => {
+              const active = selectedListingId === item.id;
+              const listing = "listing" in item ? item.listing : undefined;
+              const n = listing ? listingCounts[listing.id] : { total: reservations.length, pending: reservations.filter((r) => r.status === "pending").length };
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSelectedListingId(item.id)}
+                  className={cn(
+                    "flex w-60 shrink-0 cursor-pointer items-center gap-3 rounded-2xl bg-white p-3 text-start shadow-e1 ring-2 transition-[box-shadow,transform] duration-fast hover:shadow-e2",
+                    active ? "ring-primary-800" : "ring-transparent",
+                    focusRing,
+                  )}
+                >
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-tertiary-100 text-primary-700">
+                    {listing ? (
+                      <Image src={listing.imageSrc?.[0] || FALLBACK_LISTING_IMAGE} alt="" fill sizes="48px" className="object-cover" />
+                    ) : (
+                      <BrandCalendarIcon size={20} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-primary-900">
+                      {listing ? listing.title : t("picker.all")}
+                    </span>
+                    <span className="block truncate text-meta text-primary-600">
+                      {t("picker.bookings", { count: n?.total ?? 0 })}
+                    </span>
+                  </span>
+                  {(n?.pending ?? 0) > 0 && (
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-900" title={t("picker.pending", { count: n?.pending ?? 0 })}>
+                      {n?.pending}
+                      <span className="sr-only"> {t("picker.pending", { count: n?.pending ?? 0 })}</span>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {!selectedListing && <p className="mt-2 text-meta text-primary-600">{t("picker.hint")}</p>}
+        </section>
+      )}
+
+      {/* Calendar of the selected listing: block or free dates */}
+      {selectedListing && showMiniCalendar && (
         <Card
           as="section"
           id={miniCalendarId}
@@ -507,9 +593,16 @@ export default function HostBookingsClient({
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 id={`${miniCalendarId}-title`} className="font-serif text-heading text-primary-900">
-                {t("miniCalendar.title")}
+                {t("picker.calendarTitle", { title: selectedListing.title })}
               </h2>
               <p className="mt-1 text-meta text-primary-600">{t("miniCalendar.subtitle")}</p>
+              <Link
+                href={`/host/calendar?listing=${encodeURIComponent(selectedListing.id)}`}
+                className={cn("mt-2 inline-flex items-center gap-1.5 rounded text-meta font-semibold text-primary-800 underline underline-offset-4 hover:text-primary-900", focusRing)}
+              >
+                <BrandCalendarIcon size={14} aria-hidden="true" />
+                {t("picker.fullCalendar")}
+              </Link>
             </div>
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-meta text-primary-700">
               <li className="flex items-center gap-1.5">
@@ -526,6 +619,13 @@ export default function HostBookingsClient({
               </li>
             </ul>
           </div>
+
+          {selectedStats && (
+            <div className="mb-6 grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
+              <ListingStatsGrid stats={selectedStats} className="sm:grid-cols-3" />
+              <AvailabilityStrip stats={selectedStats} />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <div className="min-w-0 lg:col-span-2">
@@ -582,8 +682,8 @@ export default function HostBookingsClient({
         />
       </div>
 
-      {/* Search & listing filter */}
-      <div className="mb-6 grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,18rem)]">
+      {/* Search */}
+      <div className="mb-6">
         <Input
           id={searchId}
           type="search"
@@ -603,21 +703,6 @@ export default function HostBookingsClient({
             ) : undefined
           }
         />
-        <Select
-          id={listingFilterId}
-          label={t("filterListing")}
-          value={selectedListingId}
-          onChange={(e) => setSelectedListingId(e.target.value)}
-          aria-controls={resultsId}
-          prefix={<BrandFilterIcon size={16} aria-hidden="true" />}
-        >
-          <option value="all">{t("allProperties", { count: formatNumber(hostListings.length, locale) })}</option>
-          {hostListings.map((listing) => (
-            <option key={listing.id} value={listing.id}>
-              {t("listingOption", { title: listing.title, city: listing.city })}
-            </option>
-          ))}
-        </Select>
       </div>
 
       {/* Results */}

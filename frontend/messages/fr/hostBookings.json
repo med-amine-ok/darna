@@ -165,5 +165,14 @@
     "confirm": "Confirmer l'arrivée",
     "success": "Arrivée confirmée."
   },
-  "viewGuestProfile": "Voir le profil du voyageur"
+  "viewGuestProfile": "Voir le profil du voyageur",
+  "picker": {
+    "title": "Vos annonces",
+    "all": "Toutes les annonces",
+    "bookings": "{count, plural, =0 {Aucune réservation} one {# réservation} other {# réservations}}",
+    "pending": "{count, plural, one {# demande à traiter} other {# demandes à traiter}}",
+    "hint": "Choisissez une annonce pour voir son calendrier, bloquer des dates et ne voir que ses réservations.",
+    "calendarTitle": "Calendrier de {title}",
+    "fullCalendar": "Ouvrir le calendrier complet"
+  }
 }
