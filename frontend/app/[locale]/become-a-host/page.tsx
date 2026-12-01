@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/server/session";
 import BecomeHostFlow from "@/components/host/BecomeHostFlow";
 import { loadFlowConfigs, loadLatestDraft } from "@/lib/api/onboarding";
+import { loadIndividualApplication } from "@/lib/api/host-application";
 
 export const dynamic = "force-dynamic";
 
@@ -23,8 +24,18 @@ export default async function BecomeHostRootPage({
   }
 
   // The published flows and the saved draft come from the API; the flow falls back to its local copy.
-  const [flowSteps, initialDraft] = await Promise.all([loadFlowConfigs(), loadLatestDraft()]);
+  const [flowSteps, initialDraft, soloApplication] = await Promise.all([
+    loadFlowConfigs(),
+    loadLatestDraft(),
+    loadIndividualApplication(),
+  ]);
   return (
-    <BecomeHostFlow initialStep="0" currentUserId={currentUser.id} flowSteps={flowSteps} initialDraft={initialDraft} />
+    <BecomeHostFlow
+      initialStep="0"
+      currentUserId={currentUser.id}
+      flowSteps={flowSteps}
+      initialDraft={initialDraft}
+      soloApplication={soloApplication}
+    />
   );
 }

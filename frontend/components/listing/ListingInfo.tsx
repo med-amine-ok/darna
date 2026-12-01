@@ -47,6 +47,8 @@ interface ListingInfoProps {
   reviews?: Review[];
   similarListings?: Listing[];
   currentUser?: User | null;
+  /** The viewer hosts this listing: no "Message host" button (they cannot message themselves). */
+  isOwner?: boolean;
 }
 
 const focusRing =
@@ -67,6 +69,7 @@ export default function ListingInfo({
   reviews = [],
   similarListings = [],
   currentUser,
+  isOwner = false,
 }: ListingInfoProps) {
   const t = useTranslations("listing");
   const locale = useLocale();
@@ -465,6 +468,7 @@ export default function ListingInfo({
               <p className="text-body text-primary-600 pt-1">{host.bio}</p>
             )}
           </div>
+          {!isOwner && (
           <button
             type="button"
             onClick={handleMessageHost}
@@ -474,6 +478,7 @@ export default function ListingInfo({
           >
             {t("messageHost")}
           </button>
+          )}
           {hostProfile && (
             <Link
               href={hostProfile.href}

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import type { Listing } from "@/types";
 import { RevealGroup, RevealItem } from "@/components/motion/Reveal";
@@ -47,6 +48,73 @@ function FactGrid({ facts }: { facts: Fact[] }) {
 
 const sectionClass = "scroll-mt-28 border-b border-primary/[0.08] py-10 space-y-5";
 
+// Leaflet touches `window`, so the meeting point map is client-only.
+const MeetingMap = dynamic(() => import("@/components/Map"), { ssr: false });
+
+/**
+ * Where and when guests meet the host (experiences) or the group leaves
+ * (circuits): address, commune and wilaya, the time, and a map pin. Public
+ * by nature: travellers must find the group.
+ */
+export function MeetingPointSection({
+  address,
+  commune,
+  wilaya,
+  latlng,
+  startTime,
+  endTime,
+  variant = "experience",
+}: {
+  address?: string;
+  commune?: string;
+  wilaya?: string;
+  latlng?: [number, number];
+  startTime?: string;
+  endTime?: string;
+  variant?: "experience" | "trip";
+}) {
+  const t = useTranslations("listing.meeting");
+  const place = [address, commune, wilaya].filter(Boolean).join(", ");
+  if (!place && !latlng && !startTime) return null;
+  const time = startTime ? (endTime ? t("timeRange", { start: startTime, end: endTime }) : t("startsAt", { start: startTime })) : null;
+  return (
+    <div id="meeting-point" data-reveal className={sectionClass}>
+      <h2 className="font-serif text-heading text-primary-900">{variant === "trip" ? t("tripTitle") : t("title")}</h2>
+      <ul className="rounded-3xl bg-white shadow-e2 divide-y divide-primary/[0.08]">
+        {place && (
+          <li className="flex items-start gap-4 p-5">
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-100 text-primary-800">
+              <BrandPinIcon size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-meta text-primary-500">{t("address")}</p>
+              <p className="mt-0.5 text-body font-medium text-primary-900">{place}</p>
+            </div>
+          </li>
+        )}
+        {time && (
+          <li className="flex items-start gap-4 p-5">
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-100 text-primary-800">
+              <BrandClockIcon size={20} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-meta text-primary-500">{variant === "trip" ? t("tripTime") : t("time")}</p>
+              <p className="mt-0.5 text-body font-medium text-primary-900" dir="ltr">
+                {time}
+              </p>
+            </div>
+          </li>
+        )}
+      </ul>
+      {latlng && (
+        <div className="relative isolate h-64 overflow-hidden rounded-3xl shadow-e1" aria-label={t("mapLabel")} role="region">
+          <MeetingMap center={latlng} locationValue={place || undefined} zoom={15} className="h-full w-full" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Experience: quick facts, GetYourGuide-style "what's included" chips, languages. */
 export function ExperienceDetails({ listing }: { listing: Listing }) {
   const t = useTranslations("listing");
@@ -71,6 +139,14 @@ export function ExperienceDetails({ listing }: { listing: Listing }) {
           <FactGrid facts={facts} />
         </div>
       )}
+      <MeetingPointSection
+        address={listing.meetingPoint?.address}
+        commune={listing.meetingPoint?.commune}
+        wilaya={listing.meetingPoint?.wilaya}
+        latlng={listing.meetingPoint?.latlng}
+        startTime={listing.startTime}
+        endTime={listing.endTime}
+      />
       {included.length > 0 && (
         <div id="included" data-reveal className={sectionClass}>
           <h2 className="font-serif text-heading text-primary-900">{t("whatsIncluded")}</h2>

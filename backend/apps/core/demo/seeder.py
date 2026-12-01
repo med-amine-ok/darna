@@ -637,6 +637,7 @@ class DemoSeeder:
                     "duration_minutes": int(row["durationHours"] * 60),
                     "languages": [LANGUAGE_CODES[n] for n in row.get("experienceLanguages", []) if n in LANGUAGE_CODES],
                     "meeting_point_text": f"{row['commune']}, {row['locationValue']}",
+                    "start_time": time(9, 0),  # meeting time, needed to submit an experience
                     "max_group": row["groupSize"], "includes": row.get("includedItems", []),
                 }
             with travel_to(created):
@@ -744,7 +745,8 @@ class DemoSeeder:
                 data["experience_type"] = spec["experience_type"]
                 data["experience_detail"] = {"duration_minutes": spec["duration_hours"] * 60,
                                              "languages": spec["languages"], "max_group": spec["guests"],
-                                             "includes": spec["includes"], "meeting_point_text": row["place"][2]}
+                                             "includes": spec["includes"], "meeting_point_text": row["place"][2],
+                                             "start_time": time(9, 0)}
             with travel_to(created):
                 listing = catalog.create_listing(account, data)
                 for url in spec["photos"]:
@@ -795,6 +797,7 @@ class DemoSeeder:
                 "inclusions": row.get("inclusions", []), "exclusions": row.get("exclusions", []),
                 "start_commune": self.place(row["city"]), "meeting_point_latitude": round(row["latlng"][0], 6),
                 "meeting_point_longitude": round(row["latlng"][1], 6), "meeting_point_text": row["meetingPoint"],
+                "departure_time": time(8, 0),  # needed to submit a trip
                 "cancellation_policy": catalog.current_policy(row["cancellationPolicy"]), "itinerary": itinerary,
             }
             with travel_to(created):
@@ -832,7 +835,7 @@ class DemoSeeder:
                         "inclusions": spec["inclusions"], "exclusions": spec["exclusions"],
                         "start_commune": self.commune(name, wilaya), "meeting_point_latitude": round(lat, 6),
                         "meeting_point_longitude": round(lng, 6), "meeting_point_text": f"Agency office, {row['place'][2]}",
-                        "itinerary": spec["itinerary"],
+                        "departure_time": time(8, 0), "itinerary": spec["itinerary"],
                     })
                     for url in spec["photos"]:
                         trips.add_photo(trip, url=url)

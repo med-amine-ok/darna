@@ -250,7 +250,8 @@ def public_user(key) -> User | None:
     """
     import uuid
 
-    visible = User.objects.filter(status=UserStatus.ACTIVE, deleted_at__isnull=True, is_staff=False)
+    visible = (User.objects.filter(status=UserStatus.ACTIVE, deleted_at__isnull=True, is_staff=False)
+               .select_related("home_commune__wilaya"))
     try:
         return visible.filter(pk=uuid.UUID(str(key))).first()
     except ValueError:

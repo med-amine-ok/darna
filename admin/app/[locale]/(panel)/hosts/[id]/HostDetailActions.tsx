@@ -7,7 +7,16 @@ import { Button } from "@/components/ui/Button";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { useToast } from "@/components/ui/Toast";
 import { useCan } from "@/components/auth/AdminSessionProvider";
-import { approveDocument, getDocumentUrl, rejectDocument, setCreditLimit } from "@/lib/actions/hosts";
+import {
+  approveDocument,
+  approveHost,
+  getDocumentUrl,
+  rejectDocument,
+  rejectHost,
+  requestHostChanges,
+  setCreditLimit,
+} from "@/lib/actions/hosts";
+import { useRouter } from "@/navigation";
 import { unwrap } from "@/lib/actions/result";
 import { formatDate, formatDzd } from "@/lib/utils/format";
 import type { HostDocument } from "@/lib/types";
@@ -164,6 +173,76 @@ export function CreditLimitForm({ hostId, currentDzd }: { hostId: string; curren
           </Button>
         </>
       )}
+    </div>
+  );
+}
+
+/**
+ * Review decision on a host account (BR-HST-04): approve, ask for changes or
+ * reject with a written reason. The reason is shown to the host, who can
+ * correct and resubmit; the host is notified. Solo hosts can create listings
+ * only once approved.
+ */
+export function HostDecisionPanel({ hostId, backendStatus }: { hostId: string; backendStatus: string }) {
+  const t = useTranslations("hostDetail");
+  const tActions = useTranslations("actions");
+  const can = useCan();
+  const router = useRouter();
+  const { success, error } = useToast();
+  const [dialog, setDialog] = useState<"reject" | "changes" | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const canApprove = ["applied", "under_review", "changes_requested"].includes(backendStatus) && can("hosts.approve");
+  const canChanges = backendStatus === "under_review" && can("hosts.reject");
+  const canReject = ["under_review", "changes_requested"].includes(backendStatus) && can("hosts.reject");
+  if (!canApprove && !canChanges && !canReject) return null;
+
+  const run = async (kind: "approve" | "reject" | "changes", reason = "") => {
+    setBusy(true);
+    try {
+      if (kind === "approve") unwrap(await approveHost(hostId));
+      if (kind === "reject") unwrap(await rejectHost(hostId, reason));
+      if (kind === "changes") unwrap(await requestHostChanges(hostId, reason));
+      setDialog(null);
+      success(kind === "approve" ? t("decision.approved") : kind === "reject" ? t("decision.rejected") : t("decision.changesSent"));
+      router.refresh();
+    } catch (err) {
+      error(tActions("actionFailed"), errMsg(err));
+      throw err;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-primary-600">{t("decision.help")}</p>
+      <div className="flex flex-wrap gap-2">
+        {canApprove && (
+          <Button size="sm" variant="primary" isLoading={busy} onClick={() => run("approve").catch(() => undefined)}>
+            {t("decision.approve")}
+          </Button>
+        )}
+        {canChanges && (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => setDialog("changes")}>
+            {t("decision.requestChanges")}
+          </Button>
+        )}
+        {canReject && (
+          <Button size="sm" variant="dangerOutline" disabled={busy} onClick={() => setDialog("reject")}>
+            {t("decision.reject")}
+          </Button>
+        )}
+      </div>
+      <ReasonDialog
+        isOpen={dialog !== null}
+        title={dialog === "reject" ? t("decision.rejectTitle") : t("decision.changesTitle")}
+        description={t("decision.reasonHelp")}
+        confirmLabel={dialog === "reject" ? t("decision.reject") : t("decision.requestChanges")}
+        variant={dialog === "reject" ? "danger" : "primary"}
+        onCancel={() => setDialog(null)}
+        onConfirm={(reason) => (dialog ? run(dialog === "reject" ? "reject" : "changes", reason) : undefined)}
+      />
     </div>
   );
 }

@@ -824,7 +824,19 @@ export default function MessagesClient({
                   />
                   <Avatar name={otherName(activeConversation)} src={photoOf(activeConversation.otherUser?.image)} size="md" decorative />
                   <div className="min-w-0">
-                    <h2 className="truncate text-title font-semibold text-primary-900">{otherName(activeConversation)}</h2>
+                    <h2 className="truncate text-title font-semibold text-primary-900">
+                      {activeConversation.otherUser?.profileHref ? (
+                        <Link
+                          href={activeConversation.otherUser.profileHref}
+                          className={`rounded hover:text-accent-700 ${focusRing}`}
+                          title={t("viewProfileOf", { name: otherName(activeConversation) })}
+                        >
+                          {otherName(activeConversation)}
+                        </Link>
+                      ) : (
+                        otherName(activeConversation)
+                      )}
+                    </h2>
                     {activeHref ? (
                       <Link
                         href={activeHref}
@@ -843,6 +855,16 @@ export default function MessagesClient({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
+                  {activeConversation.otherUser?.profileHref && (
+                    <Button
+                      href={activeConversation.otherUser.profileHref}
+                      variant="tertiary"
+                      size="sm"
+                      className="hidden sm:inline-flex"
+                    >
+                      {activeConversation.myRole === "host" ? t("viewGuestProfile") : t("viewHostProfile")}
+                    </Button>
+                  )}
                   {activeHref && (
                     <Button
                       href={activeHref}

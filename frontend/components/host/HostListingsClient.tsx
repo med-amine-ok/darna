@@ -6,7 +6,8 @@ import React, { useState, useMemo, useId } from "react";
 import Image from "next/image";
 import { Link, useRouter } from "@/navigation";
 import { Listing, User } from "@/types";
-import { updateMyListingAction, deleteMyListingAction } from "@/app/actions/listings";
+import { updateMyListingAction, deleteMyListingAction, submitMyListingAction } from "@/app/actions/listings";
+import HostVerificationNotice from "@/components/host/HostVerificationNotice";
 import {
   BrandSearchIcon,
   BrandPlusIcon,
@@ -52,6 +53,8 @@ import type { DropdownItem } from "@/components/ui";
 interface HostListingsClientProps {
   initialListings: Listing[];
   currentUser?: User | null;
+  /** Verification of the active host account: solo hosts create listings only once approved. */
+  verification?: { status: string; note?: string };
 }
 
 const LISTING_CATEGORIES = ["home", "hotel", "experience", "vehicle", "trip"];
@@ -81,10 +84,11 @@ function ListingPhoto({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-export default function HostListingsClient({ initialListings, currentUser }: HostListingsClientProps) {
+export default function HostListingsClient({ initialListings, currentUser, verification }: HostListingsClientProps) {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("hostListings");
+  const tOnb = useTranslations("hostOnboarding");
   const tListing = useTranslations("listing");
   const errorText = useActionError();
   const [listings, setListings] = useState<Listing[]>(initialListings);
@@ -162,6 +166,38 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
       return true;
     });
   }, [listings, selectedVertical, selectedStatus, searchQuery, isAgencyWorkspace]);
+
+  /** Readable list of the fields a refusal names (params.fields), in the host's language. */
+  const fieldNames = (raw: unknown) =>
+    String(raw ?? "")
+      .split(",")
+      .map((f) => f.trim())
+      .filter(Boolean)
+      .map((id) => (tOnb.has(`fields.${id}`) ? tOnb(`fields.${id}`) : id))
+      .join(", ");
+
+  /** "Confirm and submit": the host explicitly sends a draft to the BLADUS team for review. */
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const handleConfirmSubmit = async (listing: Listing) => {
+    setConfirmingId(listing.id);
+    try {
+      const result = await submitMyListingAction(listing.id);
+      if (!result.ok) {
+        const fields = fieldNames(result.params?.fields);
+        toast.error(fields ? `${errorText(result)} ${tOnb("errors.fields", { fields })}` : errorText(result), { autoClose: 9000 });
+        return;
+      }
+      setListings((prev) => prev.map((l) => (l.id === listing.id ? result.data : l)));
+      toast.success(tOnb("drafts.submitted"));
+    } catch {
+      toast.error(t("toast.statusFailed"));
+    } finally {
+      setConfirmingId(null);
+    }
+  };
+  const isDraft = (listing: Listing) => listing.status === "draft";
+  const canConfirm = (listing: Listing) =>
+    isDraft(listing) && (listing.allowedStatusChanges ?? ["pending_review"]).includes("pending_review");
 
   // Toggle active status
   const handleToggleStatus = async (listing: Listing) => {
@@ -271,6 +307,8 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
   const createHref = isAgency ? "/host/listings/new?offer=experience" : "/host/listings/new";
   const createLabel = isAgency ? t("createExperience") : isIndividual ? t("addListing") : t("addProperty");
   const hasNoListings = listings.length === 0;
+  // A solo host waiting for approval (or refused) cannot create listings yet.
+  const awaitingApproval = isIndividual && !!verification && verification.status !== "approved";
   const activeCount = listings.filter((l) => l.status === "active").length;
   const draftCount = listings.filter((l) => l.status !== "active").length;
 
@@ -287,13 +325,19 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
         onSelect: () => handleOpenEdit(listing),
       },
       {
-        label: isActive ? t("menu.pause") : t("menu.activate"),
+        label: isActive
+          ? t("menu.pause")
+          : canConfirm(listing)
+            ? tOnb("drafts.confirm")
+            : listing.status === "pending"
+              ? tOnb("drafts.withdraw")
+              : t("menu.activate"),
         icon: isActive ? (
           <BrandEyeOffIcon size={16} aria-hidden="true" />
         ) : (
           <BrandCheckCircleIcon size={16} aria-hidden="true" />
         ),
-        onSelect: () => handleToggleStatus(listing),
+        onSelect: () => (canConfirm(listing) ? handleConfirmSubmit(listing) : handleToggleStatus(listing)),
       },
       ...((listing.roomTypes?.length ?? 0) > 0
         ? [
@@ -324,6 +368,14 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
       <Badge tone="success" dot className={onPhoto ? "bg-white/90 shadow-e1 backdrop-blur-sm" : undefined}>
         {t("status.active")}
       </Badge>
+    ) : listing.status === "pending" ? (
+      <Badge tone="neutral" dot className={onPhoto ? "bg-white/90 text-primary-800 shadow-e1 backdrop-blur-sm" : undefined}>
+        {tOnb("drafts.inReview")}
+      </Badge>
+    ) : listing.status === "draft" ? (
+      <Badge tone="warning" dot className={onPhoto ? "bg-white/90 text-primary-800 shadow-e1 backdrop-blur-sm" : undefined}>
+        {tOnb("drafts.draft")}
+      </Badge>
     ) : (
       <Badge tone="warning" dot className={onPhoto ? "bg-white/90 text-primary-800 shadow-e1 backdrop-blur-sm" : undefined}>
         {t("status.pausedDraft")}
@@ -351,6 +403,14 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+      {verification && verification.status !== "approved" && (
+        <HostVerificationNotice
+          status={verification.status}
+          note={verification.note}
+          hostType={workspaceType}
+          className="mb-8"
+        />
+      )}
       {/* Header */}
       <header className="mb-8 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div className="min-w-0">
@@ -371,9 +431,11 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
               {t("addTrip")}
             </Button>
           )}
-          <Button href={createHref} leadingIcon={<BrandPlusIcon size={18} aria-hidden="true" />}>
-            {createLabel}
-          </Button>
+          {!awaitingApproval && (
+            <Button href={createHref} leadingIcon={<BrandPlusIcon size={18} aria-hidden="true" />}>
+              {createLabel}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -554,6 +616,41 @@ export default function HostListingsClient({ initialListings, currentUser }: Hos
                         </Badge>
                       )}
                     </div>
+                    {isDraft(listing) && (
+                      <div className="mt-3 space-y-2 rounded-xl bg-amber-50 p-3 text-meta text-amber-900">
+                        {listing.moderationNote && (
+                          <p>
+                            <span className="font-semibold">{tOnb("drafts.adminNote")} </span>
+                            {listing.moderationNote}
+                          </p>
+                        )}
+                        <p>
+                          {listing.submissionProblems?.length
+                            ? tOnb("drafts.missing", { fields: fieldNames(listing.submissionProblems.join(",")) })
+                            : tOnb("drafts.ready")}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleOpenEdit(listing)}
+                            aria-haspopup="dialog"
+                          >
+                            {tOnb("drafts.continue")}
+                          </Button>
+                          {canConfirm(listing) && (
+                            <Button
+                              size="sm"
+                              loading={confirmingId === listing.id}
+                              disabled={awaitingApproval}
+                              onClick={() => handleConfirmSubmit(listing)}
+                            >
+                              {tOnb("drafts.confirm")}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div className="mt-3 flex items-center gap-2">
                       <Button
                         size="sm"

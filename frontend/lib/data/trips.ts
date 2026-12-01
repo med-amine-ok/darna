@@ -1,9 +1,10 @@
 import "server-only";
 import { Trip } from "@/types";
 import { WILAYAS } from "@/lib/algeria";
-import { addDaysToKey } from "@/lib/booking/dates";
+import { addDaysToKey, normalizeDateKey } from "@/lib/booking/dates";
 import { isTripType } from "@/lib/catalog-types";
 import { ApiError, api, apiAll, apiOrNull, currentApiToken, type Query } from "@/lib/api/client";
+import { placeQuery } from "@/lib/data/listings";
 import {
   isUuid,
   itineraryDescription,
@@ -38,6 +39,17 @@ export interface TripSearchParams {
   tripTypes?: string[];
   /** Most rows to read (default 200). */
   limit?: number;
+  /** Extra API filters of the search filter bar, already in API names (searchFacets.tripFilterQuery). */
+  filterQuery?: Query;
+  /** Search bar place: commune id, wilaya code, or a point (lat/lng + radius km). The trip starts or stops there. */
+  commune?: number | string;
+  wilaya?: number | string;
+  lat?: number | string;
+  lng?: number | string;
+  radius?: number | string;
+  /** Travel period: trips with an open departure overlapping it. */
+  startDate?: string;
+  endDate?: string;
 }
 
 const norm = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -68,10 +80,20 @@ export async function getTrips(params?: TripSearchParams): Promise<Trip[]> {
   if (types.length) query.trip_type = types.join(",");
   if (params?.maxPrice && params.maxPrice > 0) query.max_price = toMinor(params.maxPrice);
   if (params?.hostAccountId && isUuid(params.hostAccountId)) query.host_account = params.hostAccountId;
+  const from = normalizeDateKey(params?.startDate);
+  const to = normalizeDateKey(params?.endDate);
+  if (from && to && from <= to) {
+    query.from = from;
+    query.to = to;
+  }
+  // A commune, wilaya or point from the search bar filters on the API (start or itinerary stop).
+  const place = params ? placeQuery(params) : null;
+  if (place) Object.assign(query, place);
   // The trip search has no free text: a wilaya name filters on the API, other text here.
-  const text = (params?.destination || params?.city || "").trim();
+  const text = place ? "" : (params?.destination || params?.city || "").trim();
   const wilaya = text ? wilayaCodeFor(text) : undefined;
   if (wilaya) query.wilaya = wilaya;
+  if (params?.filterQuery) Object.assign(query, params.filterQuery);
 
   try {
     const limit = Math.max(1, Math.min(params?.limit ?? 200, 200));
@@ -145,7 +167,12 @@ export async function getTripSeatsSold(trip: Trip): Promise<Record<string, numbe
 // ---------------------------------------------------------------------------
 // Writes (agency)
 // ---------------------------------------------------------------------------
-export type TripInput = Omit<Trip, "id" | "createdAt" | "slug" | "organization" | "rating" | "reviewsCount">;
+export type TripInput = Omit<Trip, "id" | "createdAt" | "slug" | "organization" | "rating" | "reviewsCount"> & {
+  /** Explicit "Confirm and submit": send the new trip to review. Otherwise it stays a draft. */
+  submit?: boolean;
+  /** Commune of the departure point picked from /geo (id), preferred over the free-text place. */
+  communeId?: number;
+};
 
 const isHttpUrl = (v: unknown): v is string => typeof v === "string" && /^https?:\/\//i.test(v) && v.length <= 500;
 
@@ -162,6 +189,9 @@ async function communeIdFor(place: string | undefined): Promise<number | undefin
     return undefined;
   }
 }
+
+/** "HH:MM" to the API time "HH:MM:00", null when empty. */
+const hhmmss = (v: string | undefined) => (v && /^\d{2}:\d{2}/.test(v) ? `${v.slice(0, 5)}:00` : null);
 
 /** Body of POST/PATCH /host/trips: only the keys present in `data`. */
 async function tripWriteBody(data: Partial<TripInput>): Promise<Record<string, unknown>> {
@@ -181,10 +211,15 @@ async function tripWriteBody(data: Partial<TripInput>): Promise<Record<string, u
     body.meeting_point_latitude = data.latlng[0].toFixed(6);
     body.meeting_point_longitude = data.latlng[1].toFixed(6);
   }
-  if (data.city !== undefined || data.commune !== undefined) {
+  if (data.communeId !== undefined && Number.isInteger(data.communeId) && data.communeId > 0) {
+    body.start_commune = data.communeId;
+  } else if (data.city !== undefined || data.commune !== undefined) {
     const commune = await communeIdFor(data.commune || data.city);
     if (commune) body.start_commune = commune;
   }
+  if (data.attributes && typeof data.attributes === "object") body.attributes = data.attributes;
+  if (data.departureTime !== undefined) body.departure_time = hhmmss(data.departureTime);
+  if (data.returnTime !== undefined) body.return_time = hhmmss(data.returnTime);
   if (data.itinerary !== undefined) {
     body.itinerary = data.itinerary.map((day, i) => ({
       day_number: i + 1,
@@ -230,24 +265,29 @@ async function changeTripStatus(tripId: string, wanted: "active" | "draft"): Pro
 }
 
 /**
- * Create a trip in the session agency (draft), add photos and departures, then
- * send it to review unless it is a draft (DEC-003). An incomplete trip stays a
- * draft. Throws ApiError when the API refuses it.
+ * Create a trip in the session agency as a DRAFT and add photos and
+ * departures. It is sent to review only on an explicit confirm
+ * (`submit: true`, DEC-003); a refused confirm keeps the draft and is
+ * returned. Throws ApiError when the API refuses the draft itself.
  */
-export async function createTrip(data: TripInput): Promise<Trip> {
+export async function createTrip(data: TripInput): Promise<{ trip: Trip; submitted: boolean; submitError?: ApiError }> {
   if (!isTripType(data.tripType)) throw new Error("createTrip: tripType must be one of TRIP_TYPES");
   const body = await tripWriteBody(data);
   const created = await api<ApiHostTrip>("/host/trips", { method: "POST", body });
   await addPhotos(created.id, data.coverPhoto, data.gallery);
   await addDepartures(created.id, data.departureDates, data.durationDays, data.maxGroupSize);
-  if (data.status !== "draft") {
+  // Drafts by default: the trip goes to review only when the agency confirmed ("submit").
+  let submitError: ApiError | undefined;
+  if (data.submit === true) {
     try {
       await changeTripStatus(created.id, "active");
     } catch (error) {
       if (!(error instanceof ApiError && error.status < 500)) throw error;
+      submitError = error;
     }
   }
-  return toTrip(await api<ApiHostTrip>(`/host/trips/${created.id}`));
+  const trip = toTrip(await api<ApiHostTrip>(`/host/trips/${created.id}`));
+  return { trip, submitted: data.submit === true && !submitError, submitError };
 }
 
 /** Patch one of the agency's trips (content, status, new departures). Null when it is not theirs. */
@@ -266,7 +306,10 @@ export async function updateTrip(id: string, updates: Partial<TripInput>): Promi
   if (departureDates) {
     await addDepartures(id, departureDates, updates.durationDays ?? current.durationDays, updates.maxGroupSize ?? current.maxGroupSize);
   }
-  if ((status === "active" || status === "draft") && status !== current.status) await changeTripStatus(id, status);
+  // "draft" pauses a live trip or withdraws one in review; "active" submits a draft or resumes a paused trip.
+  const liveOrInReview = current.status === "active" || current.inReview === true;
+  if (status === "draft" && liveOrInReview) await changeTripStatus(id, "draft");
+  if (status === "active" && !liveOrInReview) await changeTripStatus(id, "active");
   return toTrip(await api<ApiHostTrip>(`/host/trips/${id}`));
 }
 

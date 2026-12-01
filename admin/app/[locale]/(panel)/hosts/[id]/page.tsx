@@ -1,7 +1,7 @@
 import { guardPage } from "@/lib/auth/page-guard";
 import { getHostDetail } from "@/lib/data/hosts";
 import { Link } from "@/navigation";
-import { HostDocumentsList, CreditLimitForm } from "./HostDetailActions";
+import { HostDocumentsList, CreditLimitForm, HostDecisionPanel } from "./HostDetailActions";
 import { notFound } from "next/navigation";
 import { pageMetadata } from "@/lib/metadata";
 import { getTranslations } from "next-intl/server";
@@ -28,6 +28,8 @@ export default async function HostDetailPage({
 
   const t = await getTranslations({ locale, namespace: "hostDetail" });
   const tHostTypes = await getTranslations({ locale, namespace: "hostTypes" });
+  const tHostStatus = await getTranslations({ locale, namespace: "hostDetail.verificationStatuses" });
+  const tProfile = await getTranslations({ locale, namespace: "userProfile" });
   const hostTypeLabel = tHostTypes.has(host.hostType) ? tHostTypes(host.hostType) : host.hostType;
   const commission = new Intl.NumberFormat(intlLocale(locale), {
     style: "percent",
@@ -63,6 +65,14 @@ export default async function HostDetailPage({
               )}
               {host.wilayaCode && <> · {getWilayaName(host.wilayaCode, locale)}</>}
             </p>
+            {extras.ownerUserId && (
+              <Link
+                href={`/users/${extras.ownerUserId}`}
+                className="inline-flex mt-1 text-xs font-semibold text-accent-700 underline underline-offset-2"
+              >
+                {tProfile("openProfile")} · {host.ownerName}
+              </Link>
+            )}
           </div>
         </div>
 
@@ -73,6 +83,59 @@ export default async function HostDetailPage({
             iconName="CheckCircle2"
           />
         </div>
+      </div>
+
+      <div className="p-6 rounded-2xl bg-white shadow-e1 grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+        <div className="space-y-3">
+          <h2 className="font-semibold text-primary text-sm">{t("decision.title")}</h2>
+          <p className="text-primary-600">
+            {t("decision.status", {
+              status: tHostStatus.has(extras.backendStatus) ? tHostStatus(extras.backendStatus) : extras.backendStatus,
+            })}
+            {extras.submittedAt && <> · {t("decision.submittedAt", { date: formatDate(extras.submittedAt, locale) })}</>}
+          </p>
+          {extras.verificationNote && (
+            <p className="rounded-xl bg-darnaBg-100 p-3 text-primary-800">
+              <span className="font-semibold">{t("decision.lastReason")} </span>
+              {extras.verificationNote}
+            </p>
+          )}
+          <HostDecisionPanel hostId={host.id} backendStatus={extras.backendStatus} />
+        </div>
+        {extras.identity ? (
+          <div className="space-y-2">
+            <h2 className="font-semibold text-primary text-sm">{t("identity.title")}</h2>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+              <dt className="text-primary-600">{t("identity.fullName")}</dt>
+              <dd className="font-semibold text-primary">{extras.identity.fullName || "-"}</dd>
+              <dt className="text-primary-600">{t("identity.birthDate")}</dt>
+              <dd className="text-primary">{extras.identity.birthDate ? formatDate(extras.identity.birthDate, locale) : "-"}</dd>
+              <dt className="text-primary-600">{t("identity.phone")}</dt>
+              <dd className="text-primary" dir="ltr">{extras.identity.phone || "-"}</dd>
+              <dt className="text-primary-600">{t("identity.document")}</dt>
+              <dd className="text-primary">
+                {extras.identity.idDocumentType
+                  ? t(`identity.documentTypes.${extras.identity.idDocumentType === "passport" ? "passport" : "national_id"}`)
+                  : "-"}{" "}
+                <span dir="ltr" className="font-mono">{extras.identity.idDocumentNumber}</span>
+              </dd>
+              <dt className="text-primary-600">{t("identity.address")}</dt>
+              <dd className="text-primary">
+                {[
+                  extras.identity.addressLine,
+                  extras.identity.commune,
+                  extras.identity.wilayaCode ? getWilayaName(String(extras.identity.wilayaCode).padStart(2, "0"), locale) : "",
+                ]
+                  .filter(Boolean)
+                  .join(", ") || "-"}
+              </dd>
+            </dl>
+          </div>
+        ) : (
+          host.hostType === "individual" && (
+            <p className="text-primary-600">{t("identity.missing")}</p>
+          )
+        )}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

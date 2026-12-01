@@ -97,6 +97,19 @@ export interface ApiListingCard {
   vehicle_summary?: { make: string; model: string; year: number; seats: number; transmission: string; fuel: string } | null;
   experience_summary?: { duration_minutes: number; languages: string[]; max_group: number } | null;
   host_card?: ApiHostCard;
+  attributes?: Record<string, string | number | boolean>;
+  search_facts?: {
+    beds: number | null;
+    room_kinds: string[];
+    room_amenities: string[];
+    services: string[];
+    distance_center_km: number | null;
+    times_of_day: string[];
+    top_host: boolean;
+    unlimited_mileage: boolean;
+    driver_min_age: number | null;
+    security_deposit_minor: number | null;
+  };
 }
 
 export interface ApiListingDetail extends ApiListingCard {
@@ -130,6 +143,10 @@ export interface ApiListingDetail extends ApiListingCard {
     duration_minutes: number;
     languages: string[];
     meeting_point_text: string;
+    meeting_point?: { lat: number; lng: number } | null;
+    meeting_point_commune?: ApiCommuneRef | null;
+    start_time?: string | null;
+    end_time?: string | null;
     max_group: number;
     includes: string[];
   } | null;
@@ -149,6 +166,7 @@ export interface ApiHostListing extends ApiListingDetail {
   allowed_status_changes: string[];
   created_at: string;
   updated_at: string;
+  submission_problems?: Record<string, string[]>;
 }
 
 export interface ApiDeparture {
@@ -177,6 +195,8 @@ export interface ApiTripCard {
   next_departure: ApiDeparture | null;
   rating_avg: number | null;
   review_count: number;
+  attributes?: Record<string, string | number | boolean>;
+  search_facts?: { departure_dates: string[]; licensed_agency: boolean };
 }
 
 export interface ApiTripDetail extends ApiTripCard {
@@ -184,6 +204,9 @@ export interface ApiTripDetail extends ApiTripCard {
   inclusions: string[];
   exclusions: string[];
   meeting_point_text: string;
+  meeting_point?: { lat: number; lng: number } | null;
+  departure_time?: string | null;
+  return_time?: string | null;
   itinerary: { day_number: number; title: string; description: string }[];
   departures: ApiDeparture[];
   photos: ApiPhoto[];
@@ -193,6 +216,7 @@ export interface ApiTripDetail extends ApiTripCard {
 
 export interface ApiHostTrip extends ApiTripDetail {
   status: string;
+  submission_problems?: Record<string, string[]>;
   price_per_person_minor: number;
   meeting_point_latitude: string | null;
   meeting_point_longitude: string | null;
@@ -225,7 +249,7 @@ interface ApiLabeled {
 export interface ApiReference {
   version: string;
   property_types: (ApiLabeled & { id: string; slug: string; vertical: string })[];
-  amenities: (ApiLabeled & { id: string; slug: string })[];
+  amenities: (ApiLabeled & { id: string; slug: string; applies_to?: string[] })[];
   categories: (ApiLabeled & { id: string; slug: string; vertical: string })[];
 }
 
@@ -329,15 +353,22 @@ export function propertyTypeIdFor(type: unknown, vertical: string, ref: ApiRefer
   return hit?.id;
 }
 
-/** Amenity slugs the API knows, for frontend amenity keys ("air_conditioning", "Wi-Fi"). */
-export function amenitySlugsFor(keys: unknown, ref: ApiReference | null): string[] {
+/**
+ * Amenity slugs the API knows, for frontend amenity keys ("air_conditioning", "Wi-Fi").
+ * With `vertical`, only the amenities that apply to it are kept: the API refuses
+ * the others (400 invalid_amenity), which made every agency experience fail
+ * when the wizard's home amenities (wifi, kitchen...) were sent along.
+ */
+export function amenitySlugsFor(keys: unknown, ref: ApiReference | null, vertical?: string): string[] {
   if (!Array.isArray(keys) || !ref) return [];
   const out = new Set<string>();
   for (const key of keys) {
     if (typeof key !== "string") continue;
     const k = key.trim().toLowerCase().replace(/[\s-]+/g, "_");
     const hit = ref.amenities.find((a) => a.slug === k || Object.values(a.labels).some((l) => l.toLowerCase() === key.trim().toLowerCase()));
-    if (hit) out.add(hit.slug);
+    if (!hit) continue;
+    if (vertical && Array.isArray(hit.applies_to) && !hit.applies_to.includes(vertical)) continue;
+    out.add(hit.slug);
   }
   return Array.from(out);
 }
@@ -369,6 +400,27 @@ function businessCategoryOf(vertical: string, hostType: string | undefined): Lis
   if (vertical === "hotel" || vertical === "hostel") return vertical;
   if (hostType === "agency" || hostType === "hotel" || hostType === "hostel") return hostType;
   return undefined;
+}
+
+/** Meeting point and times of an experience, in the shape of the frontend Listing. */
+function experienceMeeting(detail: ApiListingDetail["experience_detail"]): Pick<Listing, "meetingPoint" | "startTime" | "endTime"> {
+  if (!detail) return {};
+  const commune = detail.meeting_point_commune ?? null;
+  const hasPlace = Boolean(detail.meeting_point_text || commune || detail.meeting_point);
+  return {
+    meetingPoint: hasPlace
+      ? {
+          address: detail.meeting_point_text ?? "",
+          commune: commune?.name,
+          communeId: commune?.id,
+          wilaya: commune?.wilaya_name,
+          wilayaCode: commune?.wilaya_code,
+          latlng: detail.meeting_point ? [detail.meeting_point.lat, detail.meeting_point.lng] : undefined,
+        }
+      : undefined,
+    startTime: hhmm(detail.start_time),
+    endTime: hhmm(detail.end_time),
+  };
 }
 
 /**
@@ -422,6 +474,8 @@ export function toListing(raw: ApiListingCard | ApiListingDetail | ApiHostListin
     hostName: hostCard?.display_name,
     status: toListingStatus(host?.status),
     allowedStatusChanges: host?.allowed_status_changes,
+    submissionProblems: host?.submission_problems ? Object.keys(host.submission_problems) : undefined,
+    moderationNote: host?.moderation_note || undefined,
     price,
     imageSrc,
     createdAt: host?.created_at ?? "",
@@ -482,6 +536,23 @@ export function toListing(raw: ApiListingCard | ApiListingDetail | ApiHostListin
     perPersonPrice: vertical === "experience" ? price : undefined,
     includedItems: detail?.experience_detail?.includes,
     experienceLanguages: experience?.languages,
+    ...experienceMeeting(detail?.experience_detail ?? null),
+    propertyTypeSlug: raw.property_type ?? undefined,
+    attributes: raw.attributes,
+    searchFacts: raw.search_facts
+      ? {
+          beds: raw.search_facts.beds,
+          roomKinds: raw.search_facts.room_kinds,
+          roomAmenities: raw.search_facts.room_amenities,
+          services: raw.search_facts.services,
+          distanceCenterKm: raw.search_facts.distance_center_km,
+          timesOfDay: raw.search_facts.times_of_day,
+          topHost: raw.search_facts.top_host,
+          unlimitedMileage: raw.search_facts.unlimited_mileage,
+          driverMinAge: raw.search_facts.driver_min_age,
+          deposit: raw.search_facts.security_deposit_minor === null ? null : raw.search_facts.security_deposit_minor / 100,
+        }
+      : undefined,
   };
 }
 
@@ -528,7 +599,9 @@ export function toTrip(raw: ApiTripCard | ApiTripDetail | ApiHostTrip): Trip {
   const point =
     host?.meeting_point_latitude && host?.meeting_point_longitude
       ? ([Number(host.meeting_point_latitude), Number(host.meeting_point_longitude)] as [number, number])
-      : undefined;
+      : detail?.meeting_point
+        ? ([detail.meeting_point.lat, detail.meeting_point.lng] as [number, number])
+        : undefined;
 
   return {
     id: raw.id,
@@ -545,6 +618,12 @@ export function toTrip(raw: ApiTripCard | ApiTripDetail | ApiHostTrip): Trip {
     inclusions: detail?.inclusions ?? [],
     exclusions: detail?.exclusions ?? [],
     meetingPoint: detail?.meeting_point_text ?? "",
+    meetingLatlng: point,
+    departureTime: hhmm(detail?.departure_time),
+    returnTime: hhmm(detail?.return_time),
+    submissionProblems: host?.submission_problems ? Object.keys(host.submission_problems) : undefined,
+    allowedStatusChanges: host?.allowed_status_changes,
+    inReview: host?.status === "pending_review",
     city,
     commune: raw.start_commune?.name,
     wilayaCode: raw.start_commune?.wilaya_code,
@@ -557,7 +636,9 @@ export function toTrip(raw: ApiTripCard | ApiTripDetail | ApiHostTrip): Trip {
     status: toListingStatus(host?.status) === "active" ? "active" : "draft",
     rating: raw.rating_avg ?? undefined,
     reviewsCount: raw.review_count,
-    departureDates: Array.from(new Set(openDepartures.map((d) => d.starts_on))).sort(),
+    departureDates: Array.from(new Set([...openDepartures.map((d) => d.starts_on), ...(raw.search_facts?.departure_dates ?? [])])).sort(),
+    attributes: raw.attributes,
+    licensedAgency: raw.search_facts?.licensed_agency,
     createdAt: host?.created_at ?? "",
     organization: agencyOf(raw.agency),
   };

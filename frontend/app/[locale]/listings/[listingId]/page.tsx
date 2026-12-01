@@ -5,12 +5,36 @@ import { localeAlternates, OG_LOCALE } from "@/lib/site";
 import { cache } from "react";
 import { getListings, getPublicAvailability, getPublicListingById } from "@/lib/data/listings";
 import { ORG_PROFILE_PATH, userProfileHref, type HostProfileLink } from "@/lib/host-profile";
-import { getSessionUser } from "@/lib/server/session";
+import { getMe, getSessionUser } from "@/lib/server/session";
 import { getHostContext } from "@/lib/server/host-context";
 import { hostOwnsListing } from "@/lib/server/authz";
 import { getPublicProfile, toPublicUserFromApi } from "@/lib/api/people";
 import { getReviewsByListingId } from "@/lib/data/reviews";
 import ListingClient from "@/components/listing/ListingClient";
+import type { ListingOwnership } from "@/components/listing/detail/ListingOwnerPanel";
+import type { Listing } from "@/types";
+import { activeWorkspace, type ApiWorkspace } from "@/lib/api/me";
+
+/**
+ * Does the signed-in person host this listing? True for the solo owner and
+ * for every active member of the owning organisation, whatever workspace is
+ * active: /me/workspaces lists every host account the person can act for,
+ * and the public host card gives the listing's host account id.
+ */
+function ownershipOf(listing: Listing, workspaces: ApiWorkspace[] | undefined): ListingOwnership | null {
+  if (!workspaces?.length) return null;
+  const match = workspaces.find(
+    (w) =>
+      (listing.hostAccountId && w.host_account_id === listing.hostAccountId) ||
+      (listing.organizationId && w.organization_id === listing.organizationId),
+  );
+  if (!match) return null;
+  return {
+    hostAccountId: match.host_account_id,
+    isActiveWorkspace: activeWorkspace(workspaces)?.host_account_id === match.host_account_id,
+    organizationName: match.kind === "organization" ? match.display_name : null,
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -74,13 +98,15 @@ export default async function ListingPage({ params }: ListingPageProps) {
   }
 
   // Who offers the listing (public card of the API), linked to the public page of its host category.
-  const [currentUser, profile, reviews, calendar, sameVertical] = await Promise.all([
+  const [currentUser, me, profile, reviews, calendar, sameVertical] = await Promise.all([
     getSessionUser(),
+    getMe(),
     listing.ownerType === "individual" && listing.hostUserId ? getPublicProfile(listing.hostUserId) : Promise.resolve(null),
     getReviewsByListingId(listing.id),
     getPublicAvailability(listing),
     getListings({ vertical: listing.category, limit: 12 }),
   ]);
+  const ownership = currentUser ? ownershipOf(listing, me?.workspaces) : null;
   // Public projection only: no email / phone / address in client props.
   const host = profile ? toPublicUserFromApi(profile) : null;
   const orgCategory = listing.businessCategory;
@@ -112,6 +138,7 @@ export default async function ListingPage({ params }: ListingPageProps) {
         reviews={reviews}
         similarListings={similarListings}
         currentUser={currentUser}
+        ownership={ownership}
         availability={calendar.availability}
         priceOverrides={listing.roomTypes && listing.roomTypes.length > 0 ? {} : calendar.priceOverrides}
       />

@@ -15,8 +15,9 @@ from rest_framework.views import APIView
 
 from apps.core.public_cache import PublicCacheMixin
 from apps.accounts.permissions import IsAdmin
-from apps.catalog.api import page_schema, paginated, query_bool, query_date, query_int
+from apps.catalog.api import page_schema, paginated, query_bool, query_date, query_int, query_near
 from apps.catalog.serializers import AdminStatusChangeSerializer, HostStatusChangeSerializer
+from apps.catalog.vertical_filters import read_trip_filters
 from apps.core.errors import DomainError, NotFoundError
 from apps.hosts.context import get_host_context
 
@@ -50,7 +51,10 @@ def _uuid_param(request, name: str) -> str | None:
 
 
 class TripSearchView(PublicCacheMixin, APIView):
-    """``GET /trips``: filters ``trip_type``, ``wilaya``, ``max_price``, ``from``/``to``, ``host_account``, ``sort``."""
+    """
+    ``GET /trips``: filters ``trip_type``, ``wilaya``, ``commune``, ``lat``/``lng``/``radius_km``,
+    ``max_price``, ``from``/``to``, ``host_account``, ``sort``.
+    """
 
     permission_classes = [AllowAny]
     serializer_class = TripCardSerializer
@@ -59,9 +63,11 @@ class TripSearchView(PublicCacheMixin, APIView):
         """Page of trip cards."""
         qs = selectors.search_trips(
             trip_type=request.query_params.get("trip_type"), wilaya=query_int(request, "wilaya"),
+            commune=query_int(request, "commune", minimum=1), near=query_near(request),
             max_price=query_int(request, "max_price", minimum=0), date_from=query_date(request, "from"),
             date_to=query_date(request, "to"), sort=request.query_params.get("sort"),
             host_account=_uuid_param(request, "host_account"),
+            vertical_filters=read_trip_filters(request),
         )
         return paginated(request, qs, TripCardSerializer)
 

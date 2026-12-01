@@ -72,6 +72,7 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
   const locale = useLocale();
   const t = useTranslations("trips");
   const td = useTranslations("tripDetail");
+  const tMeeting = useTranslations("listing.meeting");
   const tl = useTranslations("listing");
   const errorText = useActionError();
   const { formatDzd } = useCurrency();
@@ -575,12 +576,26 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
                   <BrandPinIcon size={20} />
                 </span>
                 <div>
-                  <p className="text-body font-semibold text-primary-900">{trip.meetingPoint}</p>
+                  <p className="text-body font-semibold text-primary-900">
+                    {[trip.meetingPoint, trip.commune, trip.locationValue].filter(Boolean).join(", ")}
+                  </p>
+                  {trip.departureTime && (
+                    <p className="mt-1 text-body font-medium text-primary-800" dir="ltr">
+                      {trip.returnTime
+                        ? tMeeting("timeRange", { start: trip.departureTime, end: trip.returnTime })
+                        : tMeeting("startsAt", { start: trip.departureTime })}
+                    </p>
+                  )}
                   <p className="mt-1 text-meta text-primary-500">{t("detail.meetingNote")}</p>
                 </div>
               </div>
               <div className="rounded-3xl overflow-hidden shadow-e2 ring-4 ring-white">
-                <Map center={trip.latlng || getTripCoordinates(trip)} locationValue={trip.city || trip.locationValue} zoom={10} className="w-full h-[320px]" />
+                <Map
+                  center={trip.meetingLatlng || trip.latlng || getTripCoordinates(trip)}
+                  locationValue={trip.meetingPoint || trip.city || trip.locationValue}
+                  zoom={trip.meetingLatlng ? 14 : 10}
+                  className="w-full h-[320px]"
+                />
               </div>
             </section>
 

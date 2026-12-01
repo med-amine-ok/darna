@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import type { Trip, TripItineraryDay } from "@/types";
 import { ActionResult, actionFail, actionOk } from "@/lib/action-result";
 import { ApiError } from "@/lib/api/client";
-import { failFromError } from "@/lib/api/errors";
+import { failWithFields, fieldErrorsOf } from "@/lib/api/errors";
 import { getHostContext } from "@/lib/server/host-context";
 import { createTrip, deleteTrip, TripInput, updateTrip } from "@/lib/data/trips";
 import { isValidPriceDzd, PRICE_MAX_DZD, PRICE_MIN_DZD } from "@/lib/booking/config";
@@ -24,6 +24,20 @@ function strList(v: unknown, maxItems = 40, maxLen = 300): string[] {
   return Array.isArray(v)
     ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, maxLen)).filter(Boolean).slice(0, maxItems)
     : [];
+}
+
+/** Search facts of a trip (backend catalog/attributes.py TRIP_ATTRIBUTES); the API validates them again. */
+function tripAttributes(v: unknown): Record<string, string | boolean> | undefined {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return undefined;
+  const raw = v as Record<string, unknown>;
+  const out: Record<string, string | boolean> = {};
+  for (const key of ["transport_included", "accommodation_included", "meals_included"] as const) {
+    if (typeof raw[key] === "boolean") out[key] = raw[key] as boolean;
+  }
+  if (raw.difficulty === "easy" || raw.difficulty === "moderate" || raw.difficulty === "challenging") {
+    out.difficulty = raw.difficulty;
+  }
+  return out;
 }
 
 function sanitizeTripInput(input: unknown, organizationId: string): TripInput | null {
@@ -52,6 +66,16 @@ function sanitizeTripInput(input: unknown, organizationId: string): TripInput | 
   const departureDates = strList(d.departureDates, 100, 10).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x));
   const cancellationPolicy =
     d.cancellationPolicy === "moderate" || d.cancellationPolicy === "strict" ? d.cancellationPolicy : "flexible";
+  const time = (v: unknown) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : undefined);
+  const latlng =
+    Array.isArray(d.latlng) &&
+    d.latlng.length === 2 &&
+    d.latlng.every((n) => typeof n === "number" && Number.isFinite(n)) &&
+    Math.abs(d.latlng[0] as number) <= 90 &&
+    Math.abs(d.latlng[1] as number) <= 180
+      ? ([d.latlng[0], d.latlng[1]] as [number, number])
+      : undefined;
+  const communeId = typeof d.communeId === "number" && Number.isInteger(d.communeId) && d.communeId > 0 ? d.communeId : undefined;
 
   return {
     title,
@@ -69,7 +93,14 @@ function sanitizeTripInput(input: unknown, organizationId: string): TripInput | 
     city: str(d.city, 120),
     locationValue: str(d.locationValue, 120),
     cancellationPolicy,
-    status: d.status === "draft" ? "draft" : "active",
+    // Always created as a draft; `submit` is the explicit "Confirm and submit".
+    status: "draft",
+    submit: d.submit === true,
+    communeId,
+    latlng,
+    departureTime: time(d.departureTime),
+    attributes: tripAttributes(d.attributes),
+    returnTime: time(d.returnTime),
     departureDates,
     organizationId,
     // Validated by the caller (required, one of TRIP_TYPES).
@@ -85,12 +116,25 @@ async function agencyContext() {
 
 function tripFail<T>(error: unknown, where: string): ActionResult<T> {
   if (error instanceof ApiError && error.code === "trip_type_required") return actionFail("TRIP_TYPE_REQUIRED");
-  if (error instanceof ApiError && error.code === "listing_incomplete") return actionFail("LISTING_INCOMPLETE");
-  return failFromError<T>(error, where);
+  if (error instanceof ApiError && error.code === "listing_incomplete") {
+    return actionFail("LISTING_INCOMPLETE", { fields: fieldErrorsOf(error).join(",") });
+  }
+  return failWithFields<T>(error, where);
 }
 
-/** Agencies only; the API creates the trip in the session's workspace (draft, then review unless a draft). */
-export async function createTripAction(input: unknown): Promise<ActionResult<Trip>> {
+/** A created trip: always a draft first; `submitted` only after an explicit confirm the API accepted. */
+export interface CreatedTripResult {
+  trip: Trip;
+  submitted: boolean;
+  submitError?: { code: string; fields: string[] };
+}
+
+/**
+ * Agencies only; the API creates the trip in the session's workspace as a
+ * DRAFT. With `submit: true` (the "Confirm and submit" button after the
+ * review summary) it is then sent to review; a refused confirm keeps the draft.
+ */
+export async function createTripAction(input: unknown): Promise<ActionResult<CreatedTripResult>> {
   const ctx = await agencyContext();
   if (!ctx) return actionFail("AGENCY_ONLY");
 
@@ -107,9 +151,17 @@ export async function createTripAction(input: unknown): Promise<ActionResult<Tri
   if (!data) return actionFail("TRIP_TITLE_REQUIRED");
 
   try {
-    const trip = await createTrip(data);
+    const created = await createTrip(data);
     revalidatePath("/", "layout");
-    return actionOk(trip);
+    const refused = created.submitError ? tripFail<never>(created.submitError, "createTripAction.submit") : null;
+    return actionOk({
+      trip: created.trip,
+      submitted: created.submitted,
+      submitError:
+        refused && !refused.ok
+          ? { code: refused.code, fields: String(refused.params?.fields ?? "").split(",").filter(Boolean) }
+          : undefined,
+    });
   } catch (error) {
     return tripFail(error, "createTripAction");
   }

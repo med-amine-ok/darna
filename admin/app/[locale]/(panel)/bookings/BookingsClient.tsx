@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useRouter, usePathname } from "@/navigation";
+import { Link, useRouter, usePathname } from "@/navigation";
 import {
   Calendar,
   Download,
@@ -589,7 +589,15 @@ export default function BookingsClient({
                         {selectedBooking.guestName.charAt(0)}
                       </div>
                       <div>
-                        <div className="text-sm font-medium text-primary">{selectedBooking.guestName}</div>
+                        <div className="text-sm font-medium text-primary">
+                          {selectedBooking.guestId ? (
+                            <Link href={`/users/${selectedBooking.guestId}`} className="hover:underline underline-offset-2">
+                              {selectedBooking.guestName}
+                            </Link>
+                          ) : (
+                            selectedBooking.guestName
+                          )}
+                        </div>
                         <div dir="ltr" className="text-xs text-primary-600 rtl:text-end">{selectedBooking.guestEmail}</div>
                       </div>
                     </div>

@@ -224,5 +224,7 @@
     "tooShort": "يرجى وصف المشكلة في 20 حرفاً على الأقل.",
     "submit": "إرسال إلى الدعم",
     "success": "تم إرسال بلاغك إلى دعم BLADUS."
-  }
+  },
+  "viewHostProfile": "ملف المضيف",
+  "viewHostProfileOf": "ملف {name}"
 }

@@ -25,7 +25,8 @@ from .models import OPEN_DEPARTURE_STATUSES, DepartureStatus, Trip, TripDepartur
 EDITABLE_FIELDS = (
     "trip_type", "title", "description", "source_language", "duration_days", "group_min", "group_max",
     "price_per_person_minor", "inclusions", "exclusions", "start_commune", "meeting_point_latitude",
-    "meeting_point_longitude", "meeting_point_text", "cancellation_policy", "approval_mode",
+    "meeting_point_longitude", "meeting_point_text", "cancellation_policy", "approval_mode", "attributes",
+    "departure_time", "return_time",
 )
 
 
@@ -58,6 +59,11 @@ def _check_values(trip: Trip) -> None:
         errors["price_per_person_minor"] = ["Must be positive."]
     if trip.duration_days <= 0:
         errors["duration_days"] = ["Must be positive."]
+    if (trip.meeting_point_latitude is None) != (trip.meeting_point_longitude is None):
+        errors["meeting_point_latitude"] = ["Give both latitude and longitude."]
+    if (trip.duration_days == 1 and trip.departure_time and trip.return_time
+            and trip.return_time <= trip.departure_time):
+        errors["return_time"] = ["Must be after the departure time on a one-day trip."]
     if errors:
         raise DomainError("Invalid data.", code="invalid", errors=errors)
 
@@ -144,6 +150,10 @@ def submission_problems(trip: Trip) -> dict[str, list[str]]:
         problems["cancellation_policy"] = ["Required."]
     if not trip.itinerary.exists():
         problems["itinerary"] = ["Describe at least one day."]
+    if trip.meeting_point_latitude is None and not trip.meeting_point_text.strip():
+        problems["meeting_point"] = ["Give the departure point (address or map pin)."]
+    if trip.departure_time is None:
+        problems["departure_time"] = ["Give the departure time."]
     return problems
 
 

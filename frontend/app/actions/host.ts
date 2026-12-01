@@ -5,10 +5,15 @@ import type { HostType } from "@/types";
 import { ActionResult, actionFail, actionOk } from "@/lib/action-result";
 import { getSessionUser, refreshSession } from "@/lib/server/session";
 import { ApiError, api, newIdempotencyKey } from "@/lib/api/client";
-import { apiAction, failFromError } from "@/lib/api/errors";
+import { apiAction, failFromError, failWithFields, fieldErrorsOf } from "@/lib/api/errors";
 import { toE164 } from "@/lib/api/account";
 import { isHostType, loadFlow, normaliseAnswers } from "@/lib/api/onboarding";
 import type { ApiOrganization } from "@/lib/api/organization";
+import {
+  toIndividualApplication,
+  type ApiIndividualApplication,
+  type IndividualApplication,
+} from "@/lib/api/host-application";
 
 /**
  * Becoming a host goes only through onboarding drafts (BR-HST-01/02):
@@ -179,5 +184,121 @@ export async function setBookingApprovalModeAction(mode: "instant" | "request"):
     await api("/host/account", { method: "PATCH", body: { default_approval_mode: mode } });
     revalidatePath("/", "layout");
     return null;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Solo host application (identity first, admin approval, then listings)
+// ---------------------------------------------------------------------------
+export interface SoloApplicationInput {
+  fullName?: string;
+  birthDate?: string;
+  phone?: string;
+  idDocumentType?: "national_id" | "passport" | "";
+  idDocumentNumber?: string;
+  idDocumentUrl?: string;
+  communeId?: number | null;
+  addressLine?: string;
+  approvalMode?: "instant" | "request";
+}
+
+/**
+ * Save the solo host's identity (PUT /host/individual/application) and, with
+ * `submit`, send it to the BLADUS team. The first save creates the solo host
+ * account (pending), and the session switches to it so /host shows the
+ * pending state. Validation refusals keep the field ids (params.fields).
+ */
+export async function saveSoloApplicationAction(
+  input: SoloApplicationInput,
+  submit: boolean,
+): Promise<ActionResult<IndividualApplication>> {
+  const user = await getSessionUser();
+  if (!user) return actionFail("UNAUTHENTICATED");
+  if (!input || typeof input !== "object") return actionFail("INVALID_INPUT");
+  const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : undefined);
+  const body: Record<string, unknown> = { submit: submit === true };
+  const fullName = text(input.fullName, 160);
+  if (fullName !== undefined) body.full_name = fullName;
+  if (typeof input.birthDate === "string") body.birth_date = /^\d{4}-\d{2}-\d{2}$/.test(input.birthDate) ? input.birthDate : null;
+  if (typeof input.phone === "string" && input.phone.trim()) {
+    const phone = toE164(input.phone);
+    if (!phone) return actionFail("INVALID_PHONE");
+    body.phone_e164 = phone;
+  }
+  if (input.idDocumentType === "national_id" || input.idDocumentType === "passport" || input.idDocumentType === "") {
+    body.id_document_type = input.idDocumentType;
+  }
+  const idNumber = text(input.idDocumentNumber, 40);
+  if (idNumber !== undefined) body.id_document_number = idNumber;
+  const idUrl = text(input.idDocumentUrl, 500);
+  if (idUrl) {
+    if (!/^https?:\/\//i.test(idUrl)) return actionFail("INVALID_FIELDS", { fields: "id_document_url" });
+    body.id_document_url = idUrl;
+  }
+  if (input.communeId === null) body.commune = null;
+  else if (typeof input.communeId === "number" && Number.isInteger(input.communeId) && input.communeId > 0) {
+    body.commune = input.communeId;
+  }
+  const address = text(input.addressLine, 255);
+  if (address !== undefined) body.address_line = address;
+  if (input.approvalMode === "instant" || input.approvalMode === "request") body.approval_mode = input.approvalMode;
+
+  let saved: ApiIndividualApplication;
+  try {
+    saved = await api<ApiIndividualApplication>("/host/individual/application", { method: "PUT", body });
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "application_incomplete") {
+      return actionFail("APPLICATION_INCOMPLETE", { fields: fieldErrorsOf(error).join(",") });
+    }
+    return failWithFields(error, "saveSoloApplicationAction");
+  }
+  try {
+    await refreshSession(user, saved.host_account_id);
+  } catch (error) {
+    console.error("[saveSoloApplicationAction] workspace switch failed", error);
+  }
+  revalidatePath("/", "layout");
+  return actionOk(toIndividualApplication(saved));
+}
+
+/** A wilaya or commune of the /geo API, named in the visitor's language. */
+export interface GeoOption {
+  id: number;
+  name: string;
+  lat: number | null;
+  lng: number | null;
+}
+
+type ApiGeoRow = { name: string; name_fr: string; name_ar: string; name_en: string; latitude: string | number | null; longitude: string | number | null };
+const geoName = (row: ApiGeoRow, locale: string) =>
+  (locale === "ar" ? row.name_ar : locale === "en" ? row.name_en : row.name_fr) || row.name;
+const geoNum = (v: string | number | null) => (v === null || v === undefined || v === "" ? null : Number(v));
+
+/** GET /geo/wilayas: the 69 wilayas for the host location pickers (code as id). */
+export async function listGeoWilayasAction(locale: string): Promise<ActionResult<GeoOption[]>> {
+  return apiAction("listGeoWilayasAction", async () => {
+    const answer = await api<{ results?: (ApiGeoRow & { code: number })[] } | (ApiGeoRow & { code: number })[]>(
+      "/geo/wilayas",
+      { anonymous: true },
+    );
+    const rows = Array.isArray(answer) ? answer : answer.results ?? [];
+    return rows
+      .map((row) => ({ id: row.code, name: geoName(row, locale), lat: geoNum(row.latitude), lng: geoNum(row.longitude) }))
+      .sort((a, b) => a.id - b.id);
+  });
+}
+
+/** GET /geo/wilayas/{code}/communes: the communes of one wilaya, with their centre point. */
+export async function listGeoCommunesAction(wilayaCode: number, locale: string): Promise<ActionResult<GeoOption[]>> {
+  if (!Number.isInteger(wilayaCode) || wilayaCode < 1 || wilayaCode > 69) return actionFail("INVALID_INPUT");
+  return apiAction("listGeoCommunesAction", async () => {
+    const answer = await api<{ results?: (ApiGeoRow & { id: number })[] } | (ApiGeoRow & { id: number })[]>(
+      `/geo/wilayas/${wilayaCode}/communes`,
+      { anonymous: true },
+    );
+    const rows = Array.isArray(answer) ? answer : answer.results ?? [];
+    return rows
+      .map((row) => ({ id: row.id, name: geoName(row, locale), lat: geoNum(row.latitude), lng: geoNum(row.longitude) }))
+      .sort((a, b) => a.name.localeCompare(b.name, locale));
   });
 }

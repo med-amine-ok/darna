@@ -164,5 +164,6 @@
     "codeLabel": "Check-in code",
     "confirm": "Confirm arrival",
     "success": "Arrival confirmed."
-  }
+  },
+  "viewGuestProfile": "View guest profile"
 }

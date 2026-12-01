@@ -1926,7 +1926,45 @@
     "creditLimitSave": "Enregistrer le plancher",
     "creditLimitSaved": "Plancher de crédit enregistré",
     "legalTitle": "Identité légale",
-    "reviews": "Avis"
+    "reviews": "Avis",
+    "decision": {
+      "title": "Décision de vérification",
+      "status": "Statut : {status}",
+      "submittedAt": "envoyé le {date}",
+      "lastReason": "Dernier motif envoyé à l'hôte :",
+      "help": "Vérifiez l'identité et les documents. Approuvez, demandez des modifications ou refusez avec un motif : l'hôte est prévenu et peut renvoyer son dossier.",
+      "approve": "Approuver l'hôte",
+      "requestChanges": "Demander des modifications",
+      "reject": "Refuser",
+      "rejectTitle": "Refuser cette candidature d'hôte",
+      "changesTitle": "Demander des modifications à l'hôte",
+      "reasonHelp": "L'hôte voit ce motif et peut corriger sa candidature.",
+      "approved": "Hôte approuvé. Il peut maintenant créer des annonces.",
+      "rejected": "Candidature refusée. L'hôte a été prévenu.",
+      "changesSent": "Modifications demandées. L'hôte a été prévenu."
+    },
+    "identity": {
+      "title": "Identité déclarée",
+      "fullName": "Nom complet",
+      "birthDate": "Date de naissance",
+      "phone": "Téléphone",
+      "document": "Pièce d'identité",
+      "documentTypes": {
+        "national_id": "Carte nationale d'identité",
+        "passport": "Passeport"
+      },
+      "address": "Adresse",
+      "missing": "Cet hôte particulier n'a pas encore envoyé ses informations d'identité."
+    },
+    "verificationStatuses": {
+      "applied": "Candidature pas encore envoyée",
+      "under_review": "En attente de vérification",
+      "changes_requested": "Modifications demandées",
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "suspended": "Suspendu",
+      "banned": "Banni"
+    }
   },
   "search": {
     "title": "Recherche globale & réseau BLADUS",
@@ -4035,7 +4073,8 @@
       "trips_new": "Ajouter un voyage",
       "users": "Utilisateurs",
       "users_guests": "Voyageurs",
-      "wherediditgo": "Où est passée ma page ?"
+      "wherediditgo": "Où est passée ma page ?",
+      "userProfile": "Profil utilisateur"
     }
   },
   "catalogTypes": {
@@ -4167,6 +4206,108 @@
       "outboxEmpty": "Aucun message pour ce filtre.",
       "retry": "Relancer",
       "retried": "Message remis en file"
+    }
+  },
+  "userProfile": {
+    "breadcrumb": "Utilisateurs",
+    "none": "Non renseigné",
+    "no": "Non",
+    "yesOn": "Oui, le {date}",
+    "hidden": "Non visible avec vos droits",
+    "noBookings": "Aucune réservation pour l'instant.",
+    "noReviews": "Aucun avis pour l'instant.",
+    "rating": "{rating} / 5",
+    "openCases": "{count, plural, one {# dossier ouvert} other {# dossiers ouverts}}",
+    "openProfile": "Ouvrir le profil complet",
+    "roles": {
+      "guest": "Voyageur",
+      "host": "Hôte",
+      "organizationMember": "Membre d'équipe (agence, hôtel ou auberge)",
+      "newUser": "Ni réservation ni hébergement"
+    },
+    "identity": {
+      "title": "Identité",
+      "firstName": "Prénom",
+      "lastName": "Nom",
+      "nameAr": "Nom en arabe",
+      "handle": "Nom du lien de profil",
+      "birthDate": "Date de naissance",
+      "languages": "Langues",
+      "locale": "Langue préférée",
+      "joined": "Inscription",
+      "lastLogin": "Dernière connexion",
+      "profileCompleted": "Profil complété"
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "E-mail",
+      "emailVerified": "E-mail confirmé",
+      "phone": "Téléphone",
+      "phoneVerified": "Téléphone confirmé",
+      "address": "Adresse",
+      "commune": "Commune",
+      "wilaya": "Wilaya",
+      "social": "Connexion liée"
+    },
+    "account": {
+      "title": "Compte",
+      "status": "Statut",
+      "deletedAt": "Supprimé le",
+      "anonymisedAt": "Anonymisé le",
+      "bookingsAsGuest": "Réservations comme voyageur",
+      "totalSpent": "Total réservé (confirmé)",
+      "reviewsWritten": "Avis écrits",
+      "reviewsReceived": "Avis reçus comme hôte"
+    },
+    "hosting": {
+      "title": "Hébergement et vérification",
+      "none": "Cette personne n'est pas hôte.",
+      "memberRole": "Rôle dans l'équipe : {role}",
+      "memberRemoved": "a quitté l'équipe",
+      "deleted": "supprimé",
+      "approvedOn": "Approuvé le {date}",
+      "notApproved": "Pas encore approuvé",
+      "rating": "{rating} / 5 sur {count, plural, one {# avis} other {# avis}}"
+    },
+    "verification": {
+      "title": "Documents de vérification (KYC)"
+    },
+    "listings": {
+      "title": "{count, plural, one {# annonce} other {# annonces}}",
+      "none": "Aucune annonce."
+    },
+    "wallets": {
+      "title": "Portefeuilles",
+      "none": "Aucun portefeuille.",
+      "summary": "Recharges {topups} · commission {commission} · plancher {floor}"
+    },
+    "bookings": {
+      "asGuest": "Réservations comme voyageur ({count})",
+      "asHost": "Réservations reçues comme hôte ({count})"
+    },
+    "reviews": {
+      "written": "Avis écrits ({count})",
+      "received": "Avis reçus ({count})"
+    },
+    "moderation": {
+      "title": "Dossiers de modération",
+      "none": "Aucun dossier de modération."
+    },
+    "activity": {
+      "title": "Activité récente",
+      "openLog": "Ouvrir le journal d'audit",
+      "none": "Aucune activité enregistrée.",
+      "system": "Système"
+    },
+    "actions": {
+      "reactivate": "Réactiver",
+      "delete": "Supprimer le compte",
+      "restore": "Restaurer le compte"
+    },
+    "toasts": {
+      "reactivated": "{name} est de nouveau actif",
+      "restored": "{name} a été restauré",
+      "actionFailed": "L'action a échoué"
     }
   }
 }

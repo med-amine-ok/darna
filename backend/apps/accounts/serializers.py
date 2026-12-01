@@ -142,6 +142,7 @@ class OrganizationRefSerializer(serializers.Serializer):
     slug = serializers.CharField()
     display_name = serializers.CharField()
     role = serializers.CharField(required=False)
+    business_category = serializers.CharField(required=False, help_text="agency, hotel or hostel.")
 
 
 class PublicUserSerializer(serializers.ModelSerializer):
@@ -160,6 +161,9 @@ class PublicUserSerializer(serializers.ModelSerializer):
     host_rating_avg = serializers.SerializerMethodField()
     host_review_count = serializers.SerializerMethodField()
     organizations = serializers.SerializerMethodField()
+    email_verified = serializers.SerializerMethodField()
+    phone_verified = serializers.SerializerMethodField()
+    wilaya = serializers.SerializerMethodField()
 
     class Meta:
         """Model and fields this serializer reads or writes."""
@@ -167,7 +171,25 @@ class PublicUserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "handle", "display_name", "avatar_url", "bio", "spoken_languages", "joined_year", "is_host",
             "identity_verified", "host_rating_avg", "host_review_count", "organizations",
+            "email_verified", "phone_verified", "wilaya",
         ]
+
+    def get_email_verified(self, user: User) -> bool:
+        """Badge only: the email was confirmed (the address itself is never shown)."""
+        return user.email_verified_at is not None
+
+    def get_phone_verified(self, user: User) -> bool:
+        """Badge only: the phone was confirmed (the number itself is never shown)."""
+        return bool(user.phone_verified)
+
+    @extend_schema_field(serializers.DictField(allow_null=True))
+    def get_wilaya(self, user: User) -> dict | None:
+        """Home wilaya ``{code, name_en, name_fr, name_ar}``: the province only, never the commune or address."""
+        commune = user.home_commune
+        if commune is None:
+            return None
+        wilaya = commune.wilaya
+        return {"code": wilaya.code, "name_en": wilaya.name_en, "name_fr": wilaya.name_fr, "name_ar": wilaya.name_ar}
 
     def _facts(self, user: User) -> dict:
         """Fields provided by higher apps, computed once per user."""

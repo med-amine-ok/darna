@@ -96,7 +96,99 @@
     "tripLength": "Durée du voyage",
     "allExperiences": "Toutes les expériences",
     "allTrips": "Tous les voyages",
-    "resetSection": "Réinitialiser {section}"
+    "resetSection": "Réinitialiser {section}",
+    "clearAll": "Tout effacer",
+    "pricePerNight": "Prix par nuit (DZD)",
+    "pricePerDay": "Prix par jour (DZD)",
+    "roomsAndBeds": "Chambres, lits et voyageurs",
+    "guests": "Voyageurs",
+    "guestsAtLeast": "{count} voyageurs ou plus",
+    "beds": "Lits",
+    "bedsAtLeast": "{count} lits ou plus",
+    "homeTypes": {
+      "apartment": "Appartement",
+      "house": "Maison",
+      "villa": "Villa",
+      "studio": "Studio",
+      "traditional_house": "Maison traditionnelle"
+    },
+    "houseRules": "Règlement intérieur",
+    "petsAllowed": "Animaux acceptés",
+    "smokingAllowed": "Fumeurs acceptés",
+    "topHost": "Hôte très bien noté",
+    "hotelKind": "Hôtel ou auberge",
+    "hotelKinds": {
+      "hotel": "Hôtels",
+      "hostel": "Auberges de jeunesse"
+    },
+    "anyClass": "Toutes catégories",
+    "roomKind": "Type de chambre",
+    "roomKinds": {
+      "private": "Chambre privée",
+      "dorm": "Lit en dortoir partagé"
+    },
+    "board": "Repas",
+    "boards": {
+      "room_only": "Logement seul",
+      "breakfast": "Petit-déjeuner inclus",
+      "half_board": "Demi-pension",
+      "full_board": "Pension complète",
+      "all_inclusive": "Tout compris"
+    },
+    "distance": "Distance du centre",
+    "anyDistance": "Toutes distances",
+    "distanceWithin": "À moins de {km} km",
+    "timeOfDay": "Moment de la journée",
+    "timesOfDay": {
+      "morning": "Matin",
+      "afternoon": "Après-midi",
+      "evening": "Soir"
+    },
+    "groupAndAccess": "Groupe et accessibilité",
+    "privateOnly": "Expérience privée",
+    "accessible": "Accessible en fauteuil roulant",
+    "vehicleClass": "Catégorie de véhicule",
+    "vehicleClasses": {
+      "economy": "Économique",
+      "compact": "Compacte",
+      "sedan": "Berline",
+      "suv": "SUV",
+      "4x4": "4x4",
+      "van": "Fourgon",
+      "minibus": "Minibus",
+      "luxury": "Luxe"
+    },
+    "driver": "Chauffeur",
+    "drivers": {
+      "without": "Sans chauffeur",
+      "with": "Avec chauffeur"
+    },
+    "equipment": "Équipements",
+    "rentalOptions": "Options de location",
+    "unlimitedKm": "Kilométrage illimité",
+    "delivery": "Livraison à votre adresse",
+    "driverAge": "Âge du conducteur",
+    "anyAge": "Tous âges",
+    "driverAgeValue": "J'ai {count} ans",
+    "deposit": "Caution",
+    "anyDeposit": "Toutes cautions",
+    "noDeposit": "Sans caution",
+    "depositUpTo": "Jusqu'à {amount}",
+    "difficulty": "Difficulté",
+    "difficulties": {
+      "easy": "Facile",
+      "moderate": "Modérée",
+      "challenging": "Exigeante"
+    },
+    "included": "Inclus dans le prix",
+    "includedItems": {
+      "transport": "Transport",
+      "accommodation": "Hébergement",
+      "meals": "Repas"
+    },
+    "agencyOptions": "Agence",
+    "licensedAgency": "Agence agréée",
+    "departureWilaya": "Wilaya de départ"
   },
   "showResults": "{count, plural, =0 {Aucun résultat} one {Afficher # résultat} other {Afficher # résultats}}",
   "priceRangePerPersonSubtitle": "Prix par personne pour les expériences et les circuits"

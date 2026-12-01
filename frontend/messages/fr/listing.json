@@ -406,5 +406,27 @@
   "sessionLabel": "Séance",
   "sessionOption": "{time} ({seats, plural, one {# place restante} other {# places restantes}})",
   "petsAllowed": "{count, plural, one {# animal accepté} other {jusqu'à # animaux}}",
-  "noPets": "Animaux non admis"
+  "noPets": "Animaux non admis",
+  "owner": {
+    "title": "C'est votre annonce",
+    "body": "Les voyageurs voient ici la carte de réservation. Gérez votre annonce, votre calendrier et vos réservations en mode hôte.",
+    "bodyOrg": "Cette annonce appartient à {name}, votre équipe. Les voyageurs voient ici la carte de réservation.",
+    "edit": "Modifier l'annonce",
+    "calendar": "Gérer le calendrier",
+    "bookings": "Voir les réservations",
+    "manage": "Gérer",
+    "mobileHint": "Gérez-la en mode hôte",
+    "switchHint": "Le mode hôte passera à l'espace de cette annonce.",
+    "switchFailed": "Impossible d'ouvrir le mode hôte. Réessayez."
+  },
+  "meeting": {
+    "title": "Point de rendez-vous",
+    "tripTitle": "Point de départ",
+    "address": "Où",
+    "time": "Quand",
+    "tripTime": "Heure de départ",
+    "timeRange": "De {start} à {end}",
+    "startsAt": "Début à {start}",
+    "mapLabel": "Carte du point de rendez-vous"
+  }
 }

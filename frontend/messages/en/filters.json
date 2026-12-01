@@ -96,7 +96,99 @@
     "tripLength": "Trip length",
     "allExperiences": "All experiences",
     "allTrips": "All trips",
-    "resetSection": "Reset {section}"
+    "resetSection": "Reset {section}",
+    "clearAll": "Clear all",
+    "pricePerNight": "Price per night (DZD)",
+    "pricePerDay": "Price per day (DZD)",
+    "roomsAndBeds": "Rooms, beds and guests",
+    "guests": "Guests",
+    "guestsAtLeast": "{count}+ guests",
+    "beds": "Beds",
+    "bedsAtLeast": "{count}+ beds",
+    "homeTypes": {
+      "apartment": "Apartment",
+      "house": "House",
+      "villa": "Villa",
+      "studio": "Studio",
+      "traditional_house": "Traditional house"
+    },
+    "houseRules": "House rules",
+    "petsAllowed": "Pets allowed",
+    "smokingAllowed": "Smoking allowed",
+    "topHost": "Top-rated host",
+    "hotelKind": "Hotel or hostel",
+    "hotelKinds": {
+      "hotel": "Hotels",
+      "hostel": "Hostels"
+    },
+    "anyClass": "Any class",
+    "roomKind": "Room type",
+    "roomKinds": {
+      "private": "Private room",
+      "dorm": "Bed in a shared dorm"
+    },
+    "board": "Meals",
+    "boards": {
+      "room_only": "Room only",
+      "breakfast": "Breakfast included",
+      "half_board": "Half board",
+      "full_board": "Full board",
+      "all_inclusive": "All inclusive"
+    },
+    "distance": "Distance to the centre",
+    "anyDistance": "Any distance",
+    "distanceWithin": "Within {km} km",
+    "timeOfDay": "Time of day",
+    "timesOfDay": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "groupAndAccess": "Group and access",
+    "privateOnly": "Private experience",
+    "accessible": "Wheelchair accessible",
+    "vehicleClass": "Vehicle category",
+    "vehicleClasses": {
+      "economy": "Economy",
+      "compact": "Compact",
+      "sedan": "Sedan",
+      "suv": "SUV",
+      "4x4": "4x4",
+      "van": "Van",
+      "minibus": "Minibus",
+      "luxury": "Luxury"
+    },
+    "driver": "Driver",
+    "drivers": {
+      "without": "Self-drive",
+      "with": "With a driver"
+    },
+    "equipment": "Equipment",
+    "rentalOptions": "Rental options",
+    "unlimitedKm": "Unlimited mileage",
+    "delivery": "Delivery to your address",
+    "driverAge": "Driver age",
+    "anyAge": "Any age",
+    "driverAgeValue": "I am {count}",
+    "deposit": "Security deposit",
+    "anyDeposit": "Any deposit",
+    "noDeposit": "No deposit",
+    "depositUpTo": "Up to {amount}",
+    "difficulty": "Difficulty",
+    "difficulties": {
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "challenging": "Challenging"
+    },
+    "included": "Included in the price",
+    "includedItems": {
+      "transport": "Transport",
+      "accommodation": "Accommodation",
+      "meals": "Meals"
+    },
+    "agencyOptions": "Agency",
+    "licensedAgency": "Licensed agency",
+    "departureWilaya": "Departure wilaya"
   },
   "showResults": "{count, plural, =0 {No results} one {Show # result} other {Show # results}}",
   "priceRangePerPersonSubtitle": "Price per person for experiences and trips"

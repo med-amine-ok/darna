@@ -49,6 +49,7 @@ export default function AgencyTripsClient({
   organization,
 }: AgencyTripsClientProps) {
   const t = useTranslations("hostTrips");
+  const tOnb = useTranslations("hostOnboarding");
   const tCommon = useTranslations("common");
   const errorText = useActionError();
   const locale = useLocale();
@@ -84,19 +85,38 @@ export default function AgencyTripsClient({
     0
   );
 
-  // Toggle status
+  /** Readable list of the fields a refusal names (params.fields), in the host's language. */
+  const fieldNames = (raw: unknown) =>
+    String(raw ?? "")
+      .split(",")
+      .map((f) => f.trim())
+      .filter(Boolean)
+      .map((id) => (tOnb.has(`fields.${id}`) ? tOnb(`fields.${id}`) : id))
+      .join(", ");
+
+  /**
+   * Status button: pause a live circuit, withdraw one in review, or, for a
+   * draft, the explicit "Confirm and submit" that sends it to review.
+   */
   const handleToggleStatus = async (trip: Trip) => {
-    const nextStatus = trip.status === "active" ? "draft" : "active";
+    const nextStatus = trip.status === "active" || trip.inReview ? "draft" : "active";
     try {
       const result = await setTripStatusAction(trip.id, nextStatus);
       if (!result.ok) {
-        toast.error(errorText(result));
+        const fields = fieldNames(result.params?.fields);
+        toast.error(fields ? `${errorText(result)} ${tOnb("errors.fields", { fields })}` : errorText(result), {
+          autoClose: 9000,
+        });
         return;
       }
-      setTrips((prev) =>
-        prev.map((tr) => (tr.id === trip.id ? { ...tr, status: result.data.status } : tr))
+      setTrips((prev) => prev.map((tr) => (tr.id === trip.id ? { ...tr, ...result.data } : tr)));
+      toast.info(
+        nextStatus === "active"
+          ? result.data.inReview
+            ? tOnb("drafts.submitted")
+            : t("list.toastPublished")
+          : t("list.toastPaused"),
       );
-      toast.info(nextStatus === "active" ? t("list.toastPublished") : t("list.toastPaused"));
     } catch {
       toast.error(t("list.toastStatusError"));
     }
@@ -261,8 +281,8 @@ export default function AgencyTripsClient({
                         <BrandCalendarIcon size={13} className="shrink-0 text-secondary-700" aria-hidden="true" />
                         <span className="truncate">{t("duration", { days: trip.durationDays, nights })}</span>
                       </span>
-                      <Badge tone={isActive ? "success" : "warning"} dot className="shrink-0 shadow-e1">
-                        {isActive ? t("list.statusActive") : t("list.statusDraft")}
+                      <Badge tone={isActive ? "success" : trip.inReview ? "neutral" : "warning"} dot className="shrink-0 shadow-e1">
+                        {isActive ? t("list.statusActive") : trip.inReview ? tOnb("drafts.inReview") : tOnb("drafts.draft")}
                       </Badge>
                     </div>
 
@@ -326,6 +346,14 @@ export default function AgencyTripsClient({
                   </div>
                 )}
 
+                {!isActive && !trip.inReview && (
+                  <p className="mx-1 mt-3 rounded-xl bg-amber-50 px-3 py-2 text-meta text-amber-900">
+                    {trip.submissionProblems?.length
+                      ? tOnb("drafts.missing", { fields: fieldNames(trip.submissionProblems.join(",")) })
+                      : tOnb("drafts.ready")}
+                  </p>
+                )}
+
                 <div className="mt-auto flex items-end justify-between gap-3 px-1 pt-4">
                   <div className="min-w-0">
                     <span className="block text-meta text-primary-500">{t("list.pricePerTraveler")}</span>
@@ -343,10 +371,12 @@ export default function AgencyTripsClient({
                       aria-label={
                         isActive
                           ? t("list.pauseAria", { title: trip.title })
-                          : t("list.publishAria", { title: trip.title })
+                          : trip.inReview
+                            ? tOnb("drafts.withdraw")
+                            : t("list.publishAria", { title: trip.title })
                       }
                     >
-                      {isActive ? t("list.pause") : t("list.publish")}
+                      {isActive ? t("list.pause") : trip.inReview ? tOnb("drafts.withdraw") : tOnb("drafts.confirm")}
                     </Button>
                     <Link
                       href={`/trips/${trip.id}`}

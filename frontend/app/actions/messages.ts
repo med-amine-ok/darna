@@ -119,22 +119,27 @@ export async function getConversationsPageAction(
 }
 
 /**
- * "Message host" from a listing or trip page: opens the existing thread with
- * the host account behind it, or starts a new one (POST /conversations).
+ * "Message host" from a listing, trip or booking, and "Message guest" from a
+ * host booking: opens the existing thread or starts it (POST /conversations).
+ * A booking thread is tied to the booking's host account, so it works for
+ * organisation listings too; the backend answers 404 to anyone outside it.
  */
 export async function startConversationAction(input: {
   listingId?: string;
   tripId?: string;
+  bookingId?: string;
 }): Promise<ActionResult<{ conversationId: string }>> {
   const user = await getSessionUser();
   if (!user) return actionFail("UNAUTHENTICATED");
 
-  const listingId = isId(input?.listingId) ? input.listingId : undefined;
-  const tripId = !listingId && isId(input?.tripId) ? input.tripId : undefined;
-  if (!listingId && !tripId) return actionFail("INVALID_INPUT");
+  // Exactly one subject: a booking wins over its listing or trip.
+  const bookingId = isId(input?.bookingId) ? input.bookingId : undefined;
+  const listingId = !bookingId && isId(input?.listingId) ? input.listingId : undefined;
+  const tripId = !bookingId && !listingId && isId(input?.tripId) ? input.tripId : undefined;
+  if (!bookingId && !listingId && !tripId) return actionFail("INVALID_INPUT");
 
   try {
-    const conversation = await startConversation(user.id, { listingId, tripId });
+    const conversation = await startConversation(user.id, { listingId, tripId, bookingId });
     return actionOk({ conversationId: conversation.id });
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 400)) {

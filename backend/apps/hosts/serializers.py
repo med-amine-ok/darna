@@ -25,6 +25,8 @@ from .models import (
     DocumentType,
     HostAccount,
     HostDocument,
+    HostIdentity,
+    IdentityDocumentType,
     IntegrationSyncLog,
     Invitation,
     InvitationStatus,
@@ -102,6 +104,7 @@ def host_account_data(account: HostAccount, membership: Membership | None, activ
         "commission_rate_bp": commission_rate_bp(account),
         "submitted_at": account.submitted_at,
         "approved_at": account.approved_at,
+        "verification_note": account.verification_note,
         "required_documents": required_documents_data(account),
     }
 
@@ -464,15 +467,22 @@ class AdminHostAccountSerializer(serializers.ModelSerializer):
 
 
 class AdminHostAccountDetailSerializer(AdminHostAccountSerializer):
-    """One host account for review: everything in the list plus documents and checklist."""
+    """One host account for review: everything in the list plus documents, checklist and identity."""
 
     documents = serializers.SerializerMethodField()
     required_documents = serializers.SerializerMethodField()
+    identity = serializers.SerializerMethodField()
 
     class Meta(AdminHostAccountSerializer.Meta):
         """Model and fields this serializer reads or writes."""
-        fields = [*AdminHostAccountSerializer.Meta.fields, "documents", "required_documents"]
+        fields = [*AdminHostAccountSerializer.Meta.fields, "documents", "required_documents", "identity",
+                  "verification_note"]
         read_only_fields = fields
+
+    def get_identity(self, account: HostAccount) -> dict | None:
+        """What a solo host declared in the application (``None`` for organisations or before any answer)."""
+        identity = HostIdentity.objects.filter(host_account=account).select_related("commune__wilaya").first()
+        return identity_data(identity) if identity else None
 
     def get_documents(self, account: HostAccount) -> list[dict]:
         """Every document not withdrawn, newest first."""
@@ -606,3 +616,84 @@ class OnboardingResultSerializer(serializers.Serializer):
     listing_id = serializers.UUIDField(allow_null=True)
     verification_status = serializers.CharField()
     workspace = WorkspaceSerializer()
+
+
+# ---------------------------------------------------------------------------
+# Solo host application (BR-HST-01, BR-HST-03)
+# ---------------------------------------------------------------------------
+def identity_data(identity: HostIdentity) -> dict:
+    """The identity fields of a solo host application, with the commune and its wilaya."""
+    commune = identity.commune
+    return {
+        "full_name": identity.full_name,
+        "birth_date": identity.birth_date,
+        "phone_e164": identity.phone_e164,
+        "id_document_type": identity.id_document_type,
+        "id_document_number": identity.id_document_number,
+        "commune": {
+            "id": commune.id, "name": commune.name_fr, "wilaya_code": commune.wilaya_id,
+            "wilaya_name": commune.wilaya.name_fr,
+        } if commune else None,
+        "address_line": identity.address_line,
+    }
+
+
+def application_data(account: HostAccount) -> dict:
+    """``GET /host/individual/application``: status, admin note, identity and the ID document sent."""
+    identity = HostIdentity.objects.filter(host_account=account).select_related("commune__wilaya").first()
+    document = (
+        HostDocument.objects.alive()
+        .filter(host_account=account, doc_type__in=[IdentityDocumentType.NATIONAL_ID, IdentityDocumentType.PASSPORT])
+        .order_by("-created_at").first()
+    )
+    return {
+        "host_account_id": str(account.id),
+        "verification_status": account.verification_status,
+        "verification_note": account.verification_note,
+        "submitted_at": account.submitted_at,
+        "approved_at": account.approved_at,
+        "default_approval_mode": account.default_approval_mode,
+        "identity": identity_data(identity) if identity else None,
+        "id_document": {
+            "doc_type": document.doc_type, "file_url": document.file_url, "status": document.status,
+            "rejection_reason": document.rejection_reason,
+        } if document else None,
+    }
+
+
+class IndividualApplicationSerializer(serializers.Serializer):
+    """
+    Body of ``PUT /host/individual/application``: the solo host's identity.
+
+    ``submit=true`` sends the application to review (every field then
+    required, checked by the service: 422 ``application_incomplete``).
+    """
+
+    full_name = serializers.CharField(required=False, allow_blank=True, max_length=160)
+    birth_date = serializers.DateField(required=False, allow_null=True)
+    phone_e164 = serializers.CharField(required=False, allow_blank=True, max_length=16, validators=[phone_validator])
+    id_document_type = serializers.ChoiceField(choices=IdentityDocumentType.choices, required=False, allow_blank=True)
+    id_document_number = serializers.CharField(required=False, allow_blank=True, max_length=40)
+    id_document_url = serializers.URLField(required=False, allow_blank=True, max_length=500)
+    commune = serializers.PrimaryKeyRelatedField(queryset=Commune.objects.all(), required=False, allow_null=True)
+    address_line = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    approval_mode = serializers.ChoiceField(choices=ApprovalMode.choices, required=False)
+    submit = serializers.BooleanField(required=False, default=False)
+
+    def validate_birth_date(self, value):
+        """A host is an adult: 18 years or more, and not born in the future."""
+        if value is None:
+            return value
+        today = timezone.localdate()
+        adult_before = today.replace(year=today.year - 18) if not (today.month == 2 and today.day == 29) \
+            else today.replace(year=today.year - 18, day=28)
+        if value > adult_before:
+            raise serializers.ValidationError("You must be 18 or older to host.")
+        return value
+
+    def validate_id_document_number(self, value: str) -> str:
+        """Letters, digits, spaces and dashes only."""
+        cleaned = value.strip()
+        if cleaned and not all(ch.isalnum() or ch in " -" for ch in cleaned):
+            raise serializers.ValidationError("Only letters, digits, spaces and dashes.")
+        return cleaned

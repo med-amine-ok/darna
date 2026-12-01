@@ -179,8 +179,22 @@ class GuestBookingSerializer(BookingBaseSerializer):
         return obj.status in REVEALED_STATUSES
 
     def get_host(self, obj: Booking) -> dict:
-        """Public name of the host."""
-        return {"id": str(obj.host_account_id), "display_name": obj.host_account.display_name}
+        """
+        Public name of the host and the link to its public profile: the
+        person (``user_id``, ``handle``) for a solo host, the organisation
+        page (``organization_slug``, ``business_category``) otherwise. Only
+        public facts, so the guest can find who they booked with.
+        """
+        account = obj.host_account
+        org = account.organization if account.organization_id else None
+        person = account.user if account.user_id else None
+        return {
+            "id": str(obj.host_account_id), "display_name": account.display_name,
+            "user_id": str(person.id) if person else None,
+            "handle": (person.handle or None) if person else None,
+            "organization_slug": org.slug if org else None,
+            "business_category": org.business_category if org else None,
+        }
 
     def get_address_line(self, obj: Booking) -> str | None:
         """Exact address from the snapshot, only when confirmed or completed."""
@@ -224,8 +238,8 @@ class HostBookingSerializer(BookingBaseSerializer):
         ]
 
     def get_guest(self, obj: Booking) -> dict:
-        """Who booked (name only)."""
-        return {"id": str(obj.guest_id), "display_name": obj.guest.display_name}
+        """Who booked: name and public profile handle only (``/users/{id}``), no contact details."""
+        return {"id": str(obj.guest_id), "display_name": obj.guest.display_name, "handle": obj.guest.handle or None}
 
     def get_guest_phone_e164(self, obj: Booking) -> str | None:
         """Guest phone, only once confirmed (the host needs it to welcome the guest)."""

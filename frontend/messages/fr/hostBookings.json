@@ -164,5 +164,6 @@
     "codeLabel": "Code d'arrivée",
     "confirm": "Confirmer l'arrivée",
     "success": "Arrivée confirmée."
-  }
+  },
+  "viewGuestProfile": "Voir le profil du voyageur"
 }

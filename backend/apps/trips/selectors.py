@@ -8,14 +8,18 @@ non-deleted host accounts (BR-SRC-01 applied to trips).
 import uuid
 from datetime import date
 
-from django.db.models import Exists, OuterRef, Prefetch, QuerySet
+from decimal import Decimal
+
+from django.db.models import Exists, OuterRef, Prefetch, Q, QuerySet
 
 from apps.core.errors import NotFoundError
 from apps.core.timeutils import business_today
 from apps.catalog.states import ListingStatus
+from apps.catalog.vertical_filters import apply_trip_filters
+from apps.geo import selectors as geo_selectors
 from apps.hosts.models import VerificationStatus
 
-from .models import OPEN_DEPARTURE_STATUSES, Trip, TripDeparture
+from .models import OPEN_DEPARTURE_STATUSES, Trip, TripDeparture, TripItineraryDay
 
 
 def _csv(value: str | None) -> list[str]:
@@ -68,13 +72,57 @@ def upcoming_departures(trip: Trip):
     return trip.departures.filter(status__in=OPEN_DEPARTURE_STATUSES, starts_on__gte=business_today()).order_by("starts_on")
 
 
-def search_trips(*, trip_type: str | None = None, wilaya: int | None = None, max_price: int | None = None,
+def _stop_q(commune_filter: Q) -> Q:
+    """Trips that start in, or spend a night in, a commune matching ``commune_filter`` (itinerary stops)."""
+    stops = TripItineraryDay.objects.filter(commune_filter, trip=OuterRef("pk"))
+    return Q(Exists(stops))
+
+
+def _near_trip_ids(qs: QuerySet, lat, lng, radius_km) -> list:
+    """
+    Ids of the trips of ``qs`` that pass within ``radius_km`` of a point.
+
+    A trip is near when its meeting point, its start commune or one of its
+    overnight communes is inside the circle (points that have coordinates).
+    """
+    min_lat, max_lat, min_lng, max_lng = geo_selectors.bounding_box(lat, lng, radius_km)
+    radius = float(radius_km)
+
+    def inside(p_lat, p_lng) -> bool:
+        return p_lat is not None and p_lng is not None and             geo_selectors.distance_km(lat, lng, p_lat, p_lng) <= radius
+
+    found = set()
+    rows = qs.order_by().filter(
+        Q(meeting_point_latitude__gte=min_lat, meeting_point_latitude__lte=max_lat,
+          meeting_point_longitude__gte=min_lng, meeting_point_longitude__lte=max_lng)
+        | Q(start_commune__latitude__gte=min_lat, start_commune__latitude__lte=max_lat,
+            start_commune__longitude__gte=min_lng, start_commune__longitude__lte=max_lng)
+    ).values_list("id", "meeting_point_latitude", "meeting_point_longitude",
+                  "start_commune__latitude", "start_commune__longitude")
+    for trip_id, m_lat, m_lng, c_lat, c_lng in rows:
+        if inside(m_lat, m_lng) or inside(c_lat, c_lng):
+            found.add(trip_id)
+    stops = TripItineraryDay.objects.filter(
+        trip__in=qs.order_by().values("id"),
+        overnight_commune__latitude__gte=min_lat, overnight_commune__latitude__lte=max_lat,
+        overnight_commune__longitude__gte=min_lng, overnight_commune__longitude__lte=max_lng,
+    ).values_list("trip_id", "overnight_commune__latitude", "overnight_commune__longitude")
+    for trip_id, c_lat, c_lng in stops:
+        if inside(c_lat, c_lng):
+            found.add(trip_id)
+    return list(found)
+
+
+def search_trips(*, trip_type: str | None = None, wilaya: int | None = None, commune: int | None = None,
+                 near: tuple[Decimal, Decimal, Decimal] | None = None, max_price: int | None = None,
                  date_from: date | None = None, date_to: date | None = None, sort: str | None = None,
-                 host_account=None) -> QuerySet:
+                 host_account=None, vertical_filters: dict | None = None) -> QuerySet:
     """
     Public trip search (``GET /trips``).
 
-    Filters: ``trip_type`` (comma list), ``wilaya`` of the start commune,
+    Filters: ``trip_type`` (comma list), ``wilaya`` (code) or ``commune`` (id):
+    the trip starts there or spends a night there (itinerary stop),
+    ``near``: ``(lat, lng, radius_km)``, the trip passes within the radius,
     ``max_price`` (centimes per person, on the trip price), ``from``/``to``:
     the trip must have an open future departure overlapping that period;
     ``host_account``: only the trips of one agency (its public page).
@@ -84,7 +132,11 @@ def search_trips(*, trip_type: str | None = None, wilaya: int | None = None, max
     if types := _csv(trip_type):
         qs = qs.filter(trip_type__in=types)
     if wilaya:
-        qs = qs.filter(start_commune__wilaya_id=wilaya)
+        qs = qs.filter(Q(start_commune__wilaya_id=wilaya) | _stop_q(Q(overnight_commune__wilaya_id=wilaya)))
+    if commune:
+        qs = qs.filter(Q(start_commune_id=commune) | _stop_q(Q(overnight_commune_id=commune)))
+    if near:
+        qs = qs.filter(id__in=_near_trip_ids(qs, *near))
     if host_account:
         qs = qs.filter(host_account_id=host_account)
     if max_price is not None:
@@ -98,6 +150,8 @@ def search_trips(*, trip_type: str | None = None, wilaya: int | None = None, max
         if date_to:
             departures = departures.filter(starts_on__lte=date_to)
         qs = qs.filter(Exists(departures))
+    # Trip filter bar (duration, months, included, difficulty...), see catalog/vertical_filters.py.
+    qs = apply_trip_filters(qs, vertical_filters)
     order = {
         "price": ["price_per_person_minor"], "-price": ["-price_per_person_minor"],
         "rating": ["-rating_avg", "-review_count"], "newest": ["-published_at"],

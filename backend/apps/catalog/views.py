@@ -211,9 +211,16 @@ class HostListingListView(APIView):
 
     @extend_schema(request=ListingWriteSerializer, responses={201: HostListingSerializer})
     def post(self, request):
-        """Create a draft; refused with 403 ``host_offer_not_allowed`` for a wrong vertical (DEC-014)."""
+        """
+        Create a draft (never submitted here: the host confirms later with ``/status``).
+
+        Refused with 403 ``host_offer_not_allowed`` for a wrong vertical
+        (DEC-014) and 403 ``host_not_approved`` for a solo host still waiting
+        for approval (BR-HST-04).
+        """
         ctx = get_host_context(request)
         ctx.require("listings.manage")
+        services.check_host_may_list(ctx.host_account)
         data = ListingWriteSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         listing = services.create_listing(ctx.host_account, data.validated_data)

@@ -5,6 +5,8 @@ import { attachListings, loadHostReservations } from "@/lib/data/reservations";
 import { getHostListings } from "@/lib/data/listings";
 import { getReviewsByUserId } from "@/lib/data/reviews";
 import HostTodayClient from "@/components/host/HostTodayClient";
+import HostVerificationNotice from "@/components/host/HostVerificationNotice";
+import { loadHostAccount } from "@/lib/api/host-account";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +31,22 @@ export default async function HostTodayPage({ params }: { params: { locale: stri
     getReviewsByUserId(ctx.user.id),
   ]);
 
+  const account = ctx.verificationStatus === "approved" ? null : await loadHostAccount();
   return (
-    <HostTodayClient
+    <>
+      {ctx.verificationStatus !== "approved" && (
+        <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:px-8">
+          <HostVerificationNotice status={ctx.verificationStatus} note={account?.verificationNote} hostType={ctx.hostType} />
+        </div>
+      )}
+      <HostTodayClient
       currentUser={ctx.user}
       organization={ctx.organization}
       initialReservations={attachListings(rows, listings)}
       loadFailed={failed}
       listings={listings}
       reviews={reviews}
-    />
+      />
+    </>
   );
 }

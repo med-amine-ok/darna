@@ -1,5 +1,6 @@
 import "server-only";
 import type { Conversation, Message } from "@/types";
+import { profileHrefFrom } from "@/lib/host-profile";
 
 /** Side of the inbox: my own threads (guest) or the threads of the active host workspace (host). */
 export type InboxSide = "guest" | "host";
@@ -9,6 +10,15 @@ export interface ApiUserRef {
   id: string | null;
   display_name: string;
   avatar_url: string | null;
+}
+
+/** Where the other side's public profile is (a person or an organisation page); never contact details. */
+export interface ApiProfileRef {
+  kind: "user" | "organization";
+  user_id: string | null;
+  handle: string | null;
+  organization_slug: string | null;
+  business_category: string | null;
 }
 
 /** Conversation body built by the backend Presenter for one reader. */
@@ -25,7 +35,7 @@ export interface ApiConversation {
     title: string;
     photo: { url?: string } | null;
   };
-  other_party: ApiUserRef;
+  other_party: ApiUserRef & { profile?: ApiProfileRef | null };
   last_message: { id: string; preview: string; created_at: string; sender_is_me: boolean } | null;
   last_read_message_id: string | null;
   unread_count: number;
@@ -87,6 +97,7 @@ export function toConversation(row: ApiConversation, viewerId: string): Conversa
       name: row.other_party?.display_name || "",
       image: row.other_party?.avatar_url ?? null,
       role: row.my_role === "guest" ? "host" : "guest",
+      profileHref: profileHrefFrom(row.other_party?.profile),
     },
     subjectTitle: row.subject?.title || undefined,
     tripId: row.subject?.trip_id ?? null,

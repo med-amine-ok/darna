@@ -46,6 +46,10 @@ const CODE_MAP: Record<string, ActionErrorCode> = {
   invalid_transition: "CONFLICT",
   not_cancellable: "RESERVATION_NOT_CANCELLABLE",
   host_offer_not_allowed: "HOST_OFFER_NOT_ALLOWED",
+  host_not_approved: "HOST_NOT_APPROVED",
+  application_incomplete: "APPLICATION_INCOMPLETE",
+  application_locked: "APPLICATION_LOCKED",
+  listing_incomplete: "LISTING_INCOMPLETE",
   // organisations
   already_member: "ALREADY_MEMBER",
   owner_not_removable: "OWNER_NOT_REMOVABLE",
@@ -84,6 +88,34 @@ export function failFromError<T = never>(error: unknown, where: string): ActionR
     console.error(`[${where}]`, error);
   }
   return actionFail<T>(actionCodeFor(error));
+}
+
+/** Field ids named by a 400/422 refusal (`errors` of the API body), e.g. ["amenities", "experience_detail"]. */
+export function fieldErrorsOf(error: unknown): string[] {
+  if (!(error instanceof ApiError) || (error.status !== 400 && error.status !== 422) || !error.errors) return [];
+  const errors = error.errors as Record<string, unknown>;
+  const out: string[] = [];
+  for (const [key, value] of Object.entries(errors)) {
+    // Nested serializer errors ({"experience_detail": {"end_time": [...]}}) name the inner field.
+    if (value && typeof value === "object" && !Array.isArray(value)) out.push(...Object.keys(value as object));
+    else out.push(key);
+  }
+  return Array.from(new Set(out)).slice(0, 12);
+}
+
+/**
+ * Like failFromError, but a validation refusal keeps the field ids in
+ * `params.fields` (comma separated) so the screen can say WHICH field is
+ * wrong instead of a generic failure. The code stays the mapped one when it
+ * has its own message (LISTING_INCOMPLETE...), else INVALID_FIELDS.
+ */
+export function failWithFields<T = never>(error: unknown, where: string): ActionResult<T> {
+  const fields = fieldErrorsOf(error);
+  if (fields.length === 0) return failFromError<T>(error, where);
+  const code = actionCodeFor(error);
+  return actionFail<T>(code === "INVALID_INPUT" || code === "SERVER_ERROR" ? "INVALID_FIELDS" : code, {
+    fields: fields.join(","),
+  });
 }
 
 /** Run an API call in a server action and wrap the outcome in an ActionResult. */

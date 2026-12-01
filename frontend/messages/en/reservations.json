@@ -54,5 +54,6 @@
   "eyebrow": "Hosting",
   "kpiLabel": "Reservation overview",
   "kpiNotAvailable": "n/a",
-  "declineReasonLabel": "Reason for declining (shared with the guest)"
+  "declineReasonLabel": "Reason for declining (shared with the guest)",
+  "guestProfileLink": "Guest: {name}"
 }

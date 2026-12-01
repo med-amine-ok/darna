@@ -9,3 +9,9 @@ class ReviewsConfig(AppConfig):
     name = "apps.reviews"
     label = "reviews"
     default_auto_field = "django.db.models.BigAutoField"
+
+    def ready(self) -> None:
+        """Fill the host facts of public profiles (rating, badge, organisations)."""
+        from . import profile_facts
+
+        profile_facts.connect()

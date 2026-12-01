@@ -283,6 +283,10 @@ class Listing(UUIDModel, TimeStampedModel, SoftDeleteModel):
         help_text="Required before submitting.",
     )
     house_rules = models.JSONField(default=list, blank=True, help_text="List of rule codes or short texts.")
+    attributes = models.JSONField(
+        default=dict, blank=True,
+        help_text="Per-vertical search facts (board, vehicle class, driver...), keys in catalog/attributes.py.",
+    )
     amenities = models.ManyToManyField(Amenity, through="ListingAmenity", related_name="listings", blank=True)
 
     rating_avg = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
@@ -385,7 +389,13 @@ class ExperienceDetail(models.Model):
     languages = models.JSONField(default=list, help_text='Languages spoken, e.g. ["fr", "ar"].')
     meeting_point_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     meeting_point_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    meeting_point_text = models.CharField(max_length=255, blank=True)
+    meeting_point_text = models.CharField(max_length=255, blank=True, help_text="Address of the meeting point.")
+    meeting_point_commune = models.ForeignKey(
+        "geo.Commune", on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+        help_text="Commune of the meeting point (its wilaya comes with it).",
+    )
+    start_time = models.TimeField(null=True, blank=True, help_text="Meeting and start time (local time).")
+    end_time = models.TimeField(null=True, blank=True, help_text="End time; empty = start time + duration.")
     max_group = models.PositiveSmallIntegerField()
     includes = models.JSONField(default=list, blank=True, help_text="What is included, list of short texts.")
 

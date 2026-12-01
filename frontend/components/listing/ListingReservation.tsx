@@ -12,6 +12,7 @@ import { AnimatedNumber, Banner, Button, Select, Sheet, Textarea } from "@/compo
 import BookingSuccessDialog, { type BookingSummaryRow } from "./detail/BookingSuccessDialog";
 import MobileBookingBar from "./detail/MobileBookingBar";
 import NoGuestFees from "./detail/NoGuestFees";
+import MessageButton from "@/components/messages/MessageButton";
 import { useLoginModal } from "@/hook/useLoginModal";
 import { createBookingAction } from "@/app/actions/bookings";
 import {
@@ -177,7 +178,11 @@ export default function ListingReservation({
 
   const validationMessage = validationError ? errorText(validationError) : null;
 
-  const [success, setSuccess] = useState<{ status: "confirmed" | "pending"; rows: BookingSummaryRow[] } | null>(null);
+  const [success, setSuccess] = useState<{
+    status: "confirmed" | "pending";
+    rows: BookingSummaryRow[];
+    bookingId?: string;
+  } | null>(null);
 
   const periodLabel = t(`perUnit.${unitLabel(quote.model)}`);
   const rating = formatRating(listing.rating, locale);
@@ -227,6 +232,7 @@ export default function ListingReservation({
       // Celebrate in place; the guest chooses where to go next (no automatic redirect).
       setSuccess({
         status: result.data.status === "pending" ? "pending" : "confirmed",
+        bookingId: result.data.id,
         rows: [
           { label: t("success.dates"), value: datesLabel },
           { label: isVehicle ? t("passengers") : t("guests"), value: guestsLabel },
@@ -479,6 +485,9 @@ export default function ListingReservation({
           {isRequestToBook ? t("freeCancelNoResponse") : t("youWontBeCharged")}
         </p>
 
+        {/* A question before booking: opens (or starts) the thread with the host about this listing. */}
+        <MessageButton listingId={listing.id} variant="tertiary" fullWidth />
+
         {/* Price breakdown */}
         <div className="space-y-3 text-body text-primary-600 border-t border-primary/10 pt-5 [&_.flex>span:first-child]:underline [&_.flex>span:first-child]:decoration-primary/20 [&_.flex>span:first-child]:underline-offset-4">
           {priceBreakdown}
@@ -588,6 +597,7 @@ export default function ListingReservation({
         status={success?.status ?? "confirmed"}
         itemTitle={listing.title}
         rows={success?.rows ?? []}
+        bookingId={success?.bookingId}
       />
     </>
   );

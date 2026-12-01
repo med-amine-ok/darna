@@ -3,6 +3,7 @@
 from django.urls import path
 
 from . import views
+from .admin_user_profile import AdminUserProfileView
 
 urlpatterns = [
     # Public and host
@@ -23,4 +24,6 @@ urlpatterns = [
     path("admin/analytics/kpis", views.AdminKpiView.as_view(), name="admin-analytics-kpis"),
     path("admin/analytics/charts", views.AdminChartsView.as_view(), name="admin-analytics-charts"),
     path("admin/search", views.AdminSearchView.as_view(), name="admin-search"),
+    # Admin: full profile of one user (read model over every app, L6)
+    path("admin/users/<uuid:user_id>/profile", AdminUserProfileView.as_view(), name="admin-user-profile"),
 ]

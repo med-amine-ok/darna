@@ -19,6 +19,9 @@ export interface ApiPublicUser {
   host_rating_avg: number | null;
   host_review_count: number;
   organizations: { slug: string; display_name: string; role: string; business_category?: string }[];
+  email_verified?: boolean;
+  phone_verified?: boolean;
+  wilaya?: { code: number; name_en: string; name_fr: string; name_ar: string } | null;
 }
 
 export function toPublicUserFromApi(raw: ApiPublicUser): PublicUser {
@@ -33,6 +36,11 @@ export function toPublicUserFromApi(raw: ApiPublicUser): PublicUser {
     bio: raw.bio || undefined,
     languages: raw.spoken_languages ?? [],
     isIdentityVerified: raw.identity_verified,
+    emailConfirmed: Boolean(raw.email_verified),
+    phoneVerified: Boolean(raw.phone_verified),
+    wilaya: raw.wilaya
+      ? { code: raw.wilaya.code, name: { en: raw.wilaya.name_en, fr: raw.wilaya.name_fr, ar: raw.wilaya.name_ar } }
+      : null,
   };
 }
 

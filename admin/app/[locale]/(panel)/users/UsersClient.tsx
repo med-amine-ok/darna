@@ -55,7 +55,7 @@ import {
 } from "@/lib/actions/users";
 import { unwrap } from "@/lib/actions/result";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
-import { Link } from "@/navigation";
+import { Link, useRouter } from "@/navigation";
 import { useCan } from "@/components/auth/AdminSessionProvider";
 
 export interface UsersClientProps {
@@ -80,6 +80,8 @@ export default function UsersClient({
   const tStatus = useTranslations("status");
   const { success, error, info } = useToast();
   const can = useCan();
+  const router = useRouter();
+  const tProfile = useTranslations("userProfile");
   const [isPending, startTransition] = useTransition();
   const uid = useId();
 
@@ -326,9 +328,13 @@ export default function UsersClient({
         <div className="flex items-center gap-3">
           <Avatar name={u.name} size={36} />
           <div className="min-w-0">
-            <span className="block font-semibold text-primary truncate leading-tight">
+            <Link
+              href={`/users/${u.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="block font-semibold text-primary truncate leading-tight hover:underline underline-offset-2"
+            >
               {u.name}
-            </span>
+            </Link>
             <span className="block text-[11px] text-primary-600 truncate leading-snug">
               {u.email}
             </span>
@@ -415,7 +421,7 @@ export default function UsersClient({
               {
                 label: t("menu.viewProfile"),
                 icon: <Eye className="w-3.5 h-3.5" aria-hidden="true" />,
-                onClick: () => setDetailUser(u),
+                onClick: () => router.push(`/users/${u.id}`),
               },
               ...(can("users.suspend")
                 ? [
@@ -573,7 +579,7 @@ export default function UsersClient({
                 selectedIds.length === data.rows.length
               }
               isLoading={isPending}
-              onRowClick={(u) => setDetailUser(u)}
+              onRowClick={(u) => router.push(`/users/${u.id}`)}
             />
 
             <Pagination
@@ -612,6 +618,12 @@ export default function UsersClient({
               footer={
                 <div className="flex items-center justify-between w-full gap-2">
                   <div className="flex items-center gap-2">
+                    <Link
+                      href={`/users/${detailUser.id}`}
+                      className="text-xs font-semibold text-accent-700 underline underline-offset-2"
+                    >
+                      {tProfile("openProfile")}
+                    </Link>
                     {can("users.suspend") && (
                       <Button
                         variant="outline"

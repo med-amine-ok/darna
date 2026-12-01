@@ -19,12 +19,13 @@ import {
   BrandPinIcon,
   BrandUsersIcon,
   BrandReceiptIcon,
-  BrandMessageIcon,
+  BrandUserIcon,
   BrandCheckIcon,
   BrandCloseIcon,
   BrandCreditCardIcon,
 } from "@/components/icons";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
+import MessageButton from "@/components/messages/MessageButton";
 import { Badge, Button, Card, Dialog, DialogFooter, KitEmptyState, Pill, Select, Tabs, TabPanel, Textarea, cn } from "@/components/ui";
 import type { BadgeTone } from "@/components/ui";
 import { useLocale, useTranslations } from "next-intl";
@@ -484,14 +485,18 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
                         )}
 
                       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-primary/[0.08] pt-4">
-                        <Button
-                          href="/messages"
-                          variant="tertiary"
-                          size="sm"
-                          leadingIcon={<BrandMessageIcon size={16} aria-hidden="true" />}
-                        >
-                          {t("messageHost")}
-                        </Button>
+                        {/* Opens (or starts) the thread of this booking with its host, organisations included. */}
+                        <MessageButton bookingId={res.id} variant="tertiary" size="sm" label={t("messageHost")} />
+                        {res.hostProfileHref && (
+                          <Button
+                            href={res.hostProfileHref}
+                            variant="tertiary"
+                            size="sm"
+                            leadingIcon={<BrandUserIcon size={16} aria-hidden="true" />}
+                          >
+                            {res.hostName ? t("viewHostProfileOf", { name: res.hostName }) : t("viewHostProfile")}
+                          </Button>
+                        )}
                         <Button
                           variant="tertiary"
                           size="sm"

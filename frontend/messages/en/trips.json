@@ -224,5 +224,7 @@
     "tooShort": "Please describe the problem in at least 20 characters.",
     "submit": "Send to support",
     "success": "Your report was sent to BLADUS support."
-  }
+  },
+  "viewHostProfile": "Host profile",
+  "viewHostProfileOf": "Profile of {name}"
 }

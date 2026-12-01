@@ -19,8 +19,20 @@ import { Chip, Switch, KitEmptyState, Button, cn, useMediaQuery } from "@/compon
 import { dur, ease, spring } from "@/lib/motion";
 import { nearbyDestinations } from "./destinations";
 import type { MapBounds } from "./SearchMap";
-import { FILTER_PARAMS, countSideFilters, parseSideFilters, useSearchFacets, type ListingFacet, type TripFacet } from "./searchFacets";
-import { communeLabel, findWilaya, wilayaLabel } from "@/lib/algeria";
+import {
+  FILTER_PARAMS,
+  clearAllParams,
+  countSideFilters,
+  paramsToReset,
+  parseSideFilters,
+  scopeFilters,
+  useSearchFacets,
+  verticalKey,
+  type ListingFacet,
+  type ParamGroup,
+  type TripFacet,
+} from "./searchFacets";
+import { findWilaya, wilayaLabel } from "@/lib/algeria";
 import SearchFilterSidebar from "./SearchFilterSidebar";
 import {
   PremiumStarIcon,
@@ -37,8 +49,12 @@ import {
   BrandWaterIcon,
   BrandAcIcon,
   BrandSunIcon,
-  GuestFavoriteIcon,
   BrandTagIcon,
+  BrandCheckCircleIcon,
+  BrandCoffeeIcon,
+  BrandSparklesIcon,
+  BrandUserIcon,
+  BrandBadgeCheckIcon,
 } from "@/components/icons";
 
 /** Layout + drag features, loaded lazily on top of the root `domAnimation` set. */
@@ -72,13 +88,12 @@ interface SearchResultsClientProps {
   categoryCounts?: Record<string, number>;
 }
 
-/** Quick amenity chips: `id` is the value sent in `?amenities=`, `key` the label in `amenities`. */
-const QUICK_AMENITIES = [
-  { id: "wifi", key: "wifi", Icon: BrandWifiIcon },
-  { id: "pool", key: "pool", Icon: BrandWaterIcon },
-  { id: "airConditioning", key: "airConditioning", Icon: BrandAcIcon },
-  { id: "seaView", key: "seaView", Icon: BrandSunIcon },
-] as const;
+/**
+ * Quick filters of the results bar, per vertical: a few one-tap toggles of the filter bar
+ * (searchFacets). `group` + `value` toggle one value of a list param, `group` alone a flag.
+ * `compact`: hidden from lg up, where the sidebar shows the same list.
+ */
+type QuickFilter = { group: ParamGroup; value?: string; label: string; Icon: React.ComponentType<{ size?: number }>; compact?: boolean };
 
 function inBounds(coords: unknown, b: MapBounds): boolean {
   if (!Array.isArray(coords) || coords.length !== 2) return false;
@@ -159,21 +174,12 @@ export default function SearchResultsClient({
     return pinFirst(list);
   }, [trips, boundsActive, mapBounds, pinFirst]);
 
-  // Quick filters from the URL.
-  const instantBookFilter = searchParams?.get("instantBook") === "true";
-  const guestFavoriteFilter = searchParams?.get("isGuestFavorite") === "true";
-  const amenityFilters = useMemo(
-    () => (searchParams?.get("amenities") ? searchParams.get("amenities")!.split(",").filter(Boolean) : []),
-    [searchParams]
-  );
-  const side = useMemo(() => parseSideFilters((k) => searchParams?.get(k)), [searchParams]);
-  // Heading place: the searched destination, else the communes or wilayas ticked in the sidebar.
+  const side = useMemo(() => scopeFilters(parseSideFilters((k) => searchParams?.get(k)), currentVertical), [searchParams, currentVertical]);
+  // Heading place: the searched destination, else the wilayas ticked in the sidebar.
   const listFormat = new Intl.ListFormat(locale, { style: "long", type: "conjunction" });
   const place = destination
     ? destinationLabel(destination)
-    : side.communes.length > 0 && side.communes.length <= 3
-      ? listFormat.format(side.communes.map((c) => communeLabel(c, locale)))
-      : side.wilayas.length > 0 && side.wilayas.length <= 3
+    : side.wilayas.length > 0 && side.wilayas.length <= 3
         ? listFormat.format(side.wilayas.map((w) => { const x = findWilaya(w); return x ? wilayaLabel(x, locale) : String(w); }))
         : "";
   const activeFilterCount = countSideFilters(side);
@@ -191,17 +197,53 @@ export default function SearchResultsClient({
     [searchParams, router]
   );
 
-  const toggleAmenity = (id: string) => {
-    const next = amenityFilters.includes(id) ? amenityFilters.filter((a) => a !== id) : [...amenityFilters, id];
-    updateQuery({ amenities: next.length ? next.join(",") : undefined });
+  const tSide = useTranslations("filters.sidebar");
+  const quickFilters: QuickFilter[] = {
+    all: [
+      { group: "instant", label: t("instantBook"), Icon: BrandLightningIcon },
+      { group: "freeCancel", label: tSide("freeCancellation"), Icon: BrandCheckCircleIcon },
+    ],
+    home: [
+      { group: "instant", label: t("instantBook"), Icon: BrandLightningIcon },
+      { group: "freeCancel", label: tSide("freeCancellation"), Icon: BrandCheckCircleIcon },
+      { group: "amenities", value: "wifi", label: tAmenities("wifi"), Icon: BrandWifiIcon, compact: true },
+      { group: "amenities", value: "pool", label: tAmenities("pool"), Icon: BrandWaterIcon, compact: true },
+      { group: "amenities", value: "airConditioning", label: tAmenities("airConditioning"), Icon: BrandAcIcon, compact: true },
+      { group: "amenities", value: "seaView", label: tAmenities("seaView"), Icon: BrandSunIcon, compact: true },
+    ],
+    hotel: [
+      { group: "freeCancel", label: tSide("freeCancellation"), Icon: BrandCheckCircleIcon },
+      { group: "boards", value: "breakfast", label: tSide("boards.breakfast"), Icon: BrandCoffeeIcon },
+      { group: "amenities", value: "pool", label: tAmenities("pool"), Icon: BrandWaterIcon, compact: true },
+      { group: "amenities", value: "spa", label: tAmenities("spa"), Icon: BrandSparklesIcon, compact: true },
+    ],
+    experience: [
+      { group: "instant", label: t("instantBook"), Icon: BrandLightningIcon },
+      { group: "privateOnly", label: tSide("privateOnly"), Icon: BrandUserIcon },
+      { group: "timesOfDay", value: "morning", label: tSide("timesOfDay.morning"), Icon: BrandSunIcon, compact: true },
+    ],
+    vehicle: [
+      { group: "transmissions", value: "automatic", label: tSide("transmissionTypes.automatic"), Icon: CategoryVehicleIcon },
+      { group: "drivers", value: "with", label: tSide("drivers.with"), Icon: BrandUserIcon },
+      { group: "unlimitedKm", label: tSide("unlimitedKm"), Icon: BrandCompassIcon, compact: true },
+      { group: "delivery", label: tSide("delivery"), Icon: BrandPinIcon, compact: true },
+    ],
+    trip: [
+      { group: "included", value: "transport", label: tSide("includedItems.transport"), Icon: CategoryVehicleIcon },
+      { group: "included", value: "meals", label: tSide("includedItems.meals"), Icon: BrandCoffeeIcon },
+      { group: "licensedAgency", label: tSide("licensedAgency"), Icon: BrandBadgeCheckIcon, compact: true },
+    ],
+  }[verticalKey(currentVertical)] as QuickFilter[];
+  const quickValues = (group: ParamGroup) => (searchParams?.get(FILTER_PARAMS[group]) || "").split(",").filter(Boolean);
+  const quickOn = (q: QuickFilter) => (q.value ? quickValues(q.group).includes(q.value) : searchParams?.get(FILTER_PARAMS[q.group]) === "true");
+  const quickToggle = (q: QuickFilter) => {
+    if (!q.value) return updateQuery({ [FILTER_PARAMS[q.group]]: quickOn(q) ? undefined : "true", selectedId: undefined });
+    const values = quickValues(q.group);
+    const next = values.includes(q.value) ? values.filter((v) => v !== q.value) : [...values, q.value];
+    updateQuery({ [FILTER_PARAMS[q.group]]: next.length ? next.join(",") : undefined, selectedId: undefined });
   };
 
-  const clearFilters = () =>
-    updateQuery({
-      ...Object.fromEntries(Object.values(FILTER_PARAMS).map((k) => [k, undefined])),
-      minPrice: undefined,
-      maxPrice: undefined,
-    });
+  const clearFilters = () => updateQuery({ ...clearAllParams(), selectedId: undefined });
 
   const hasAnyFilter = activeFilterCount > 0;
 
@@ -397,7 +439,11 @@ export default function SearchResultsClient({
                     <Chip
                       key={id}
                       selected={active}
-                      onSelectedChange={() => updateQuery({ vertical: id === "all" ? undefined : id, selectedId: undefined })}
+                      onSelectedChange={() => {
+                        const next = id === "all" ? undefined : id;
+                        // A new vertical has its own filter bar: drop the filters it does not show.
+                        if (verticalKey(next) !== verticalKey(currentVertical)) updateQuery({ ...paramsToReset(next), vertical: next, selectedId: undefined });
+                      }}
                       icon={<Icon size={16} strokeWidth={1.8} />}
                     >
                       {label}
@@ -408,32 +454,13 @@ export default function SearchResultsClient({
 
               <span aria-hidden="true" className="mx-1 h-6 w-px shrink-0 bg-primary/[0.12]" />
 
-              <Chip
-                selected={guestFavoriteFilter}
-                onSelectedChange={(v) => updateQuery({ isGuestFavorite: v ? "true" : undefined })}
-                icon={<GuestFavoriteIcon size={16} />}
-              >
-                {t("guestFavorites")}
-              </Chip>
-              {!isTrips && (
-                <>
-                  <Chip
-                    selected={instantBookFilter}
-                    onSelectedChange={(v) => updateQuery({ instantBook: v ? "true" : undefined })}
-                    icon={<BrandLightningIcon size={16} />}
-                  >
-                    {t("instantBook")}
+              {quickFilters.map((q) => (
+                <div key={`${q.group}:${q.value ?? ""}`} className={cn("contents", q.compact && "lg:hidden")}>
+                  <Chip selected={quickOn(q)} onSelectedChange={() => quickToggle(q)} icon={<q.Icon size={16} />}>
+                    {q.label}
                   </Chip>
-                  {/* The sidebar lists amenities from lg up. */}
-                  <div className="contents lg:hidden">
-                    {QUICK_AMENITIES.map(({ id, key, Icon }) => (
-                      <Chip key={id} selected={amenityFilters.includes(id)} onSelectedChange={() => toggleAmenity(id)} icon={<Icon size={16} />}>
-                        {tAmenities(key)}
-                      </Chip>
-                    ))}
-                  </div>
-                </>
-              )}
+                </div>
+              ))}
             </div>
 
             <div className="flex shrink-0 items-center gap-4">

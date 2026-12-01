@@ -14,6 +14,8 @@ search and the availability endpoint then see booked nights too.
 from collections.abc import Callable, Iterable
 from datetime import date, timedelta
 
+from django.utils import timezone
+
 from apps.catalog.models import InventoryKind, Listing, RoomType
 from apps.core.timeutils import business_today, ranges_overlap
 
@@ -157,6 +159,26 @@ def open_slots(listing: Listing, start: date, end: date):
     return ExperienceSlot.objects.filter(
         listing=listing, is_cancelled=False, starts_at__date__gte=start, starts_at__date__lt=end
     ).order_by("starts_at")
+
+
+def experiences_open_on_days(listings: list[Listing], days: list[date], guests: int) -> set:
+    """
+    Ids of the experiences that have an open slot with ``guests`` seats left on ANY of ``days``.
+
+    The ``dates`` filter of the public search (pick separate days, for example
+    3 and 6 December), registered in ``catalog.selectors`` by
+    ``InventoryConfig.ready``. One query for every listing; slots that
+    already started are ignored.
+    """
+    if not listings or not days:
+        return set()
+    slots = ExperienceSlot.objects.filter(
+        listing_id__in=[listing.id for listing in listings],
+        is_cancelled=False,
+        starts_at__date__in=days,
+        starts_at__gte=timezone.now(),
+    ).only("listing_id", "seats_total", "seats_held", "seats_booked", "is_cancelled")
+    return {slot.listing_id for slot in slots if slot.seats_left >= guests}
 
 
 def available_listing_ids(listings: list[Listing], check_in: date, check_out: date, guests: int) -> set:

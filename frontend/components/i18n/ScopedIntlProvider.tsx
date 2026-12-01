@@ -15,7 +15,7 @@ type Namespace = (typeof namespaces)[number];
 export const SCOPES = {
   host: [
     "host", "hostFlow", "hostWallet", "hostToday", "hostCalendar", "hostBookings",
-    "hostListings", "hostSettings", "hostTrips", "hostNav", "agencyRegistration",
+    "hostListings", "hostSettings", "hostTrips", "hostNav", "hostOnboarding", "agencyRegistration",
     "agencyTeam", "agencySettings", "messages", "reservations", "profile", "settings", "notifications",
   ],
   // The settings page embeds the notification preferences card.

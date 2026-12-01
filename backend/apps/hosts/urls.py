@@ -44,6 +44,7 @@ urlpatterns = [
     ),
     path("host/documents", views.DocumentListView.as_view(), name="host-documents"),
     path("host/documents/<uuid:document_id>", views.DocumentDetailView.as_view(), name="host-document"),
+    path("host/individual/application", views.IndividualApplicationView.as_view(), name="host-individual-application"),
     path("host/verification/submit", views.VerificationSubmitView.as_view(), name="host-verification-submit"),
     path("host/payout-accounts", views.PayoutAccountListView.as_view(), name="host-payout-accounts"),
     path(

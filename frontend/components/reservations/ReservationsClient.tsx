@@ -9,13 +9,13 @@ import { Reservation, Listing } from "@/types";
 import { respondToReservationAction } from "@/app/actions/bookings";
 import { toast } from "react-toastify";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
+import MessageButton from "@/components/messages/MessageButton";
 import { useCurrency } from "@/hook/useCurrency";
 import { formatDateRange, todayKey } from "@/lib/booking/dates";
 import { formatNumber } from "@/lib/i18n/date-locale";
 import {
   BrandCalendarIcon,
   BrandUsersIcon,
-  BrandMessageIcon,
   BrandCheckIcon,
   BrandCloseIcon,
   BrandSearchIcon,
@@ -240,6 +240,14 @@ export default function ReservationsClient({ initialReservations, listings }: Re
                             <BrandUsersIcon size={14} aria-hidden="true" />
                             {t("guestsCount", { count: res.guestsCount })}
                           </span>
+                          {res.user?.name && res.guestProfileHref && (
+                            <Link
+                              href={res.guestProfileHref}
+                              className="font-semibold text-primary-800 underline-offset-2 hover:underline rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                            >
+                              {t("guestProfileLink", { name: res.user.name })}
+                            </Link>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -276,14 +284,7 @@ export default function ReservationsClient({ initialReservations, listings }: Re
                             </Button>
                           </>
                         ) : (
-                          <Button
-                            href="/messages"
-                            variant="tertiary"
-                            size="sm"
-                            leadingIcon={<BrandMessageIcon size={16} aria-hidden="true" />}
-                          >
-                            {t("message")}
-                          </Button>
+                          <MessageButton bookingId={res.id} to="guest" variant="tertiary" size="sm" label={t("message")} />
                         )}
                       </div>
                     </div>

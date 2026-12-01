@@ -8,6 +8,7 @@ import ListingInfo from "./ListingInfo";
 import ListingReservation from "./ListingReservation";
 import ListingSectionNav from "./ListingSectionNav";
 import HotelHostelDetailClient from "./HotelHostelDetailClient";
+import ListingOwnerPanel, { type ListingOwnership } from "./detail/ListingOwnerPanel";
 import type { ListingAvailability } from "@/lib/booking/availability";
 import type { PriceOverrides } from "@/lib/booking/pricing";
 import type { HostProfileLink } from "@/lib/host-profile";
@@ -24,6 +25,11 @@ interface ListingClientProps {
   availability: ListingAvailability;
   /** Host per-date prices (whole-listing pricing only). */
   priceOverrides?: PriceOverrides;
+  /**
+   * Set when the viewer hosts this listing (solo owner or member of the
+   * organisation): the booking widget is replaced by the owner panel.
+   */
+  ownership?: ListingOwnership | null;
 }
 
 export default function ListingClient({
@@ -35,6 +41,7 @@ export default function ListingClient({
   currentUser,
   availability,
   priceOverrides = {},
+  ownership = null,
 }: ListingClientProps) {
   // Room-based booking needs real room types (the server books only those).
   const isHotelOrHostel = Boolean(listing.roomTypes && listing.roomTypes.length > 0);
@@ -49,6 +56,7 @@ export default function ListingClient({
         similarListings={similarListings}
         currentUser={currentUser}
         availability={availability}
+        ownerPanel={ownership ? <ListingOwnerPanel listingId={listing.id} ownership={ownership} /> : undefined}
       />
     );
   }
@@ -79,17 +87,22 @@ export default function ListingClient({
               reviews={reviews}
               similarListings={similarListings}
               currentUser={currentUser}
+              isOwner={Boolean(ownership)}
             />
           </div>
 
-          {/* Sticky Booking Column */}
+          {/* Sticky Booking Column (owner panel instead when the viewer hosts this listing) */}
           <div className="lg:col-span-5 xl:col-span-4 relative">
-            <ListingReservation
-              listing={listing}
-              currentUser={currentUser}
-              availability={availability}
-              priceOverrides={priceOverrides}
-            />
+            {ownership ? (
+              <ListingOwnerPanel listingId={listing.id} ownership={ownership} />
+            ) : (
+              <ListingReservation
+                listing={listing}
+                currentUser={currentUser}
+                availability={availability}
+                priceOverrides={priceOverrides}
+              />
+            )}
           </div>
         </div>
       </Container>

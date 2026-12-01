@@ -1926,7 +1926,45 @@
     "creditLimitSave": "حفظ حد الائتمان",
     "creditLimitSaved": "تم حفظ حد الائتمان",
     "legalTitle": "الهوية القانونية",
-    "reviews": "التقييمات"
+    "reviews": "التقييمات",
+    "decision": {
+      "title": "قرار التحقق",
+      "status": "الحالة: {status}",
+      "submittedAt": "أُرسل في {date}",
+      "lastReason": "آخر سبب أُرسل إلى المضيف:",
+      "help": "تحقق من الهوية والوثائق. وافق أو اطلب تعديلات أو ارفض مع ذكر السبب: يتلقى المضيف إشعارا ويمكنه إعادة الإرسال.",
+      "approve": "الموافقة على المضيف",
+      "requestChanges": "طلب تعديلات",
+      "reject": "رفض",
+      "rejectTitle": "رفض طلب المضيف هذا",
+      "changesTitle": "طلب تعديلات من المضيف",
+      "reasonHelp": "يرى المضيف هذا السبب ويمكنه تصحيح طلبه.",
+      "approved": "تمت الموافقة على المضيف. يمكنه الآن إنشاء الإعلانات.",
+      "rejected": "تم رفض الطلب. أُخطر المضيف.",
+      "changesSent": "تم طلب التعديلات. أُخطر المضيف."
+    },
+    "identity": {
+      "title": "الهوية المصرح بها",
+      "fullName": "الاسم الكامل",
+      "birthDate": "تاريخ الميلاد",
+      "phone": "الهاتف",
+      "document": "وثيقة الهوية",
+      "documentTypes": {
+        "national_id": "بطاقة التعريف الوطنية",
+        "passport": "جواز السفر"
+      },
+      "address": "العنوان",
+      "missing": "لم يرسل هذا المضيف الفردي معلومات هويته بعد."
+    },
+    "verificationStatuses": {
+      "applied": "الطلب لم يُرسل بعد",
+      "under_review": "في انتظار المراجعة",
+      "changes_requested": "مطلوب تعديلات",
+      "approved": "تمت الموافقة",
+      "rejected": "مرفوض",
+      "suspended": "موقوف",
+      "banned": "محظور"
+    }
   },
   "search": {
     "title": "البحث الشامل وشبكة BLADUS",
@@ -4035,7 +4073,8 @@
       "trips_new": "إضافة رحلة",
       "users": "المستخدمون",
       "users_guests": "الضيوف",
-      "wherediditgo": "أين ذهبت صفحتي؟"
+      "wherediditgo": "أين ذهبت صفحتي؟",
+      "userProfile": "ملف المستخدم"
     }
   },
   "catalogTypes": {
@@ -4167,6 +4206,108 @@
       "outboxEmpty": "لا توجد رسائل لهذه التصفية.",
       "retry": "إعادة المحاولة",
       "retried": "أعيدت الرسالة إلى الطابور"
+    }
+  },
+  "userProfile": {
+    "breadcrumb": "المستخدمون",
+    "none": "غير متوفر",
+    "no": "لا",
+    "yesOn": "نعم، في {date}",
+    "hidden": "غير مرئي بصلاحياتك",
+    "noBookings": "لا توجد حجوزات بعد.",
+    "noReviews": "لا توجد تقييمات بعد.",
+    "rating": "{rating} / 5",
+    "openCases": "{count, plural, one {ملف مفتوح واحد} other {# ملفات مفتوحة}}",
+    "openProfile": "فتح الملف الكامل",
+    "roles": {
+      "guest": "ضيف",
+      "host": "مضيف",
+      "organizationMember": "عضو فريق (وكالة أو فندق أو نُزل)",
+      "newUser": "لا حجز ولا استضافة بعد"
+    },
+    "identity": {
+      "title": "الهوية",
+      "firstName": "الاسم",
+      "lastName": "اللقب",
+      "nameAr": "الاسم بالعربية",
+      "handle": "اسم رابط الملف",
+      "birthDate": "تاريخ الميلاد",
+      "languages": "اللغات",
+      "locale": "اللغة المفضلة",
+      "joined": "تاريخ التسجيل",
+      "lastLogin": "آخر تسجيل دخول",
+      "profileCompleted": "اكتمال الملف"
+    },
+    "contact": {
+      "title": "الاتصال",
+      "email": "البريد الإلكتروني",
+      "emailVerified": "البريد مؤكد",
+      "phone": "الهاتف",
+      "phoneVerified": "الهاتف مؤكد",
+      "address": "العنوان",
+      "commune": "البلدية",
+      "wilaya": "الولاية",
+      "social": "تسجيل دخول مرتبط"
+    },
+    "account": {
+      "title": "الحساب",
+      "status": "الحالة",
+      "deletedAt": "حُذف في",
+      "anonymisedAt": "أُخفيت هويته في",
+      "bookingsAsGuest": "الحجوزات كضيف",
+      "totalSpent": "إجمالي المحجوز (المؤكد)",
+      "reviewsWritten": "التقييمات المكتوبة",
+      "reviewsReceived": "التقييمات المستلمة كمضيف"
+    },
+    "hosting": {
+      "title": "الاستضافة والتحقق",
+      "none": "هذا الشخص ليس مضيفا.",
+      "memberRole": "الدور في الفريق: {role}",
+      "memberRemoved": "غادر الفريق",
+      "deleted": "محذوف",
+      "approvedOn": "تمت الموافقة في {date}",
+      "notApproved": "لم تتم الموافقة بعد",
+      "rating": "{rating} / 5 من {count, plural, one {تقييم واحد} other {# تقييمات}}"
+    },
+    "verification": {
+      "title": "وثائق التحقق (KYC)"
+    },
+    "listings": {
+      "title": "{count, plural, one {إعلان واحد} other {# إعلانات}}",
+      "none": "لا توجد إعلانات."
+    },
+    "wallets": {
+      "title": "المحافظ",
+      "none": "لا توجد محافظ.",
+      "summary": "الشحن {topups} · العمولة {commission} · الحد {floor}"
+    },
+    "bookings": {
+      "asGuest": "الحجوزات كضيف ({count})",
+      "asHost": "الحجوزات المستلمة كمضيف ({count})"
+    },
+    "reviews": {
+      "written": "التقييمات المكتوبة ({count})",
+      "received": "التقييمات المستلمة ({count})"
+    },
+    "moderation": {
+      "title": "ملفات الإشراف",
+      "none": "لا توجد ملفات إشراف."
+    },
+    "activity": {
+      "title": "النشاط الأخير",
+      "openLog": "فتح سجل التدقيق",
+      "none": "لا يوجد نشاط مسجل.",
+      "system": "النظام"
+    },
+    "actions": {
+      "reactivate": "إعادة التفعيل",
+      "delete": "حذف الحساب",
+      "restore": "استعادة الحساب"
+    },
+    "toasts": {
+      "reactivated": "{name} نشط من جديد",
+      "restored": "تمت استعادة {name}",
+      "actionFailed": "فشل الإجراء"
     }
   }
 }

@@ -20,6 +20,7 @@ import TypePopover from "@/components/navbar/search/TypePopover";
 import { useVertical } from "@/hook/useVertical";
 import { experienceTypeLabel, tripTypeLabel } from "@/lib/catalog-types";
 import { BrandCloseIcon, BrandSearchIcon, BrandChevronLeftIcon } from "@/components/icons";
+import { PLACE_KEYS, formatDays, placeToQuery, type SearchPlace } from "@/components/search/searchPlace";
 
 type StepId = "type" | "where" | "when" | "who";
 
@@ -46,7 +47,12 @@ export default function SearchModal() {
   const [stepIndex, setStepIndex] = useState(0);
   const step = order[Math.min(stepIndex, order.length - 1)];
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [destination, setDestination] = useState<string>("");
+  // Where: the chosen place and the text typed in the field.
+  const [query, setQuery] = useState<string>("");
+  const [place, setPlace] = useState<SearchPlace | null>(null);
+  // Experiences: separate days instead of a range.
+  const [days, setDays] = useState<Date[]>([]);
+  const pickDays = vertical === "experience";
   const [party, setParty] = useState<Party>(DEFAULT_PARTY);
   const [types, setTypes] = useState<string[]>([]);
   const guestCount = partyGuests(party);
@@ -75,10 +81,16 @@ export default function SearchModal() {
   const onSubmit = useCallback(() => {
     if (!isLast) return goTo(stepIndex + 1);
 
+    const current: qs.StringifiableRecord = searchParams ? qs.parse(searchParams.toString()) : {};
+    // A new place replaces the old one completely (destination, commune, wilaya or lat/lng).
+    for (const key of PLACE_KEYS) delete current[key];
+    delete current.dates;
+    delete current.startDate;
+    delete current.endDate;
     const updatedQuery: qs.StringifiableRecord = {
-      ...(searchParams ? qs.parse(searchParams.toString()) : {}),
+      ...current,
+      ...placeToQuery(place),
       vertical: vertical === "home" ? undefined : vertical,
-      destination: destination || undefined,
       guests: guestCount > 1 ? guestCount : undefined,
       adults: vertical === "vehicle" ? undefined : party.adults,
       children: party.children || undefined,
@@ -88,16 +100,22 @@ export default function SearchModal() {
       expType: typeVertical === "experience" && types.length ? types.join(",") : undefined,
       tripType: typeVertical === "trip" && types.length ? types.join(",") : undefined,
     };
-    if (dateRange.startDate) updatedQuery.startDate = formatISO(dateRange.startDate);
-    if (dateRange.endDate) updatedQuery.endDate = formatISO(dateRange.endDate);
+    if (pickDays) {
+      if (days.length) updatedQuery.dates = formatDays(days);
+    } else {
+      if (dateRange.startDate) updatedQuery.startDate = formatISO(dateRange.startDate);
+      if (dateRange.endDate) updatedQuery.endDate = formatISO(dateRange.endDate);
+    }
 
     const url = qs.stringifyUrl({ url: "/search", query: updatedQuery }, { skipNull: true });
     close();
     router.push(url);
-  }, [isLast, goTo, stepIndex, searchParams, vertical, typeVertical, types, destination, guestCount, party, dateRange, close, router]);
+  }, [isLast, goTo, stepIndex, searchParams, vertical, typeVertical, types, place, pickDays, days, guestCount, party, dateRange, close, router]);
 
   const resetAll = () => {
-    setDestination("");
+    setQuery("");
+    setPlace(null);
+    setDays([]);
     setParty(DEFAULT_PARTY);
     setTypes([]);
     setFlexDays(0);
@@ -105,8 +123,13 @@ export default function SearchModal() {
     goTo(0);
   };
 
-  const dateSummary =
-    dateRange.startDate && dateRange.endDate
+  const dateSummary = pickDays
+    ? days.length === 0
+      ? t("days.label")
+      : days.length <= 2
+        ? days.map((d) => shortDayLabel(d, locale)).join(", ")
+        : `${shortDayLabel(days[0], locale)} · ${t("days.count", { count: days.length })}`
+    : dateRange.startDate && dateRange.endDate
       ? tCommon("dateRange", { start: shortDayLabel(dateRange.startDate, locale), end: shortDayLabel(dateRange.endDate, locale) }) +
         (flexDays ? ` · ${t("flex.short", { count: flexDays })}` : "")
       : t("bar.home.whenPlaceholder");
@@ -123,7 +146,14 @@ export default function SearchModal() {
 
   const allSteps: Record<StepId, { label: string; title: string; summary: string }> = {
     type: { label: t(`bar.${tv}.typeTitle`), title: t(`bar.${tv}.typeTitle`), summary: typeSummary },
-    where: { label: t(`bar.${vertical}.whereTitle`), title: t("modal.whereTitle"), summary: destination ? destinationLabel(destination) : t("anywhereInAlgeria") },
+    where: { label: t(`bar.${vertical}.whereTitle`), title: t("modal.whereTitle"), summary: !place
+        ? t("anywhereInAlgeria")
+        : place.kind === "near"
+          ? t("where.nearMe")
+          : place.kind === "text"
+            ? destinationLabel(place.label)
+            : place.label,
+    },
     when: { label: t(`bar.${vertical}.whenTitle`), title: t("modal.whenTitle"), summary: dateSummary },
     who: {
       label: t(`bar.${vertical}.whoTitle`),
@@ -140,10 +170,14 @@ export default function SearchModal() {
       <TypePopover vertical={typeVertical} selected={types} onChange={setTypes} />
     ) : step === "where" ? (
       <WherePopover
-        query={destination}
-        onQueryChange={setDestination}
-        onSelect={(d) => {
-          setDestination(d.name);
+        query={query}
+        onQueryChange={(value) => {
+          setQuery(value);
+          setPlace(value.trim() ? { kind: "text", label: value } : null);
+        }}
+        onSelect={(next) => {
+          setPlace(next);
+          setQuery(next.kind === "near" ? "" : next.label);
           goTo(stepIndex + 1);
         }}
         placeholder={t("modal.destinationPlaceholder")}
@@ -152,7 +186,17 @@ export default function SearchModal() {
       />
     ) : step === "when" ? (
       <div className="flex justify-center">
-        <WhenPopover dateRange={dateRange} onChangeDateRange={setDateRange} label={t("modal.whenSubtitle")} flexDays={flexDays} onFlexDaysChange={setFlexDays} />
+        <WhenPopover
+          dateRange={dateRange}
+          onChangeDateRange={setDateRange}
+          label={t("modal.whenSubtitle")}
+          flexDays={flexDays}
+          onFlexDaysChange={setFlexDays}
+          mode={pickDays ? "days" : "range"}
+          days={days}
+          onChangeDays={setDays}
+          months={1}
+        />
       </div>
     ) : (
       <WhoPopover vertical={vertical as "home"} party={party} onChange={setParty} />

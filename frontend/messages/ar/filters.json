@@ -96,7 +96,99 @@
     "tripLength": "مدة الرحلة",
     "allExperiences": "كل التجارب",
     "allTrips": "كل الرحلات",
-    "resetSection": "إعادة ضبط {section}"
+    "resetSection": "إعادة ضبط {section}",
+    "clearAll": "مسح الكل",
+    "pricePerNight": "السعر لليلة (دج)",
+    "pricePerDay": "السعر لليوم (دج)",
+    "roomsAndBeds": "الغرف والأسرّة والضيوف",
+    "guests": "الضيوف",
+    "guestsAtLeast": "{count} ضيوف أو أكثر",
+    "beds": "الأسرّة",
+    "bedsAtLeast": "{count} أسرّة أو أكثر",
+    "homeTypes": {
+      "apartment": "شقة",
+      "house": "منزل",
+      "villa": "فيلا",
+      "studio": "استوديو",
+      "traditional_house": "دار تقليدية"
+    },
+    "houseRules": "قواعد المسكن",
+    "petsAllowed": "الحيوانات الأليفة مسموحة",
+    "smokingAllowed": "التدخين مسموح",
+    "topHost": "مضيف بتقييم ممتاز",
+    "hotelKind": "فندق أو نُزل",
+    "hotelKinds": {
+      "hotel": "فنادق",
+      "hostel": "نُزل شبابية"
+    },
+    "anyClass": "كل التصنيفات",
+    "roomKind": "نوع الغرفة",
+    "roomKinds": {
+      "private": "غرفة خاصة",
+      "dorm": "سرير في مهجع مشترك"
+    },
+    "board": "الوجبات",
+    "boards": {
+      "room_only": "الإقامة فقط",
+      "breakfast": "فطور الصباح مشمول",
+      "half_board": "نصف إقامة",
+      "full_board": "إقامة كاملة",
+      "all_inclusive": "شامل كليًا"
+    },
+    "distance": "المسافة عن وسط المدينة",
+    "anyDistance": "أي مسافة",
+    "distanceWithin": "في حدود {km} كم",
+    "timeOfDay": "وقت اليوم",
+    "timesOfDay": {
+      "morning": "صباحًا",
+      "afternoon": "بعد الظهر",
+      "evening": "مساءً"
+    },
+    "groupAndAccess": "المجموعة وسهولة الوصول",
+    "privateOnly": "تجربة خاصة",
+    "accessible": "مناسب للكراسي المتحركة",
+    "vehicleClass": "فئة المركبة",
+    "vehicleClasses": {
+      "economy": "اقتصادية",
+      "compact": "صغيرة",
+      "sedan": "سيدان",
+      "suv": "SUV",
+      "4x4": "رباعية الدفع",
+      "van": "شاحنة صغيرة",
+      "minibus": "حافلة صغيرة",
+      "luxury": "فاخرة"
+    },
+    "driver": "السائق",
+    "drivers": {
+      "without": "بدون سائق",
+      "with": "مع سائق"
+    },
+    "equipment": "التجهيزات",
+    "rentalOptions": "خيارات الكراء",
+    "unlimitedKm": "مسافة غير محدودة",
+    "delivery": "التوصيل إلى عنوانك",
+    "driverAge": "عمر السائق",
+    "anyAge": "أي عمر",
+    "driverAgeValue": "عمري {count} سنة",
+    "deposit": "مبلغ الضمان",
+    "anyDeposit": "أي مبلغ ضمان",
+    "noDeposit": "بدون ضمان",
+    "depositUpTo": "حتى {amount}",
+    "difficulty": "مستوى الصعوبة",
+    "difficulties": {
+      "easy": "سهل",
+      "moderate": "متوسط",
+      "challenging": "صعب"
+    },
+    "included": "مشمول في السعر",
+    "includedItems": {
+      "transport": "النقل",
+      "accommodation": "الإقامة",
+      "meals": "الوجبات"
+    },
+    "agencyOptions": "الوكالة",
+    "licensedAgency": "وكالة معتمدة",
+    "departureWilaya": "ولاية الانطلاق"
   },
   "showResults": "{count, plural, =0 {لا توجد نتائج} one {عرض نتيجة واحدة} two {عرض نتيجتين} few {عرض # نتائج} many {عرض # نتيجة} other {عرض # نتيجة}}",
   "priceRangePerPersonSubtitle": "السعر للشخص الواحد للتجارب والرحلات"

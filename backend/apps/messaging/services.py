@@ -175,9 +175,21 @@ def _booking_thread(user, booking_id) -> tuple[Conversation, str, bool]:
                 continue
     if booking is None:
         raise NotFoundError("Booking not found.")
+    conversation, created = ensure_booking_thread(booking)
+    return conversation, role, created
+
+
+def ensure_booking_thread(booking: Booking) -> tuple[Conversation, bool]:
+    """
+    The thread of ``booking``, created when missing. Returns ``(conversation, created)``.
+
+    The thread is tied to the booking's host account, so for an organisation
+    every team member with ``messages.reply`` sees it (BR-ORG-01). Callers
+    check access first; this only finds or creates.
+    """
     existing = Conversation.objects.filter(booking=booking).first()
     if existing is not None:
-        return existing, role, False
+        return existing, False
     trip_id = booking.trip_departure.trip_id if booking.trip_departure_id else None
     now = timezone.now()
     try:
@@ -186,10 +198,28 @@ def _booking_thread(user, booking_id) -> tuple[Conversation, str, bool]:
                 kind=ConversationKind.BOOKING, guest=booking.guest, host_account=booking.host_account,
                 listing_id=booking.listing_id, trip_id=trip_id, booking=booking, created_at=now, last_message_at=now)
     except IntegrityError:
-        return Conversation.objects.get(booking=booking), role, False
-    ConversationParticipant.objects.get_or_create(conversation=conversation, user=booking.guest,
-                                                  defaults={"role": ParticipantRole.GUEST})
-    return conversation, role, True
+        return Conversation.objects.get(booking=booking), False
+    if booking.guest_id:
+        ConversationParticipant.objects.get_or_create(conversation=conversation, user=booking.guest,
+                                                      defaults={"role": ParticipantRole.GUEST})
+    return conversation, True
+
+
+@transaction.atomic
+def on_booking_created(booking: Booking, guest_message: str | None = None) -> Conversation:
+    """
+    Open the booking thread as soon as a booking exists (hook of ``bookings``).
+
+    The guest then finds the host from the booking at once, and the host
+    sees the thread in the inbox. The note the guest wrote with a request
+    to book becomes the first message (masked like any other, BR-MSG-01).
+    Idempotent: a second call reuses the thread and only adds a new note.
+    """
+    conversation, _created = ensure_booking_thread(booking)
+    if guest_message and guest_message.strip() and booking.guest_id:
+        send_message(user=booking.guest, conversation=conversation, role=ParticipantRole.GUEST,
+                     body=guest_message[:4000], client_message_id=f"booking:{booking.id}")
+    return conversation
 
 
 # ---------------------------------------------------------------------------

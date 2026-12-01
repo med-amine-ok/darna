@@ -7,13 +7,15 @@ Privacy rule (BR-SRC-03): the public serializers (``ListingCardSerializer``,
 serializers show everything.
 """
 
+from decimal import Decimal
+
 from drf_spectacular.utils import extend_schema_serializer
 from rest_framework import serializers
 
 from apps.core.money import money_dict
 from apps.geo.models import Commune
 
-from . import selectors, services, workflow
+from . import selectors, services, vertical_filters, workflow
 from .models import (
     Amenity,
     BookingUnit,
@@ -26,6 +28,7 @@ from .models import (
     RoomType,
     Vertical,
 )
+from .states import ListingStatus
 from .types import ExperienceType
 
 
@@ -493,6 +496,7 @@ class ListingCardSerializer(serializers.ModelSerializer):
     vehicle_summary = serializers.SerializerMethodField()
     experience_summary = serializers.SerializerMethodField()
     host_card = serializers.SerializerMethodField()
+    search_facts = serializers.SerializerMethodField()
 
     class Meta:
         """Which model and fields this serializer uses."""
@@ -501,7 +505,8 @@ class ListingCardSerializer(serializers.ModelSerializer):
         fields = ("id", "reference", "vertical", "experience_type", "title", "property_type", "commune",
                   "location_public", "cover_photo", "price_from", "price_unit", "rating_avg", "review_count",
                   "instant_bookable", "host_type", "capacity_guests", "max_pets", "bedrooms", "bathrooms", "amenity_slugs",
-                  "cancellation_policy_code", "star_rating", "vehicle_summary", "experience_summary", "host_card")
+                  "cancellation_policy_code", "star_rating", "vehicle_summary", "experience_summary", "host_card",
+                  "attributes", "search_facts")
 
     def get_amenity_slugs(self, obj) -> list[str]:
         """Slugs of the listing amenities (uses the prefetch of ``public_listings`` when present)."""
@@ -531,6 +536,43 @@ class ListingCardSerializer(serializers.ModelSerializer):
             return None
         return {"duration_minutes": detail.duration_minutes, "languages": detail.languages,
                 "max_group": detail.max_group}
+
+    def get_search_facts(self, obj) -> dict:
+        """
+        What the website's vertical filters count and match on (catalog/vertical_filters.py):
+        beds, room kinds and room amenities, hotel services, distance to the commune centre,
+        upcoming slot times of day, top host, vehicle mileage, driver age and deposit.
+        Uses the prefetches of ``vertical_filters.search_prefetches`` when present.
+        """
+        rooms = getattr(obj, "search_rooms", None)
+        if rooms is None and hasattr(obj, "rooms_alive"):
+            # Loaded by selectors.with_listing_extras (host and admin lists): reuse it.
+            rooms = [r for r in obj.rooms_alive if r.is_active]
+        if rooms is None and obj.vertical in (Vertical.HOTEL, Vertical.HOSTEL):
+            rooms = list(RoomType.objects.alive().filter(listing=obj, is_active=True).prefetch_related("amenity_links__amenity"))
+        services = getattr(obj, "search_services", None)
+        if services is None and hasattr(obj, "active_services"):
+            services = obj.active_services
+        if services is None and obj.vertical in (Vertical.HOTEL, Vertical.HOSTEL):
+            services = list(obj.services.filter(is_active=True))
+        slots = getattr(obj, "search_slots", None) or []
+        host = obj.host_account
+        vehicle = getattr(obj, "vehicle_detail", None) if obj.vertical == Vertical.VEHICLE else None
+        return {
+            "beds": obj.beds,
+            "room_kinds": sorted({r.booking_unit for r in rooms or []}),
+            "room_amenities": sorted({link.amenity.slug for r in rooms or [] for link in r.amenity_links.all()}),
+            "services": sorted({s.kind for s in services or []}),
+            "distance_center_km": vertical_filters.center_distance_km(obj),
+            "times_of_day": sorted({vertical_filters.time_of_day_of(s.starts_at) for s in slots}),
+            "top_host": bool(
+                host.rating_avg is not None and host.rating_avg >= Decimal(str(vertical_filters.TOP_HOST_MIN_RATING))
+                and host.review_count >= vertical_filters.TOP_HOST_MIN_REVIEWS
+            ),
+            "unlimited_mileage": bool(vehicle and vehicle.daily_km_limit is None),
+            "driver_min_age": vehicle.driver_min_age if vehicle else None,
+            "security_deposit_minor": vehicle.security_deposit_minor if vehicle else None,
+        }
 
     def get_host_card(self, obj) -> dict:
         """Public card of the host (name, type, links to its public page)."""
@@ -646,11 +688,15 @@ class ListingDetailSerializer(ListingCardSerializer):
         if detail is None:
             return None
         point = None
-        if detail.meeting_point_latitude is not None:
+        if detail.meeting_point_latitude is not None and detail.meeting_point_longitude is not None:
             point = {"lat": float(detail.meeting_point_latitude), "lng": float(detail.meeting_point_longitude)}
         return {
             "duration_minutes": detail.duration_minutes, "languages": detail.languages, "meeting_point": point,
-            "meeting_point_text": detail.meeting_point_text, "max_group": detail.max_group, "includes": detail.includes,
+            "meeting_point_text": detail.meeting_point_text,
+            "meeting_point_commune": commune_ref(detail.meeting_point_commune, _locale(self)),
+            "start_time": detail.start_time.strftime("%H:%M") if detail.start_time else None,
+            "end_time": detail.end_time.strftime("%H:%M") if detail.end_time else None,
+            "max_group": detail.max_group, "includes": detail.includes,
         }
 
 
@@ -672,10 +718,17 @@ class HostListingSerializer(ListingDetailSerializer):
         fields = ListingDetailSerializer.Meta.fields + (
             "status", "moderation_note", "inventory_kind", "address_line", "latitude", "longitude", "location_url",
             "base_price_minor", "cleaning_fee_minor", "approval_mode", "allowed_status_changes", "submitted_at",
-            "published_at", "created_at", "updated_at",
+            "published_at", "created_at", "updated_at", "submission_problems",
         )
 
     allowed_status_changes = serializers.SerializerMethodField()
+    submission_problems = serializers.SerializerMethodField()
+
+    def get_submission_problems(self, obj) -> dict:
+        """What is still missing before the host can confirm and submit (empty = ready)."""
+        if obj.status not in (ListingStatus.DRAFT, ListingStatus.CHANGES_REQUESTED):
+            return {}
+        return services.submission_problems(obj)
 
     def get_room_types(self, obj) -> list[dict]:
         """Every non-deleted room type, active or not."""
@@ -737,15 +790,43 @@ class VehicleDetailWriteSerializer(serializers.Serializer):
 
 
 class ExperienceDetailWriteSerializer(serializers.Serializer):
-    """Experience fields sent by the host."""
+    """
+    Experience fields sent by the host, with the meeting point and times.
 
-    duration_minutes = serializers.IntegerField(min_value=15)
+    The meeting point is an address (``meeting_point_text``), a commune and
+    a map pin (latitude and longitude, both or none). ``end_time`` must be
+    after ``start_time``; when it is given without ``duration_minutes`` the
+    duration is computed from the two times.
+    """
+
+    duration_minutes = serializers.IntegerField(min_value=15, max_value=60 * 24, required=False)
     languages = serializers.ListField(child=serializers.CharField(max_length=2), default=list)
-    meeting_point_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
-    meeting_point_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
+    meeting_point_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True,
+                                                      min_value=-90, max_value=90)
+    meeting_point_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True,
+                                                       min_value=-180, max_value=180)
     meeting_point_text = serializers.CharField(required=False, allow_blank=True, max_length=255)
-    max_group = serializers.IntegerField(min_value=1)
+    meeting_point_commune = serializers.PrimaryKeyRelatedField(queryset=Commune.objects.all(), required=False,
+                                                               allow_null=True)
+    start_time = serializers.TimeField(required=False, allow_null=True)
+    end_time = serializers.TimeField(required=False, allow_null=True)
+    max_group = serializers.IntegerField(min_value=1, max_value=500)
     includes = serializers.ListField(child=serializers.CharField(max_length=120), required=False)
+
+    def validate(self, attrs: dict) -> dict:
+        """Pin coordinates come together; the end comes after the start; a duration is always known."""
+        lat, lng = attrs.get("meeting_point_latitude"), attrs.get("meeting_point_longitude")
+        if (lat is None) != (lng is None):
+            raise serializers.ValidationError({"meeting_point_latitude": ["Give both latitude and longitude."]})
+        start, end = attrs.get("start_time"), attrs.get("end_time")
+        if start and end:
+            if end <= start:
+                raise serializers.ValidationError({"end_time": ["Must be after the start time."]})
+            if not attrs.get("duration_minutes"):
+                attrs["duration_minutes"] = max(15, (end.hour * 60 + end.minute) - (start.hour * 60 + start.minute))
+        if not attrs.get("duration_minutes"):
+            raise serializers.ValidationError({"duration_minutes": ["Give a duration or an end time."]})
+        return attrs
 
 
 class ListingWriteSerializer(serializers.Serializer):
@@ -792,6 +873,8 @@ class ListingWriteSerializer(serializers.Serializer):
     cancellation_policy = serializers.CharField(required=False, max_length=20)
     house_rules = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
     amenities = serializers.ListField(child=serializers.SlugField(), required=False)
+    # Per-vertical search facts (board, vehicle class, driver...), checked against the vertical in services.py.
+    attributes = serializers.JSONField(required=False)
     vehicle_detail = VehicleDetailWriteSerializer(required=False)
     experience_detail = ExperienceDetailWriteSerializer(required=False)
 

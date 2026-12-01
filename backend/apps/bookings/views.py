@@ -31,7 +31,7 @@ from apps.ledger import services as ledger
 from apps.ledger.idempotent import run_once
 from apps.ledger.serializers import PaymentSerializer
 
-from . import selectors, services
+from . import hooks, selectors, services
 from .models import UNPAID_REFUND_STATUSES, Booking, RefundObligation
 from .serializers import (
     AdminBookingSerializer,
@@ -99,6 +99,7 @@ class GuestBookingListCreateView(generics.ListAPIView):
         if stored:
             return Response(stored.response_body, status=stored.response_code)
         booking = services.create_booking(guest=request.user, quote_id=data.validated_data["quote_id"])
+        hooks.booking_created(booking, data.validated_data.get("guest_message") or None)
         # Plain JSON types (UUIDs, dates as text) so the answer can be stored for retries.
         body = json.loads(json.dumps(GuestBookingSerializer(booking).data, cls=DjangoJSONEncoder))
         idempotency.remember(request.user, CREATE_ENDPOINT, key, payload, status.HTTP_201_CREATED, body)

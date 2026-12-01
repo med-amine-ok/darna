@@ -21,5 +21,9 @@
   "heating": "Heating",
   "elevator": "Lift",
   "lockers": "Lockers",
-  "airportTransfer": "Airport transfer"
+  "airportTransfer": "Airport transfer",
+  "beachAccess": "Beach access",
+  "balcony": "Balcony or terrace",
+  "familyFriendly": "Family friendly",
+  "gps": "GPS"
 }

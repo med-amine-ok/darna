@@ -3,8 +3,10 @@
 from rest_framework import serializers
 
 from apps.catalog import workflow
+from apps.catalog.attributes import clean_trip_attributes
 from apps.catalog.serializers import _locale, commune_ref, host_public_card, policy_dict
 from apps.catalog.services import current_policy
+from apps.catalog.states import ListingStatus
 from apps.catalog.types import TripType
 from apps.core.money import money_dict
 from apps.geo.models import Commune
@@ -103,7 +105,16 @@ class TripCardSerializer(serializers.ModelSerializer):
         model = Trip
         fields = ("id", "reference", "slug", "trip_type", "title", "duration_days", "group_min", "group_max",
                   "price_per_person", "start_commune", "cover_photo", "agency", "next_departure", "rating_avg",
-                  "review_count")
+                  "review_count", "attributes", "search_facts")
+
+    search_facts = serializers.SerializerMethodField()
+
+    def get_search_facts(self, obj) -> dict:
+        """What the website's trip filters count on: upcoming departure days and a licensed agency."""
+        upcoming = selectors.upcoming_departures(obj)
+        days = sorted({d.starts_on.isoformat() for d in upcoming})
+        org = obj.host_account.organization if obj.host_account.organization_id else None
+        return {"departure_dates": days, "licensed_agency": bool(org and org.tourism_licence_number)}
 
     def get_price_per_person(self, obj) -> dict:
         """Trip price per person."""
@@ -141,14 +152,24 @@ class TripDetailSerializer(TripCardSerializer):
     photos = TripPhotoSerializer(many=True, read_only=True)
     cancellation_policy = serializers.SerializerMethodField()
     instant_bookable = serializers.SerializerMethodField()
+    meeting_point = serializers.SerializerMethodField()
+    departure_time = serializers.TimeField(format="%H:%M", read_only=True)
+    return_time = serializers.TimeField(format="%H:%M", read_only=True)
 
     class Meta(TripCardSerializer.Meta):
         """Which model and fields this serializer uses."""
 
         fields = TripCardSerializer.Meta.fields + (
-            "description", "source_language", "inclusions", "exclusions", "meeting_point_text", "itinerary",
-            "departures", "photos", "cancellation_policy", "instant_bookable",
+            "description", "source_language", "inclusions", "exclusions", "meeting_point_text", "meeting_point",
+            "departure_time", "return_time", "itinerary", "departures", "photos", "cancellation_policy",
+            "instant_bookable",
         )
+
+    def get_meeting_point(self, obj) -> dict | None:
+        """Map pin of the departure point (public: travellers must find the group)."""
+        if obj.meeting_point_latitude is None or obj.meeting_point_longitude is None:
+            return None
+        return {"lat": float(obj.meeting_point_latitude), "lng": float(obj.meeting_point_longitude)}
 
     def get_departures(self, obj) -> list[dict]:
         """Upcoming open departures."""
@@ -174,11 +195,20 @@ class HostTripSerializer(TripDetailSerializer):
         fields = TripDetailSerializer.Meta.fields + (
             "status", "moderation_note", "price_per_person_minor", "meeting_point_latitude", "meeting_point_longitude",
             "approval_mode", "allowed_status_changes", "submitted_at", "published_at", "created_at", "updated_at",
+            "submission_problems",
         )
+
+    submission_problems = serializers.SerializerMethodField()
 
     def get_allowed_status_changes(self, obj) -> list[str]:
         """Statuses the agency may ask for now (table 4a, BR-LST-03)."""
         return workflow.host_targets(obj)
+
+    def get_submission_problems(self, obj) -> dict:
+        """What is still missing before the agency can confirm and submit (empty = ready)."""
+        if obj.status not in (ListingStatus.DRAFT, ListingStatus.CHANGES_REQUESTED):
+            return {}
+        return services.submission_problems(obj)
 
     def get_departures(self, obj) -> list[dict]:
         """All departures, past and cancelled included."""
@@ -211,13 +241,23 @@ class TripWriteSerializer(serializers.Serializer):
     inclusions = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
     exclusions = serializers.ListField(child=serializers.CharField(max_length=200), required=False)
     start_commune = serializers.PrimaryKeyRelatedField(queryset=Commune.objects.all(), required=False, allow_null=True)
-    meeting_point_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
-    meeting_point_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True)
+    meeting_point_latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True,
+                                                      min_value=-90, max_value=90)
+    meeting_point_longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True,
+                                                       min_value=-180, max_value=180)
     meeting_point_text = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    departure_time = serializers.TimeField(required=False, allow_null=True)
+    return_time = serializers.TimeField(required=False, allow_null=True)
     cancellation_policy = serializers.CharField(required=False, max_length=20)
     approval_mode = serializers.ChoiceField(choices=["instant", "request"], required=False, allow_null=True)
     itinerary = ItineraryDayWriteSerializer(many=True, required=False)
+    # Search facts: transport, accommodation, meals included, difficulty (catalog/attributes.py).
+    attributes = serializers.JSONField(required=False)
 
     def validate_cancellation_policy(self, value: str):
         """Policy code to the current policy row."""
         return current_policy(value)
+
+    def validate_attributes(self, value) -> dict:
+        """Only the known keys and values (400 ``invalid`` otherwise)."""
+        return clean_trip_attributes(value)

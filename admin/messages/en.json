@@ -1926,7 +1926,45 @@
     "creditLimitSave": "Save the credit floor",
     "creditLimitSaved": "Credit floor saved",
     "legalTitle": "Legal identity",
-    "reviews": "Reviews"
+    "reviews": "Reviews",
+    "decision": {
+      "title": "Verification decision",
+      "status": "Status: {status}",
+      "submittedAt": "sent on {date}",
+      "lastReason": "Last reason sent to the host:",
+      "help": "Check the identity and the documents. Approve, ask for changes or reject with a reason: the host is notified and can resubmit.",
+      "approve": "Approve host",
+      "requestChanges": "Request changes",
+      "reject": "Reject",
+      "rejectTitle": "Reject this host application",
+      "changesTitle": "Ask the host for changes",
+      "reasonHelp": "The host sees this reason and can correct the application.",
+      "approved": "Host approved. They can now create listings.",
+      "rejected": "Application rejected. The host was notified.",
+      "changesSent": "Changes requested. The host was notified."
+    },
+    "identity": {
+      "title": "Declared identity",
+      "fullName": "Full name",
+      "birthDate": "Date of birth",
+      "phone": "Phone",
+      "document": "ID document",
+      "documentTypes": {
+        "national_id": "National ID card",
+        "passport": "Passport"
+      },
+      "address": "Address",
+      "missing": "This solo host has not sent identity details yet."
+    },
+    "verificationStatuses": {
+      "applied": "Application not sent yet",
+      "under_review": "Waiting for review",
+      "changes_requested": "Changes requested",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "suspended": "Suspended",
+      "banned": "Banned"
+    }
   },
   "search": {
     "title": "Global search & BLADUS network",
@@ -4035,7 +4073,8 @@
       "trips_new": "Add a trip",
       "users": "Users",
       "users_guests": "Guests",
-      "wherediditgo": "Where did my page go?"
+      "wherediditgo": "Where did my page go?",
+      "userProfile": "User profile"
     }
   },
   "catalogTypes": {
@@ -4167,6 +4206,108 @@
       "outboxEmpty": "No messages match this filter.",
       "retry": "Retry",
       "retried": "Message queued again"
+    }
+  },
+  "userProfile": {
+    "breadcrumb": "Users",
+    "none": "Not provided",
+    "no": "No",
+    "yesOn": "Yes, on {date}",
+    "hidden": "Not visible with your access",
+    "noBookings": "No booking yet.",
+    "noReviews": "No review yet.",
+    "rating": "{rating} / 5",
+    "openCases": "{count, plural, one {# open case} other {# open cases}}",
+    "openProfile": "Open full profile",
+    "roles": {
+      "guest": "Guest",
+      "host": "Host",
+      "organizationMember": "Team member (agency, hotel or hostel)",
+      "newUser": "No booking or hosting yet"
+    },
+    "identity": {
+      "title": "Identity",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "nameAr": "Name in Arabic",
+      "handle": "Profile link name",
+      "birthDate": "Date of birth",
+      "languages": "Languages",
+      "locale": "Preferred language",
+      "joined": "Joined",
+      "lastLogin": "Last sign-in",
+      "profileCompleted": "Profile completed"
+    },
+    "contact": {
+      "title": "Contact",
+      "email": "Email",
+      "emailVerified": "Email confirmed",
+      "phone": "Phone",
+      "phoneVerified": "Phone confirmed",
+      "address": "Address",
+      "commune": "Commune",
+      "wilaya": "Wilaya",
+      "social": "Linked sign-in"
+    },
+    "account": {
+      "title": "Account",
+      "status": "Status",
+      "deletedAt": "Deleted on",
+      "anonymisedAt": "Anonymised on",
+      "bookingsAsGuest": "Bookings as guest",
+      "totalSpent": "Total booked (confirmed)",
+      "reviewsWritten": "Reviews written",
+      "reviewsReceived": "Reviews received as host"
+    },
+    "hosting": {
+      "title": "Hosting and verification",
+      "none": "This person does not host.",
+      "memberRole": "Team role: {role}",
+      "memberRemoved": "left the team",
+      "deleted": "deleted",
+      "approvedOn": "Approved on {date}",
+      "notApproved": "Not approved yet",
+      "rating": "{rating} / 5 from {count, plural, one {# review} other {# reviews}}"
+    },
+    "verification": {
+      "title": "Verification documents (KYC)"
+    },
+    "listings": {
+      "title": "{count, plural, one {# listing} other {# listings}}",
+      "none": "No listing."
+    },
+    "wallets": {
+      "title": "Wallets",
+      "none": "No wallet.",
+      "summary": "Top-ups {topups} · commission {commission} · floor {floor}"
+    },
+    "bookings": {
+      "asGuest": "Bookings as guest ({count})",
+      "asHost": "Bookings received as host ({count})"
+    },
+    "reviews": {
+      "written": "Reviews written ({count})",
+      "received": "Reviews received ({count})"
+    },
+    "moderation": {
+      "title": "Moderation cases",
+      "none": "No moderation case."
+    },
+    "activity": {
+      "title": "Recent activity",
+      "openLog": "Open the audit log",
+      "none": "No activity recorded.",
+      "system": "System"
+    },
+    "actions": {
+      "reactivate": "Reactivate",
+      "delete": "Delete account",
+      "restore": "Restore account"
+    },
+    "toasts": {
+      "reactivated": "{name} is active again",
+      "restored": "{name} was restored",
+      "actionFailed": "The action failed"
     }
   }
 }

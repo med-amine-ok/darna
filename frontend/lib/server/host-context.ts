@@ -23,6 +23,8 @@ export interface HostContext {
   isOrgHost: boolean;
   organization: Organization | null;
   membership: Membership | null;
+  /** Verification status of the active host account (applied, under_review, approved, rejected...). */
+  verificationStatus: string;
 }
 
 /**
@@ -38,7 +40,14 @@ export const getHostContext = cache(async (): Promise<HostContext | null> => {
   const user = bundle.user;
 
   if (ws.kind !== "organization" || !isOrgHostType(ws.host_type)) {
-    return { user: { ...user, hostType: ws.host_type, organizationId: null }, hostType: ws.host_type, isOrgHost: false, organization: null, membership: null };
+    return {
+      user: { ...user, hostType: ws.host_type, organizationId: null },
+      hostType: ws.host_type,
+      isOrgHost: false,
+      organization: null,
+      membership: null,
+      verificationStatus: ws.verification_status,
+    };
   }
 
   const org = await api<ApiOrganization>("/host/organization").catch(() => null);
@@ -50,8 +59,14 @@ export const getHostContext = cache(async (): Promise<HostContext | null> => {
     isOrgHost: true,
     organization,
     membership: organization ? { ...membership, organizationId: organization.id } : null,
+    verificationStatus: ws.verification_status,
   };
 });
+
+/** True when a solo host still waits for (or was refused) approval: listings cannot be created yet. */
+export function soloHostAwaitingApproval(ctx: Pick<HostContext, "hostType" | "verificationStatus">): boolean {
+  return ctx.hostType === "individual" && ctx.verificationStatus !== "approved";
+}
 
 /**
  * For pages under /host: redirects to login / onboarding when the visitor

@@ -54,6 +54,43 @@ export interface ListingSearch extends SearchParams {
   pets?: number | string;
   /** Most rows to read (default 200, pages of 50). */
   limit?: number;
+  /** Extra API filters of the search filter bar, already in API names (searchFacets.listingFilterQuery). */
+  filterQuery?: Query;
+  /** Search bar place: commune id, wilaya code, or a point (lat/lng + radius in km, "use my location"). */
+  commune?: number | string;
+  wilaya?: number | string;
+  lat?: number | string;
+  lng?: number | string;
+  radius?: number | string;
+  /** Experiences: separate days, "2026-12-03,2026-12-06" (any of them). */
+  dates?: string;
+}
+
+/** Location filters of GET /listings and GET /trips from the search bar params (shared with lib/data/trips). */
+export function placeQuery(params: { commune?: unknown; wilaya?: unknown; lat?: unknown; lng?: unknown; radius?: unknown }): Query | null {
+  const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN);
+  const lat = num(params.lat);
+  const lng = num(params.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+    const radius = num(params.radius);
+    return {
+      lat: lat.toFixed(5),
+      lng: lng.toFixed(5),
+      radius_km: Number.isFinite(radius) ? clamp(radius, 1, 500) : 50,
+    };
+  }
+  const commune = num(params.commune);
+  if (Number.isInteger(commune) && commune >= 1) return { commune };
+  const wilaya = num(params.wilaya);
+  if (Number.isInteger(wilaya) && wilaya >= 1 && wilaya <= 69) return { wilaya };
+  return null;
+}
+
+/** Valid days of a `dates` param, as the API wants them (sorted, at most 31). */
+export function daysParam(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const days = Array.from(new Set(raw.split(",").map((s) => s.trim()).filter((s) => /^\d{4}-\d{2}-\d{2}$/.test(s)))).sort();
+  return days.length ? days.slice(0, 31).join(",") : undefined;
 }
 
 /** Query string of GET /listings for frontend search params (prices in dinars become centimes). */
@@ -61,15 +98,19 @@ export function listingSearchQuery(params: ListingSearch = {}): Query {
   const query: Query = {};
   const vertical = apiVerticalsFor(params.vertical);
   if (vertical) query.vertical = vertical;
+  const place = placeQuery(params);
   const destination = params.destination?.trim();
-  if (destination) {
+  if (place) Object.assign(query, place);
+  else if (destination) {
     const wilaya = wilayaCodeFor(destination);
     if (wilaya) query.wilaya = wilaya;
     else if (destination.length >= 2) query.q = destination.slice(0, 100);
   }
   const start = normalizeDateKey(params.startDate || params.checkIn);
   const end = normalizeDateKey(params.endDate || params.checkOut);
-  if (start && end && start < end) {
+  const days = params.vertical === "experience" ? daysParam(params.dates) : undefined;
+  if (days) query.dates = days;
+  else if (start && end && start < end) {
     query.check_in = start;
     query.check_out = end;
   }
@@ -83,6 +124,8 @@ export function listingSearchQuery(params: ListingSearch = {}): Query {
   if (params.hostAccount && isUuid(params.hostAccount)) query.host_account = params.hostAccount;
   if (params.hostUser && isUuid(params.hostUser)) query.host_user = params.hostUser;
   if (params.featured) query.featured = true;
+  // Filter bar of the search page (components/search/searchFacets.ts, listingFilterQuery).
+  if (params.filterQuery) Object.assign(query, params.filterQuery);
   return query;
 }
 
@@ -261,7 +304,11 @@ async function listingWriteBody(
     const propertyType = propertyTypeIdFor(input.type, vertical, ref);
     if (propertyType) body.property_type = propertyType;
   }
-  if (has("commune") || has("city")) {
+  const pickedCommune = int(input.communeId, 1, 1_000_000);
+  if (pickedCommune) {
+    // Picked from GET /geo (wilaya + commune pickers): no name lookup needed.
+    body.commune = pickedCommune;
+  } else if (has("commune") || has("city")) {
     const commune = await communeIdFor(input.commune ?? input.city);
     if (commune) body.commune = commune;
   }
@@ -307,7 +354,17 @@ async function listingWriteBody(
   if (Array.isArray(input.houseRules)) {
     body.house_rules = input.houseRules.filter((r): r is string => typeof r === "string").map((r) => r.slice(0, 200)).slice(0, 40);
   }
-  if (Array.isArray(input.amenities)) body.amenities = amenitySlugsFor(input.amenities, ref);
+  if (Array.isArray(input.amenities)) body.amenities = amenitySlugsFor(input.amenities, ref, vertical);
+  const beds = int(input.bedsCount, 0, 200);
+  if (beds !== undefined) body.beds = beds;
+  // Search facts (backend catalog/attributes.py); the API checks keys and values per vertical.
+  if (input.attributes && typeof input.attributes === "object" && !Array.isArray(input.attributes)) {
+    body.attributes = Object.fromEntries(
+      Object.entries(input.attributes as Record<string, unknown>).filter(
+        ([, v]) => typeof v === "boolean" || (typeof v === "string" && v.length > 0 && v.length <= 40),
+      ),
+    );
+  }
 
   if (vertical === "vehicle") {
     const make = str(input.make, 40);
@@ -317,27 +374,65 @@ async function listingWriteBody(
     const transmission = input.transmission === "manual" || input.transmission === "automatic" ? input.transmission : undefined;
     const fuel = str(input.fuelType, 12);
     if (make && model && year && seats && transmission && fuel) {
-      body.vehicle_detail = { make, model, year, seats, transmission, fuel };
+      const detail: Record<string, unknown> = { make, model, year, seats, transmission, fuel };
+      const km = int(input.dailyKmLimit, 0, 100000);
+      if (km !== undefined) detail.daily_km_limit = km;
+      const age = int(input.driverMinAge, 18, 99);
+      if (age !== undefined) detail.driver_min_age = age;
+      const deposit = num(input.securityDeposit);
+      if (deposit !== undefined && deposit >= 0) detail.security_deposit_minor = toMinor(deposit);
+      body.vehicle_detail = detail;
     }
   }
   if (vertical === "experience") {
-    const hours = num(input.durationHours);
-    const group = int(input.groupSize ?? input.guestCount, 1, 500);
-    if (hours && hours > 0 && group) {
-      body.experience_detail = {
-        duration_minutes: Math.max(15, Math.round(hours * 60)),
-        max_group: group,
-        languages: (Array.isArray(input.experienceLanguages) ? input.experienceLanguages : [])
-          .filter((l): l is string => typeof l === "string" && /^[a-z]{2}$/i.test(l))
-          .map((l) => l.toLowerCase()),
-        includes: (Array.isArray(input.includedItems) ? input.includedItems : [])
-          .filter((i): i is string => typeof i === "string")
-          .map((i) => i.slice(0, 120))
-          .slice(0, 30),
-      };
-    }
+    const detail = await experienceDetailBody(input);
+    if (detail) body.experience_detail = detail;
   }
   return body;
+}
+
+/**
+ * `experience_detail` of an experience payload: duration (hours or start/end
+ * times), group size, languages, inclusions and the meeting point (address,
+ * commune, map pin, start and end times). Undefined when neither a duration
+ * nor an end time is known (the API needs one of them).
+ */
+async function experienceDetailBody(input: Record<string, unknown>): Promise<Record<string, unknown> | undefined> {
+  const hours = num(input.durationHours);
+  const group = int(input.groupSize ?? input.guestCount, 1, 500);
+  const start = hhmmss(input.startTime);
+  const end = hhmmss(input.endTime);
+  if (!group || (!(hours && hours > 0) && !(start && end))) return undefined;
+  const detail: Record<string, unknown> = {
+    max_group: group,
+    languages: (Array.isArray(input.experienceLanguages) ? input.experienceLanguages : [])
+      .filter((l): l is string => typeof l === "string" && /^[a-z]{2}$/i.test(l))
+      .map((l) => l.toLowerCase()),
+    includes: (Array.isArray(input.includedItems) ? input.includedItems : [])
+      .filter((i): i is string => typeof i === "string")
+      .map((i) => i.slice(0, 120))
+      .slice(0, 30),
+  };
+  if (hours && hours > 0) detail.duration_minutes = Math.min(24 * 60, Math.max(15, Math.round(hours * 60)));
+  if (start) detail.start_time = start;
+  if (end) detail.end_time = end;
+  const meeting =
+    input.meetingPoint && typeof input.meetingPoint === "object" ? (input.meetingPoint as Record<string, unknown>) : null;
+  if (meeting) {
+    detail.meeting_point_text = str(meeting.address, 255) ?? "";
+    const communeId = int(meeting.communeId, 1, 100000);
+    const place = [meeting.commune, meeting.wilaya].filter((v): v is string => typeof v === "string" && !!v).join(", ");
+    const commune = communeId ?? (place ? await communeIdFor(place) : undefined);
+    if (commune) detail.meeting_point_commune = commune;
+    if (Array.isArray(meeting.latlng) && meeting.latlng.length === 2) {
+      const [lat, lng] = meeting.latlng.map(Number);
+      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
+        detail.meeting_point_latitude = lat.toFixed(6);
+        detail.meeting_point_longitude = lng.toFixed(6);
+      }
+    }
+  }
+  return detail;
 }
 
 /** Body of POST/PATCH /host/listings/{id}/room-types from a frontend room type. */
@@ -403,27 +498,50 @@ async function hostListing(id: string): Promise<Listing> {
   return toListing(raw, ref);
 }
 
+/** Outcome of creating a listing: the saved draft and, when the host confirmed, whether review accepted it. */
+export interface CreatedListing {
+  listing: Listing;
+  /** True when the listing was sent to review (only on an explicit confirm). */
+  submitted: boolean;
+  /** Why the confirm did not go through (the listing stays a draft): the API refusal. */
+  submitError?: ApiError;
+}
+
 /**
- * Create a listing in the session's workspace (POST /host/listings), add its
- * photos and room types, then send it to review unless it is a draft
- * (DEC-003: going live always passes review). An incomplete listing stays a
- * draft the host can finish later. Throws ApiError when the API refuses it.
+ * Create a listing in the session's workspace (POST /host/listings) and add
+ * its photos and room types. It always starts as a DRAFT: nothing is sent
+ * to review unless the host explicitly confirmed (`submit: true`, the
+ * "Confirm and submit" button of the review step). A refused confirm
+ * (incomplete, host not approved) keeps the draft and is returned, not
+ * thrown, so the screen can say what is missing. Throws ApiError when the
+ * API refuses the draft itself.
  */
-export async function createListing(owner: ListingOwner, input: unknown): Promise<Listing> {
+export async function createListing(owner: ListingOwner, input: unknown): Promise<CreatedListing> {
   const d = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
   const ref = await getReference();
   const body = await listingWriteBody(d, ref, { create: true, businessCategory: owner.businessCategory });
   const created = await api<ApiHostListing>("/host/listings", { method: "POST", body });
   await addPhotos(created.id, d.imageSrc, true);
   if (Array.isArray(d.roomTypes) && d.roomTypes.length > 0) await syncRoomTypes(created.id, d.roomTypes);
-  if (d.status !== "draft") {
+  let submitted = false;
+  let submitError: ApiError | undefined;
+  if (d.submit === true) {
     try {
       await changeStatus(created.id, "active", ["pending_review"]);
+      submitted = true;
     } catch (error) {
       if (!(error instanceof ApiError && error.status < 500)) throw error;
+      submitError = error;
     }
   }
-  return hostListing(created.id);
+  return { listing: await hostListing(created.id), submitted, submitError };
+}
+
+/** Explicit confirm of a draft (or a listing with requested changes): send it to review. Throws ApiError. */
+export async function submitListingForReview(id: string): Promise<Listing | null> {
+  if (!isUuid(id)) return null;
+  await api(`/host/listings/${id}/status`, { method: "POST", body: { status: "pending_review" } });
+  return hostListing(id);
 }
 
 /**
@@ -450,8 +568,9 @@ export async function updateListing(id: string, input: unknown): Promise<Listing
   }
   if (status === "active" || status === "draft") {
     const fresh = await getHostListingById(id);
-    const isLive = fresh?.status === "active";
-    if ((status === "active") !== isLive) await changeStatus(id, status, fresh?.allowedStatusChanges ?? []);
+    // "draft" pauses a live listing or withdraws one in review; "active" submits a draft or resumes.
+    const liveOrInReview = fresh?.status === "active" || fresh?.status === "pending";
+    if ((status === "active") !== liveOrInReview) await changeStatus(id, status, fresh?.allowedStatusChanges ?? []);
   }
   return hostListing(id);
 }

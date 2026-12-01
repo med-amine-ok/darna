@@ -1,8 +1,15 @@
 """Read-only queries of the geo app (BR-SRC-02). Nothing here writes."""
 
+import math
+import unicodedata
+from decimal import Decimal
+
 from django.db.models import Q, QuerySet
 
 from .models import Commune, Wilaya
+
+# Mean radius of the Earth, used by the "near me" search.
+EARTH_RADIUS_KM = 6371.0
 
 # Hard cap of the commune autocomplete, whatever the client asks for.
 AUTOCOMPLETE_MAX = 20
@@ -38,15 +45,52 @@ def search_communes(query: str, *, wilaya_code: int | None = None, limit: int = 
         return []
     limit = max(1, min(limit, AUTOCOMPLETE_MAX))
 
-    matches = Commune.objects.select_related("wilaya").filter(
-        Q(name_fr__icontains=query) | Q(name_ar__icontains=query) | Q(name_en__icontains=query)
-    )
+    # The reference names are stored without accents ("Bejaia", "Setif"), so
+    # "Béjaïa" typed with accents is also searched without them.
+    variants = {query, strip_accents(query)}
+    contains, prefix = Q(), Q()
+    for text in variants:
+        contains |= Q(name_fr__icontains=text) | Q(name_ar__icontains=text) | Q(name_en__icontains=text)
+        prefix |= Q(name_fr__istartswith=text) | Q(name_ar__istartswith=text) | Q(name_en__istartswith=text)
+    matches = Commune.objects.select_related("wilaya").filter(contains)
     if wilaya_code is not None:
         matches = matches.filter(wilaya_id=wilaya_code)
 
-    prefix = Q(name_fr__istartswith=query) | Q(name_ar__istartswith=query) | Q(name_en__istartswith=query)
     found = list(matches.filter(prefix).order_by("name_fr", "wilaya_id")[:limit])
     if len(found) < limit:
         # Fill what is left with names that only contain the text.
         found += list(matches.exclude(prefix).order_by("name_fr", "wilaya_id")[: limit - len(found)])
     return found
+
+
+def strip_accents(text: str) -> str:
+    """``Béjaïa`` -> ``Bejaia``: Latin accents removed, Arabic letters kept as they are."""
+    decomposed = unicodedata.normalize("NFD", text)
+    return "".join(ch for ch in decomposed if not ("̀" <= ch <= "ͯ"))
+
+
+def distance_km(lat1, lng1, lat2, lng2) -> float:
+    """Great circle (haversine) distance between two points, in kilometres."""
+    p1, p2 = math.radians(float(lat1)), math.radians(float(lat2))
+    d_lat = p2 - p1
+    d_lng = math.radians(float(lng2) - float(lng1))
+    h = math.sin(d_lat / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(d_lng / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * math.asin(min(1.0, math.sqrt(h)))
+
+
+def bounding_box(lat, lng, radius_km) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    """
+    ``(min_lat, max_lat, min_lng, max_lng)`` of a square around a point, wide enough to hold the circle.
+
+    A cheap SQL pre-filter for the "near me" search; :func:`distance_km`
+    then keeps the points that are really inside the circle.
+    """
+    lat_f, radius = float(lat), float(radius_km)
+    d_lat = math.degrees(radius / EARTH_RADIUS_KM)
+    cos_lat = max(math.cos(math.radians(lat_f)), 0.01)
+    d_lng = min(math.degrees(radius / (EARTH_RADIUS_KM * cos_lat)), 180.0)
+    q = Decimal("0.000001")
+    return (
+        Decimal(lat_f - d_lat).quantize(q), Decimal(lat_f + d_lat).quantize(q),
+        Decimal(float(lng) - d_lng).quantize(q), Decimal(float(lng) + d_lng).quantize(q),
+    )

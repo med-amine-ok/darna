@@ -772,6 +772,95 @@ input:focus, textarea:focus, select:focus {
   border-radius: 9999px;
 }
 
+/* Two months side by side (search bar, desktop). */
+.darna-calendar-wrapper--multi .rdrCalendarWrapper {
+  max-width: 44rem;
+}
+.darna-calendar-wrapper--multi .rdrMonths.rdrMonthsHorizontal {
+  gap: 1.5rem;
+}
+.darna-calendar-wrapper--multi .rdrMonth {
+  width: auto;
+  flex: 1 1 0;
+  min-width: 17.5rem;
+}
+
+/* Smooth month change: the months slide in from the side the user moved to
+   (mirrored in RTL). Two identical keyframes per direction so the animation
+   restarts on every click. */
+.darna-calendar-wrapper .rdrMonths {
+  will-change: transform, opacity;
+}
+.darna-calendar-wrapper[data-slide="next-0"] .rdrMonths { animation: darna-cal-next-a 280ms cubic-bezier(0.2, 0, 0, 1); }
+.darna-calendar-wrapper[data-slide="next-1"] .rdrMonths { animation: darna-cal-next-b 280ms cubic-bezier(0.2, 0, 0, 1); }
+.darna-calendar-wrapper[data-slide="prev-0"] .rdrMonths { animation: darna-cal-prev-a 280ms cubic-bezier(0.2, 0, 0, 1); }
+.darna-calendar-wrapper[data-slide="prev-1"] .rdrMonths { animation: darna-cal-prev-b 280ms cubic-bezier(0.2, 0, 0, 1); }
+[dir="rtl"] .darna-calendar-wrapper[data-slide="next-0"] .rdrMonths { animation-name: darna-cal-prev-a; }
+[dir="rtl"] .darna-calendar-wrapper[data-slide="next-1"] .rdrMonths { animation-name: darna-cal-prev-b; }
+[dir="rtl"] .darna-calendar-wrapper[data-slide="prev-0"] .rdrMonths { animation-name: darna-cal-next-a; }
+[dir="rtl"] .darna-calendar-wrapper[data-slide="prev-1"] .rdrMonths { animation-name: darna-cal-next-b; }
+@keyframes darna-cal-next-a { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes darna-cal-next-b { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes darna-cal-prev-a { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+@keyframes darna-cal-prev-b { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
+
+/* Range edges and the day tint fade in instead of snapping. */
+.darna-calendar-wrapper .rdrInRange,
+.darna-calendar-wrapper .rdrStartEdge,
+.darna-calendar-wrapper .rdrEndEdge {
+  animation: darna-cal-fade 160ms ease-out;
+}
+@keyframes darna-cal-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Separate days (experiences): the library's own selection is only an anchor,
+   hidden; picked days are solid circles drawn by Calendar.tsx. */
+.darna-calendar-wrapper--days .rdrSelected,
+.darna-calendar-wrapper--days .rdrDayStartPreview,
+.darna-calendar-wrapper--days .rdrDayInPreview,
+.darna-calendar-wrapper--days .rdrDayEndPreview {
+  display: none;
+}
+.darna-calendar-wrapper--days .rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled) .rdrDayNumber span {
+  color: #0E1F3B;
+  font-weight: 500;
+}
+.darna-calendar-wrapper--days .rdrDayToday .rdrDayNumber span::after {
+  background: #0B57D0;
+}
+.darna-calendar-wrapper--days .rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled):hover .rdrDayNumber span {
+  border-radius: 9999px;
+  box-shadow: inset 0 0 0 1.5px rgba(8, 70, 171, 0.45);
+}
+.darna-calendar-wrapper--days .rdrDayNumber span {
+  display: inline-flex;
+  width: 2.35em;
+  height: 2.35em;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.darna-calendar-wrapper--days .rdrDay:not(.rdrDayPassive) .rdrDayNumber span.darna-day-picked {
+  background: #0846AB;
+  color: #fff;
+  font-weight: 600;
+  animation: darna-cal-pop 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.darna-calendar-wrapper--days .rdrDayToday .rdrDayNumber span.darna-day-picked::after {
+  background: #fff;
+}
+@keyframes darna-cal-pop { from { transform: scale(0.82); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .darna-calendar-wrapper .rdrMonths,
+  .darna-calendar-wrapper .rdrInRange,
+  .darna-calendar-wrapper .rdrStartEdge,
+  .darna-calendar-wrapper .rdrEndEdge,
+  .darna-calendar-wrapper--days .rdrDayNumber span.darna-day-picked {
+    animation: none !important;
+  }
+}
+
 /* ==========================================================================
    BLADUS kit, fields, line drawings, loaders
    ========================================================================== */

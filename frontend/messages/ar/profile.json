@@ -147,7 +147,9 @@
       "experience": "التجارب",
       "vehicle": "المركبات"
     },
-    "businesses": "مؤسسات يديرها هذا المضيف"
+    "businesses": "مؤسسات يديرها هذا المضيف",
+    "wilayaPlace": "{wilaya}، الجزائر",
+    "phoneConfirmed": "الهاتف مؤكد"
   },
   "profileLink": {
     "title": "رابط ملفك الشخصي",

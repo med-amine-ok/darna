@@ -171,6 +171,9 @@ class HostAccount(UUIDModel, TimeStampedModel, SoftDeleteModel):
     review_count = models.PositiveIntegerField(default=0)
     submitted_at = models.DateTimeField(null=True, blank=True, help_text="Last time sent for review.")
     approved_at = models.DateTimeField(null=True, blank=True)
+    verification_note = models.TextField(
+        blank=True, help_text="Last reason given by an admin (rejected, changes requested), shown to the host."
+    )
 
     class Meta:
         """Database options: ordering, indexes and constraints of this model."""
@@ -339,6 +342,39 @@ class HostDocument(UUIDModel, SoftDeleteModel):
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
+
+
+class IdentityDocumentType(models.TextChoices):
+    """Identity papers a solo host may give (BR-HST-03)."""
+
+    NATIONAL_ID = "national_id", "National ID"
+    PASSPORT = "passport", "Passport"
+
+
+class HostIdentity(TimeStampedModel):
+    """
+    Who a solo host is, as declared in the application (BR-HST-01, BR-HST-03).
+
+    One row per individual host account. The admin reads it on the host
+    review page before approving; the host can change it while the account
+    is applied, under review, waiting for changes or rejected (resubmit).
+    Organisations keep their legal data on ``Organization`` instead.
+    """
+
+    host_account = models.OneToOneField(
+        HostAccount, on_delete=models.CASCADE, primary_key=True, related_name="identity"
+    )
+    full_name = models.CharField(max_length=160, blank=True)
+    birth_date = models.DateField(null=True, blank=True)
+    phone_e164 = models.CharField(max_length=16, blank=True)
+    id_document_type = models.CharField(max_length=16, choices=IdentityDocumentType.choices, blank=True)
+    id_document_number = models.CharField(max_length=40, blank=True)
+    commune = models.ForeignKey("geo.Commune", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    address_line = models.CharField(max_length=255, blank=True)
+
+    def __str__(self) -> str:
+        """Short readable label used in the Django admin and in logs."""
+        return f"Identity of {self.host_account_id}"
 
 
 class PropertyIntegration(UUIDModel):

@@ -40,6 +40,18 @@ export interface ApiAdminHost {
   deleted_at: string | null;
   documents?: ApiHostDocument[];
   required_documents?: { doc_type: string; status: "approved" | "pending" | "rejected" | "missing" }[];
+  /** Last admin reason (rejected, changes requested), shown to the host. */
+  verification_note?: string;
+  /** Solo host application: identity declared by the host (null for organisations). */
+  identity?: {
+    full_name: string;
+    birth_date: string | null;
+    phone_e164: string;
+    id_document_type: string;
+    id_document_number: string;
+    commune: { id: number; name: string; wilaya_code: number; wilaya_name: string } | null;
+    address_line: string;
+  } | null;
 }
 
 export interface ApiHostDocument {
@@ -203,6 +215,18 @@ export interface HostExtras {
   legal: { legalName?: string; rc?: string; nif?: string; nis?: string; tourismLicence?: string } | null;
   requiredDocuments: { docType: string; label: string; status: string }[];
   ownerUserId: string | null;
+  verificationNote: string;
+  submittedAt: string | null;
+  identity: {
+    fullName: string;
+    birthDate: string | null;
+    phone: string;
+    idDocumentType: string;
+    idDocumentNumber: string;
+    commune: string;
+    wilayaCode: number | null;
+    addressLine: string;
+  } | null;
 }
 
 export function toHostExtras(raw: ApiAdminHost, wallet?: ApiAdminWallet | null): HostExtras {
@@ -227,5 +251,19 @@ export function toHostExtras(raw: ApiAdminHost, wallet?: ApiAdminWallet | null):
       status: d.status,
     })),
     ownerUserId: raw.owner?.id ?? raw.user?.id ?? null,
+    verificationNote: raw.verification_note ?? "",
+    submittedAt: raw.submitted_at,
+    identity: raw.identity
+      ? {
+          fullName: raw.identity.full_name,
+          birthDate: raw.identity.birth_date,
+          phone: raw.identity.phone_e164,
+          idDocumentType: raw.identity.id_document_type,
+          idDocumentNumber: raw.identity.id_document_number,
+          commune: raw.identity.commune?.name ?? "",
+          wilayaCode: raw.identity.commune?.wilaya_code ?? null,
+          addressLine: raw.identity.address_line,
+        }
+      : null,
   };
 }

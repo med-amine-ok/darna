@@ -37,6 +37,7 @@ from .serializers import (
     HostAccountUpdateSerializer,
     HostDocumentCreateSerializer,
     HostDocumentSerializer,
+    IndividualApplicationSerializer,
     IntegrationSyncRunSerializer,
     InvitationAcceptSerializer,
     InvitationCreateSerializer,
@@ -59,6 +60,7 @@ from .serializers import (
     DocumentSignedUrlSerializer,
     WorkspaceSerializer,
     WorkspaceSwitchSerializer,
+    application_data,
     host_account_data,
     workspace_data,
 )
@@ -284,6 +286,35 @@ class DocumentDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class IndividualApplicationView(APIView):
+    """
+    ``GET`` and ``PUT /host/individual/application``: the solo host application (BR-HST-01, BR-HST-03).
+
+    Works for any signed-in person: the first ``PUT`` creates the solo host
+    account (``applied``). ``submit=true`` sends it to review; the account
+    stays pending until an admin approves it, and only then may listings be
+    created (catalog ``host_not_approved``).
+    """
+
+    serializer_class = IndividualApplicationSerializer
+
+    def get(self, request):
+        """The caller's application, or 404 ``application_not_found``."""
+        account = services.individual_application(request.user)
+        if account is None:
+            raise NotFoundError("No solo host application yet.", code="application_not_found")
+        return Response(application_data(account))
+
+    def put(self, request):
+        """Save the identity; with ``submit`` send it to review."""
+        data = IndividualApplicationSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = dict(data.validated_data)
+        submit = values.pop("submit", False)
+        account = services.save_individual_application(request.user, values, submit=submit, ip=client_ip(request))
+        return Response(application_data(account))
+
+
 class VerificationSubmitView(APIView):
     """``POST /host/verification/submit``: send the host account for review."""
 
@@ -398,10 +429,11 @@ class AdminHostActionView(APIView):
         """Run the decision; the reason rule and the state machine are checked by the service."""
         data = ReasonSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        reason = data.validated_data.get("reason", "")
         account = services.admin_host_action(
-            request.user, host_account_id, self.action_name,
-            reason=data.validated_data.get("reason", ""), ip=client_ip(request),
+            request.user, host_account_id, self.action_name, reason=reason, ip=client_ip(request),
         )
+        services.notify_host_decision(account, self.action_name, account.verification_note or reason)
         return Response(AdminHostAccountDetailSerializer(account).data)
 
 

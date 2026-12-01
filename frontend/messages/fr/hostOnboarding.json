@@ -1,0 +1,300 @@
+{
+  "geo": {
+    "wilaya": "Wilaya",
+    "commune": "Commune",
+    "chooseWilaya": "Choisissez une wilaya",
+    "chooseWilayaFirst": "Choisissez d'abord la wilaya",
+    "chooseCommune": "Choisissez une commune",
+    "loading": "Chargement...",
+    "loadFailed": "La liste des lieux n'a pas pu être chargée. Vérifiez votre connexion et réessayez.",
+    "useLocation": "Utiliser ma position actuelle",
+    "located": "Position trouvée : {lat}, {lng}. La wilaya et la commune les plus proches sont sélectionnées.",
+    "gpsDenied": "L'accès à la position a été refusé. Autorisez-le dans votre navigateur ou choisissez le lieu dans les listes.",
+    "gpsFailed": "Votre position n'a pas pu être trouvée. Réessayez à l'extérieur ou choisissez le lieu dans les listes.",
+    "gpsUnsupported": "Ce navigateur ne peut pas partager votre position. Choisissez le lieu dans les listes."
+  },
+  "solo": {
+    "badge": "Candidature hôte particulier",
+    "eyebrow": "Étape {current} sur {total}",
+    "s1": {
+      "title": "Parlez-nous de vous",
+      "subtitle": "Les voyageurs réservent auprès d'une vraie personne. Nous vérifions votre identité avant la mise en ligne de votre première annonce."
+    },
+    "s2": {
+      "title": "Votre pièce d'identité",
+      "subtitle": "Indiquez le numéro de votre carte nationale ou de votre passeport, et si possible un lien vers une photo nette."
+    },
+    "s3": {
+      "title": "Où habitez-vous ?",
+      "subtitle": "Votre adresse reste privée. Elle sert uniquement à l'équipe BLADUS pour vérifier votre compte."
+    },
+    "s4": {
+      "title": "Vérifiez et envoyez",
+      "subtitle": "Vérifiez que tout est juste. Vous pourrez encore modifier tant que l'équipe n'a pas examiné votre dossier."
+    },
+    "fullName": "Nom complet (comme sur votre pièce)",
+    "fullNameHelp": "Prénom et nom, tels qu'écrits sur votre pièce.",
+    "birthDate": "Date de naissance",
+    "birthDateHelp": "Vous devez avoir 18 ans ou plus pour accueillir.",
+    "phone": "Numéro de téléphone",
+    "phoneHelp": "Laissez vide pour utiliser le numéro déjà vérifié.",
+    "idType": "Type de pièce",
+    "idTypes": {
+      "national_id": "Carte nationale d'identité",
+      "passport": "Passeport"
+    },
+    "idNumber": "Numéro de la pièce",
+    "idNumberHelp": "Lettres, chiffres, espaces et tirets uniquement.",
+    "idUrl": "Lien vers une photo de la pièce (facultatif)",
+    "idUrlHelp": "Un lien privé (stockage en ligne) que l'équipe peut ouvrir. Cela accélère la vérification.",
+    "privacyTitle": "Données privées",
+    "privacyBody": "Les voyageurs ne voient jamais votre pièce ni son numéro. Seule l'équipe de vérification BLADUS y a accès.",
+    "address": "Adresse",
+    "addressPlaceholder": "Numéro, rue, immeuble",
+    "review": {
+      "empty": "Non renseigné",
+      "verifiedPhone": "Votre numéro vérifié",
+      "linkGiven": "Lien fourni",
+      "noLink": "Aucun lien",
+      "place": "Adresse",
+      "editAbout": "Modifier mes informations",
+      "editId": "Modifier ma pièce",
+      "editAddress": "Modifier mon adresse",
+      "nextTitle": "Et ensuite ?",
+      "nextBody": "L'équipe BLADUS examine votre candidature, en général sous 48 heures. Vous serez prévenu et pourrez créer vos annonces dès son approbation."
+    },
+    "resubmit": {
+      "rejected": "Votre candidature n'a pas été approuvée",
+      "changes_requested": "L'équipe demande des modifications",
+      "noReason": "Vérifiez vos informations et renvoyez-les."
+    },
+    "errors": {
+      "fullName": "Saisissez votre nom complet tel qu'il figure sur votre pièce.",
+      "birthDate": "Saisissez une date de naissance valide : vous devez avoir 18 ans ou plus.",
+      "idType": "Choisissez le type de pièce.",
+      "idNumber": "Saisissez le numéro de la pièce (au moins 4 lettres ou chiffres).",
+      "idUrl": "Le lien de la photo doit commencer par http:// ou https://.",
+      "address": "Choisissez votre wilaya et votre commune et saisissez votre adresse."
+    },
+    "send": "Envoyer ma candidature",
+    "sending": "Envoi...",
+    "sentTitle": "Candidature envoyée",
+    "sentNote": "Votre compte est en attente de validation. Nous vous préviendrons dès son approbation ; vous pourrez alors créer votre première annonce depuis votre espace hôte."
+  },
+  "meeting": {
+    "title": "Où et quand retrouvez-vous vos voyageurs ?",
+    "subtitle": "Les voyageurs voient le point de rendez-vous, le repère sur la carte et les horaires sur la page de l'expérience.",
+    "address": "Adresse du point de rendez-vous",
+    "addressPlaceholder": "Exemple : devant la mosquée Ketchaoua",
+    "addressHelp": "Un repère facile à trouver pour les voyageurs.",
+    "startTime": "Heure de début",
+    "endTime": "Heure de fin",
+    "duration": "Durée : {hours} h {minutes} min",
+    "reviewPlace": "Point de rendez-vous",
+    "reviewTime": "Horaires",
+    "errors": {
+      "place": "Choisissez la wilaya et la commune du point de rendez-vous.",
+      "address": "Saisissez l'adresse ou un repère pour le point de rendez-vous.",
+      "startTime": "Saisissez l'heure de début.",
+      "endTime": "Saisissez l'heure de fin.",
+      "endAfterStart": "L'heure de fin doit être au moins 15 minutes après l'heure de début."
+    }
+  },
+  "create": {
+    "saveDraft": "Enregistrer en brouillon",
+    "confirmSubmit": "Confirmer et soumettre",
+    "confirmTitle": "Rien n'est encore publié",
+    "confirmBody": "Enregistrez en brouillon pour terminer plus tard, ou confirmez pour l'envoyer à l'équipe BLADUS. La mise en ligne n'a lieu qu'après leur vérification.",
+    "submitRefused": "Enregistré en brouillon mais pas envoyé en vérification : {reason}",
+    "submittedTitle": "Envoyé en vérification",
+    "submittedNote": "L'équipe BLADUS la vérifie avant la mise en ligne. Vous serez prévenu.",
+    "draftTitle": "Brouillon enregistré",
+    "draftNote": "Retrouvez-le dans vos annonces : complétez-le et confirmez-le quand il est prêt."
+  },
+  "errors": {
+    "fields": "Vérifiez : {fields}."
+  },
+  "fields": {
+    "title": "Titre",
+    "description": "Description",
+    "commune": "Commune",
+    "location": "Point sur la carte",
+    "cancellation_policy": "Conditions d'annulation",
+    "room_types": "Types de chambres",
+    "base_price_minor": "Prix",
+    "experience_type": "Type d'expérience",
+    "meeting_point": "Point de rendez-vous",
+    "meeting_point_text": "Adresse du rendez-vous",
+    "meeting_point_commune": "Commune du rendez-vous",
+    "meeting_point_latitude": "Point du rendez-vous sur la carte",
+    "meeting_point_longitude": "Point du rendez-vous sur la carte",
+    "start_time": "Heure de début",
+    "end_time": "Heure de fin",
+    "duration_minutes": "Durée",
+    "amenities": "Équipements (certains ne s'appliquent pas à ce type d'offre)",
+    "max_group": "Taille du groupe",
+    "latitude": "Point sur la carte",
+    "longitude": "Point sur la carte",
+    "address_line": "Adresse",
+    "location_url": "Lien de la carte",
+    "capacity_guests": "Nombre de voyageurs",
+    "attributes": "Détails pour la recherche",
+    "vehicle_detail": "Détails du véhicule",
+    "make": "Marque",
+    "model": "Modèle",
+    "year": "Année",
+    "seats": "Places",
+    "full_name": "Nom complet",
+    "birth_date": "Date de naissance",
+    "phone_e164": "Numéro de téléphone",
+    "id_document_type": "Type de pièce d'identité",
+    "id_document_number": "Numéro de la pièce d'identité",
+    "id_document_url": "Lien vers le scan de la pièce",
+    "start_commune": "Commune de départ",
+    "itinerary": "Programme",
+    "departure_time": "Heure de départ",
+    "return_time": "Heure de retour",
+    "trip_type": "Type de circuit",
+    "group_max": "Taille maximale du groupe",
+    "group_min": "Taille minimale du groupe",
+    "price_per_person_minor": "Prix par personne",
+    "duration_days": "Durée en jours",
+    "verification_status": "Validation du compte hôte"
+  },
+  "drafts": {
+    "draft": "Brouillon",
+    "inReview": "En vérification",
+    "confirm": "Confirmer et soumettre",
+    "continue": "Continuer",
+    "withdraw": "Retirer de la vérification",
+    "submitted": "Envoyé à l'équipe BLADUS pour vérification.",
+    "missing": "Il manque encore : {fields}.",
+    "ready": "Prêt : confirmez pour l'envoyer en vérification.",
+    "adminNote": "Équipe BLADUS :"
+  },
+  "notice": {
+    "reason": "Motif :",
+    "noReason": "Aucun motif indiqué. Vérifiez vos informations et renvoyez-les.",
+    "continue": "Continuer ma candidature",
+    "resubmit": "Corriger et renvoyer",
+    "applied": {
+      "title": "Terminez votre candidature d'hôte",
+      "bodySolo": "Envoyez vos informations d'identité à l'équipe BLADUS. Vous pourrez créer des annonces une fois votre compte approuvé.",
+      "bodyOrg": "Votre organisation attend la vérification de l'équipe BLADUS. Vous pouvez préparer des brouillons en attendant."
+    },
+    "review": {
+      "title": "Votre compte est en cours de vérification",
+      "bodySolo": "L'équipe BLADUS vérifie votre identité, en général sous 48 heures. Vous pourrez créer des annonces dès l'approbation.",
+      "bodyOrg": "L'équipe BLADUS vérifie votre organisation. Vos brouillons sont conservés et pourront être mis en ligne après l'approbation."
+    },
+    "changes": {
+      "title": "Modifications demandées",
+      "bodySolo": "Mettez à jour vos informations comme indiqué ci-dessous et renvoyez-les.",
+      "bodyOrg": "Mettez à jour les informations de votre organisation comme indiqué ci-dessous."
+    },
+    "rejected": {
+      "title": "Votre candidature n'a pas été approuvée",
+      "bodySolo": "Vous pouvez corriger vos informations et les renvoyer.",
+      "bodyOrg": "Corrigez les informations de votre organisation, puis contactez l'équipe BLADUS."
+    },
+    "suspended": {
+      "title": "Votre compte hôte est suspendu",
+      "bodySolo": "Vos annonces sont masquées pour le moment. Contactez l'équipe BLADUS pour en savoir plus.",
+      "bodyOrg": "Vos offres sont masquées pour le moment. Contactez l'équipe BLADUS pour en savoir plus."
+    }
+  },
+  "attributes": {
+    "title": "Détails utilisés par les filtres",
+    "smoking": "Fumeurs acceptés",
+    "smokingHelp": "Les voyageurs qui cherchent un logement fumeur trouveront le vôtre.",
+    "board": "Formule de repas",
+    "boardNone": "Non précisé",
+    "boards": {
+      "room_only": "Chambre seule",
+      "breakfast": "Petit-déjeuner inclus",
+      "half_board": "Demi-pension",
+      "full_board": "Pension complète",
+      "all_inclusive": "Tout compris"
+    },
+    "languages": "Langues parlées",
+    "languageNames": {
+      "ar": "Arabe",
+      "fr": "Français",
+      "en": "Anglais",
+      "es": "Espagnol",
+      "de": "Allemand",
+      "it": "Italien"
+    },
+    "private": "Sessions privées uniquement",
+    "privateHelp": "Chaque réservation est un groupe privé, jamais partagé avec d'autres voyageurs.",
+    "wheelchair": "Accessible en fauteuil roulant",
+    "wheelchairHelp": "Le point de rendez-vous et l'activité sont accessibles en fauteuil roulant.",
+    "vehicleTitle": "Détails du véhicule",
+    "make": "Marque",
+    "model": "Modèle",
+    "year": "Année",
+    "transmission": "Boîte de vitesses",
+    "transmissions": {
+      "manual": "Manuelle",
+      "automatic": "Automatique"
+    },
+    "fuel": "Carburant",
+    "fuels": {
+      "petrol": "Essence",
+      "diesel": "Diesel",
+      "hybrid": "Hybride",
+      "electric": "Électrique",
+      "lpg": "GPL"
+    },
+    "vehicleClass": "Catégorie du véhicule",
+    "classNone": "Non précisée",
+    "classes": {
+      "economy": "Économique",
+      "compact": "Compacte",
+      "sedan": "Berline",
+      "suv": "SUV",
+      "4x4": "4x4",
+      "van": "Fourgon",
+      "minibus": "Minibus",
+      "luxury": "Luxe"
+    },
+    "driver": "Chauffeur",
+    "drivers": {
+      "without": "Sans chauffeur",
+      "with": "Avec chauffeur",
+      "both": "Avec ou sans chauffeur"
+    },
+    "delivery": "Livraison possible",
+    "deliveryHelp": "Vous pouvez livrer le véhicule au voyageur.",
+    "kmLimit": "Limite de km par jour",
+    "kmLimitHelp": "Laissez vide pour un kilométrage illimité.",
+    "driverAge": "Âge minimum du conducteur",
+    "deposit": "Caution (DZD)",
+    "depositHelp": "Laissez vide si vous ne demandez pas de caution.",
+    "errors": {
+      "vehicle": "Saisissez la marque, le modèle et une année valide du véhicule.",
+      "driverAge": "L'âge minimum du conducteur doit être entre 18 et 99 ans."
+    }
+  },
+  "trip": {
+    "startPlace": "Wilaya et commune de départ",
+    "departureTitle": "Point et heure de départ",
+    "departureHelp": "Où et quand le groupe se retrouve le premier jour. Utilisez votre position si vous êtes sur place.",
+    "returnTime": "Heure de retour le dernier jour (facultatif)",
+    "factsTitle": "Ce que le prix comprend",
+    "facts": {
+      "transport_included": "Transport inclus",
+      "accommodation_included": "Hébergement inclus",
+      "meals_included": "Repas inclus"
+    },
+    "difficulty": "Difficulté",
+    "difficultyNone": "Non précisée",
+    "difficulties": {
+      "easy": "Facile",
+      "moderate": "Modérée",
+      "challenging": "Exigeante"
+    },
+    "reviewDeparture": "Point de départ",
+    "reviewDepartureTime": "Heure de départ"
+  }
+}

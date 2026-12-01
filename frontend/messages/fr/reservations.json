@@ -54,5 +54,6 @@
   "eyebrow": "Espace hôte",
   "kpiLabel": "Aperçu des réservations",
   "kpiNotAvailable": "n.d.",
-  "declineReasonLabel": "Motif du refus (transmis au voyageur)"
+  "declineReasonLabel": "Motif du refus (transmis au voyageur)",
+  "guestProfileLink": "Voyageur : {name}"
 }

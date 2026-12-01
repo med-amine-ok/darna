@@ -15,6 +15,7 @@ interface ApiHostAccount {
   commission_rate_bp: number;
   submitted_at: string | null;
   approved_at: string | null;
+  verification_note?: string;
   required_documents: { doc_type: string; status: "approved" | "pending" | "rejected" | "missing" }[];
 }
 
@@ -31,6 +32,7 @@ export async function loadHostAccount(): Promise<HostAccountSummary | null> {
       commissionPercent: (a.commission_rate_bp ?? 0) / 100,
       submittedAt: a.submitted_at,
       approvedAt: a.approved_at,
+      verificationNote: a.verification_note ?? "",
       canEdit: (a.permissions ?? []).includes("org.edit"),
       requiredDocuments: (a.required_documents ?? []).map((d) => ({ docType: d.doc_type, status: d.status })),
     };

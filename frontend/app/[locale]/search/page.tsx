@@ -7,7 +7,16 @@ import { localeAlternates, OG_LOCALE } from "@/lib/site";
 import SearchResultsClient from "@/components/search/SearchResultsClient";
 import BackendWakeNotice from "@/components/BackendWakeNotice";
 import { isBackendWaking } from "@/lib/api/client";
-import { matchesListing, matchesTrip, parseSideFilters, toFacet, toTripFacet, verticalOf } from "@/components/search/searchFacets";
+import {
+  hasSideFilters,
+  listingFilterQuery,
+  parseSideFilters,
+  scopeFilters,
+  toFacet,
+  toTripFacet,
+  tripFilterQuery,
+  verticalOf,
+} from "@/components/search/searchFacets";
 
 import { getTrips } from "@/lib/data/trips";
 
@@ -25,6 +34,14 @@ interface SearchPageProps {
     minRating?: string;
     duration?: string;
     months?: string;
+    /** Search bar place (components/search/searchPlace.ts): commune id, wilaya code or a point. */
+    commune?: string;
+    wilaya?: string;
+    lat?: string;
+    lng?: string;
+    radius?: string;
+    /** Experiences: separate days, "2026-12-03,2026-12-06". */
+    dates?: string;
   };
 }
 
@@ -49,7 +66,9 @@ export async function generateMetadata({ params: { locale }, searchParams }: Sea
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const filters = parseSideFilters((key) => (searchParams as Record<string, unknown>)[key]);
+  // Filter bar of the vertical: only its own filters apply (searchFacets.FILTERS_BY_VERTICAL).
+  const filters = scopeFilters(parseSideFilters((key) => (searchParams as Record<string, unknown>)[key]), searchParams.vertical);
+  const isTrips = searchParams.vertical === "trip";
   const sideless = {
     ...searchParams,
     minPrice: undefined,
@@ -57,23 +76,41 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     propertyType: undefined,
     amenities: undefined,
     instantBook: undefined,
-    guests: searchParams.guests ? Number(searchParams.guests) : undefined,
+    // Guests and pets are counted by the filter bar too (home): the pool leaves them out.
+    guests: undefined,
+    pets: undefined,
   };
+  const tripSearch = {
+    destination: searchParams.destination,
+    commune: searchParams.commune,
+    wilaya: searchParams.wilaya,
+    lat: searchParams.lat,
+    lng: searchParams.lng,
+    radius: searchParams.radius,
+    startDate: searchParams.startDate,
+    endDate: searchParams.endDate,
+  };
+  // The results: the same search with the filter bar applied by the API (catalog/vertical_filters.py).
+  const filteredTrips = isTrips && hasSideFilters(filters) ? getTrips({ ...tripSearch, filterQuery: tripFilterQuery(filters) }) : null;
+  const filteredListings =
+    !isTrips && (hasSideFilters(filters) || filters.guests || filters.pets)
+      ? getListings({ ...sideless, guests: filters.guests, pets: filters.pets, filterQuery: listingFilterQuery(filters, searchParams.vertical) })
+      : null;
 
-  // The base search (destination, dates, guests, vertical) without the side filters: it is
-  // the facet pool the sidebar counts from, and the results are that pool once filtered.
+  // The base search (destination, dates, vertical) without the filter bar: it is the facet
+  // pool the sidebar counts from (and the results when no filter is on).
   // `allVerticals` is the same search across every category, for the category counts.
   const [currentUser, pool, allVerticals, baseTrips] = await Promise.all([
     getSessionUser(),
     getListings(sideless),
     searchParams.vertical ? getListings({ ...sideless, vertical: undefined }) : null,
-    getTrips({ destination: searchParams.destination }),
+    getTrips(tripSearch),
   ]);
 
   const facets = pool.map(toFacet);
   const tripFacets = baseTrips.map(toTripFacet);
-  const listings = pool.filter((_, i) => matchesListing(facets[i], filters));
-  const trips = baseTrips.filter((_, i) => matchesTrip(tripFacets[i], filters));
+  const listings = (await filteredListings) ?? pool;
+  const trips = (await filteredTrips) ?? baseTrips;
 
   const categoryCounts: Record<string, number> = { all: 0, home: 0, hotel: 0, experience: 0, vehicle: 0, trip: baseTrips.length };
   for (const l of allVerticals ?? pool) {

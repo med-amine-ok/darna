@@ -83,6 +83,15 @@ def test_trip_submit_review_and_public(api, admin_client):
                             {"itinerary": [{"day_number": 1, "title": "Arrival"}, {"day_number": 2, "title": "Tadrart"}]},
                             format="json")
     assert response.status_code == 200 and len(response.json()["itinerary"]) == 2
+    # Still a draft: the departure point and time are needed before the agency can confirm.
+    assert set(response.json()["submission_problems"]) == {"meeting_point", "departure_time"}
+    response = client.post(status_url, {"status": "pending_review"}, format="json")
+    assert response.status_code == 422 and set(response.json()["errors"]) == {"meeting_point", "departure_time"}
+    response = client.patch(f"/api/v1/host/trips/{trip_id}", {
+        "meeting_point_text": "Djanet airport", "meeting_point_latitude": "24.554300",
+        "meeting_point_longitude": "9.484200", "departure_time": "08:30",
+    }, format="json")
+    assert response.json()["status"] == "draft" and response.json()["submission_problems"] == {}
     response = client.post(status_url, {"status": "pending_review"}, format="json")
     assert response.json()["status"] == "pending_review"
     assert response.json()["allowed_status_changes"] == ["draft"]
@@ -91,7 +100,10 @@ def test_trip_submit_review_and_public(api, admin_client):
     response = admin_client.post(f"/api/v1/admin/trips/{trip_id}/status", {"status": "published"}, format="json")
     assert response.json()["status"] == "published"
     slug = response.json()["slug"]
-    assert api.get(f"/api/v1/trips/{slug}").json()["itinerary"][1]["title"] == "Tadrart"
+    public = api.get(f"/api/v1/trips/{slug}").json()
+    assert public["itinerary"][1]["title"] == "Tadrart"
+    assert public["departure_time"] == "08:30" and public["meeting_point"] == {"lat": 24.5543, "lng": 9.4842}
+    assert public["meeting_point_text"] == "Djanet airport"
     assert AuditEvent.objects.filter(action="TRIP_APPROVE").exists()
 
 
@@ -223,3 +235,21 @@ def test_br_lst_03_host_trip_status_pause_resume_and_admin_suspend(admin_client,
     assert admin_client.post(admin_url, body, format="json").json()["status"] == "suspended"
     assert admin_client.post(admin_url, {"status": "published"}, format="json").json()["status"] == "published"
     assert client.post(admin_url, {"status": "suspended", "reason": body["reason"]}, format="json").status_code == 403
+
+
+def test_trip_stays_draft_until_confirmed_and_checks_departure_point():
+    """Creating and editing a trip never submits it; half a map pin or a return before departure is refused."""
+    f.reference_data()
+    agency, owner = f.approved_agency()
+    client = client_for(owner, agency)
+    created = client.post("/api/v1/host/trips", trip_body(meeting_point_text="Place du 1er Novembre",
+                                                          departure_time="07:00"), format="json")
+    assert created.status_code == 201 and created.json()["status"] == "draft"
+    trip_id = created.json()["id"]
+    edited = client.patch(f"/api/v1/host/trips/{trip_id}", {"title": "6 days in the Tassili"}, format="json")
+    assert edited.json()["status"] == "draft"
+    half_pin = client.patch(f"/api/v1/host/trips/{trip_id}", {"meeting_point_latitude": "24.5"}, format="json")
+    assert half_pin.status_code == 400 and "meeting_point_latitude" in half_pin.json()["errors"]
+    one_day = client.patch(f"/api/v1/host/trips/{trip_id}", {"duration_days": 1, "departure_time": "09:00",
+                                                             "return_time": "08:00"}, format="json")
+    assert one_day.status_code == 400 and "return_time" in one_day.json()["errors"]

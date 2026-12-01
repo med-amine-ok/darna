@@ -28,6 +28,7 @@ from apps.core.errors import ConflictError, DomainError, ForbiddenError, NotFoun
 from apps.core.ids import human_reference
 
 from . import workflow
+from .attributes import LISTING_ATTRIBUTES, clean_listing_attributes
 from .models import (
     INVENTORY_KIND_BY_VERTICAL,
     Amenity,
@@ -62,7 +63,7 @@ EDITABLE_FIELDS = (
     "latitude", "longitude", "location_url", "capacity_guests", "max_pets", "bedrooms", "beds", "bathrooms", "surface_m2",
     "base_price_minor", "cleaning_fee_minor", "weekly_discount_bp", "monthly_discount_bp",
     "min_nights", "max_nights", "advance_notice_days", "available_from", "available_until",
-    "check_in_time", "check_out_time", "approval_mode", "cancellation_policy", "house_rules",
+    "check_in_time", "check_out_time", "approval_mode", "cancellation_policy", "house_rules", "attributes",
 )
 
 
@@ -82,6 +83,23 @@ def check_host_offer(host_account, vertical: str) -> None:
         raise ForbiddenError(
             f"A {host_account.host_type} host account cannot publish a {vertical} listing.",
             code="host_offer_not_allowed",
+        )
+
+
+def check_host_may_list(host_account) -> None:
+    """
+    A solo host must be approved before creating or submitting listings (BR-HST-04).
+
+    Solo hosts send their identity first (``hosts`` application) and wait
+    for a BLADUS admin; until then the API refuses with 403
+    ``host_not_approved`` so the screens can show the pending state.
+    Organisations may prepare drafts while their file is reviewed (an admin
+    still cannot publish them before the host is approved, ``workflow``).
+    """
+    if host_account.host_type == "individual" and not host_account.is_approved:
+        raise ForbiddenError(
+            f"Your host account is not approved yet (status: {host_account.verification_status}).",
+            code="host_not_approved", errors={"verification_status": [host_account.verification_status]},
         )
 
 
@@ -241,6 +259,8 @@ def create_listing(host_account, data: dict) -> Listing:
     amenities = data.pop("amenities", None)
     vehicle_detail = data.pop("vehicle_detail", None)
     experience_detail = data.pop("experience_detail", None)
+    if "attributes" in data:
+        data["attributes"] = clean_listing_attributes(vertical, data["attributes"])
     if "cancellation_policy" not in data:
         # Sensible default so a draft is complete sooner; the host can change it.
         data["cancellation_policy"] = CancellationPolicy.objects.filter(code="moderate", is_current=True).first()
@@ -292,6 +312,12 @@ def update_listing(listing: Listing, data: dict) -> Listing:
             reviewed_change = True
         listing.experience_type = data.pop("experience_type")
     check_experience_type(listing.vertical, listing.experience_type)
+    if "attributes" in data:
+        data["attributes"] = clean_listing_attributes(listing.vertical, data["attributes"])
+    elif reviewed_change and listing.attributes:
+        # New vertical: keep only the search attributes it knows.
+        allowed = LISTING_ATTRIBUTES.get(listing.vertical, {})
+        listing.attributes = {k: v for k, v in listing.attributes.items() if k in allowed}
 
     amenities = data.pop("amenities", None)
     vehicle_detail = data.pop("vehicle_detail", None)
@@ -338,12 +364,25 @@ def submission_problems(listing: Listing) -> dict[str, list[str]]:
     if listing.cancellation_policy_id is None:
         problems["cancellation_policy"] = ["Required."]
     if listing.inventory_kind == InventoryKind.ROOM_POOL:
-        if not RoomType.objects.alive().filter(listing=listing, is_active=True).exists():
+        rooms = getattr(listing, "rooms_alive", None)  # selectors.with_listing_extras (host lists)
+        has_room = (any(r.is_active for r in rooms) if rooms is not None
+                    else RoomType.objects.alive().filter(listing=listing, is_active=True).exists())
+        if not has_room:
             problems["room_types"] = ["Add at least one room type."]
     elif listing.base_price_minor <= 0:
         problems["base_price_minor"] = ["Set a price."]
-    if listing.vertical == Vertical.EXPERIENCE and not listing.experience_type:
-        problems["experience_type"] = ["Required."]
+    if listing.vertical == Vertical.EXPERIENCE:
+        if not listing.experience_type:
+            problems["experience_type"] = ["Required."]
+        try:
+            detail = listing.experience_detail  # joined by the host selectors
+        except ExperienceDetail.DoesNotExist:
+            detail = None
+        if detail is not None:
+            if detail.meeting_point_latitude is None and not detail.meeting_point_text.strip():
+                problems["meeting_point"] = ["Give the meeting point (address or map pin)."]
+            if detail.start_time is None:
+                problems["start_time"] = ["Give the start time."]
     return problems
 
 
@@ -376,6 +415,9 @@ def change_host_listing_status(listing: Listing, target: str) -> Listing:
     clicks cannot cross.
     """
     locked = Listing.objects.select_for_update().get(pk=listing.pk)
+    if target == ListingStatus.PENDING_REVIEW:
+        # A solo host sends listings to review only once approved (BR-HST-04).
+        check_host_may_list(locked.host_account)
     workflow.host_set_status(locked, target, submit=submit_listing)
     listing.refresh_from_db()
     return listing

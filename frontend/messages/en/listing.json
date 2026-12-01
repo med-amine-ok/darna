@@ -406,5 +406,27 @@
   "sessionLabel": "Session",
   "sessionOption": "{time} ({seats, plural, one {# seat left} other {# seats left}})",
   "petsAllowed": "{count, plural, one {# pet allowed} other {up to # pets}}",
-  "noPets": "No pets"
+  "noPets": "No pets",
+  "owner": {
+    "title": "This is your listing",
+    "body": "Guests see the booking card here. Manage your listing, calendar and bookings in host mode.",
+    "bodyOrg": "This listing belongs to {name}, your team. Guests see the booking card here.",
+    "edit": "Edit listing",
+    "calendar": "Manage calendar",
+    "bookings": "View bookings",
+    "manage": "Manage",
+    "mobileHint": "Manage it in host mode",
+    "switchHint": "Host mode will switch to the workspace of this listing.",
+    "switchFailed": "We couldn't open host mode. Try again."
+  },
+  "meeting": {
+    "title": "Meeting point",
+    "tripTitle": "Departure point",
+    "address": "Where",
+    "time": "When",
+    "tripTime": "Departure time",
+    "timeRange": "{start} to {end}",
+    "startsAt": "Starts at {start}",
+    "mapLabel": "Map of the meeting point"
+  }
 }

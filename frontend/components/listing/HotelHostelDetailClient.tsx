@@ -46,6 +46,7 @@ import type { HostProfileLink } from "@/lib/host-profile";
 import MobileBookingBar from "./detail/MobileBookingBar";
 import NoGuestFees from "./detail/NoGuestFees";
 import BookingSuccessDialog, { type BookingSummaryRow } from "./detail/BookingSuccessDialog";
+import MessageButton from "@/components/messages/MessageButton";
 import { amenityIcon } from "./detail/amenityIcons";
 
 function MapLoading() {
@@ -68,6 +69,11 @@ interface HotelHostelDetailClientProps {
   similarListings?: Listing[];
   currentUser?: User | null;
   availability: ListingAvailability;
+  /**
+   * Shown instead of the booking card, the mobile booking bar and the sheet
+   * when the viewer hosts this listing (they cannot book their own offer).
+   */
+  ownerPanel?: React.ReactNode;
 }
 
 /** Hotel-facing labels for the review categories (staff = communication, value for money = value). */
@@ -96,6 +102,7 @@ export default function HotelHostelDetailClient({
   similarListings = [],
   currentUser,
   availability,
+  ownerPanel,
 }: HotelHostelDetailClientProps) {
   const locale = useLocale();
   const t = useTranslations("listing");
@@ -165,7 +172,11 @@ export default function HotelHostelDetailClient({
   const [isReserving, setIsReserving] = useState(false);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   const [isAmenitiesOpen, setIsAmenitiesOpen] = useState(false);
-  const [success, setSuccess] = useState<{ status: "confirmed" | "pending"; rows: BookingSummaryRow[] } | null>(null);
+  const [success, setSuccess] = useState<{
+    status: "confirmed" | "pending";
+    rows: BookingSummaryRow[];
+    bookingId?: string;
+  } | null>(null);
 
   const startKey = dateRange.startDate ? toDateKey(dateRange.startDate) : earliestStart;
   const endKey = dateRange.endDate ? toDateKey(dateRange.endDate) : startKey;
@@ -304,6 +315,7 @@ export default function HotelHostelDetailClient({
       setIsSheetOpen(false);
       setSuccess({
         status: result.data.status === "pending" ? "pending" : "confirmed",
+        bookingId: result.data.id,
         rows: [
           { label: t("success.room"), value: selectedRoom?.name ?? "" },
           { label: t("success.dates"), value: datesLabel },
@@ -736,16 +748,22 @@ export default function HotelHostelDetailClient({
                     </Badge>
                   </div>
                 </div>
-                {hostProfile && (
-                  <Button variant="secondary" href={hostProfile.href} className="relative shrink-0">
-                    {t("viewProfile")}
-                  </Button>
-                )}
+                <div className="relative flex shrink-0 flex-wrap justify-center gap-2">
+                  {!ownerPanel && <MessageButton listingId={listing.id} variant="primary" />}
+                  {hostProfile && (
+                    <Button variant="secondary" href={hostProfile.href}>
+                      {t("viewProfile")}
+                    </Button>
+                  )}
+                </div>
               </div>
             </section>
           </div>
 
           {/* Sticky booking card (desktop) */}
+          {ownerPanel ? (
+            <div className="lg:col-span-5 xl:col-span-4 relative">{ownerPanel}</div>
+          ) : (
           <div className="hidden lg:block lg:col-span-5 xl:col-span-4 relative">
             <section
               aria-labelledby={`${baseId}-booking`}
@@ -797,6 +815,7 @@ export default function HotelHostelDetailClient({
               </div>
             </section>
           </div>
+          )}
         </div>
 
         {/* Similar stays */}
@@ -817,6 +836,7 @@ export default function HotelHostelDetailClient({
       </Container>
 
       {/* Phones and tablets */}
+      {!ownerPanel && (
       <MobileBookingBar
         price={money(quote.unitPrice)}
         priceSuffix={isBedUnit ? tp("perBedPerNight") : tp("perRoomPerNight")}
@@ -826,6 +846,7 @@ export default function HotelHostelDetailClient({
         onCta={() => setIsSheetOpen(true)}
         disabled={!selectedRoom}
       />
+      )}
 
       <Sheet
         isOpen={isSheetOpen}
@@ -895,6 +916,7 @@ export default function HotelHostelDetailClient({
         status={success?.status ?? "confirmed"}
         itemTitle={listing.title}
         rows={success?.rows ?? []}
+        bookingId={success?.bookingId}
       />
     </div>
   );

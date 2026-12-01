@@ -1,0 +1,300 @@
+{
+  "geo": {
+    "wilaya": "Wilaya",
+    "commune": "Commune",
+    "chooseWilaya": "Choose a wilaya",
+    "chooseWilayaFirst": "Choose the wilaya first",
+    "chooseCommune": "Choose a commune",
+    "loading": "Loading...",
+    "loadFailed": "The list of places could not be loaded. Check your connection and try again.",
+    "useLocation": "Use my current location",
+    "located": "Position found: {lat}, {lng}. The closest wilaya and commune are selected.",
+    "gpsDenied": "Location access was refused. Allow it in your browser, or choose the place in the lists.",
+    "gpsFailed": "Your position could not be found. Try again outside, or choose the place in the lists.",
+    "gpsUnsupported": "This browser cannot share your location. Choose the place in the lists."
+  },
+  "solo": {
+    "badge": "Solo host application",
+    "eyebrow": "Step {current} of {total}",
+    "s1": {
+      "title": "Tell us about you",
+      "subtitle": "Guests book with a real person. We check who you are before your first listing goes live."
+    },
+    "s2": {
+      "title": "Your identity document",
+      "subtitle": "Give the number of your national ID card or passport, and a link to a clear photo of it if you can."
+    },
+    "s3": {
+      "title": "Where do you live?",
+      "subtitle": "Your home address stays private. It is only used by the BLADUS team to verify your account."
+    },
+    "s4": {
+      "title": "Check and send",
+      "subtitle": "Make sure everything is right. You can still change it until the team has reviewed it."
+    },
+    "fullName": "Full name (as on your ID)",
+    "fullNameHelp": "First name and last name, as written on your document.",
+    "birthDate": "Date of birth",
+    "birthDateHelp": "You must be 18 or older to host.",
+    "phone": "Phone number",
+    "phoneHelp": "Leave empty to use the phone number you already verified.",
+    "idType": "Document type",
+    "idTypes": {
+      "national_id": "National ID card",
+      "passport": "Passport"
+    },
+    "idNumber": "Document number",
+    "idNumberHelp": "Letters, digits, spaces and dashes only.",
+    "idUrl": "Link to a photo of the document (optional)",
+    "idUrlHelp": "A private link (cloud storage) the team can open. It speeds up the review.",
+    "privacyTitle": "Kept private",
+    "privacyBody": "Guests never see your document or its number. Only the BLADUS verification team does.",
+    "address": "Street address",
+    "addressPlaceholder": "Number, street, building",
+    "review": {
+      "empty": "Not given",
+      "verifiedPhone": "Your verified number",
+      "linkGiven": "Link given",
+      "noLink": "No link",
+      "place": "Address",
+      "editAbout": "Edit my details",
+      "editId": "Edit my document",
+      "editAddress": "Edit my address",
+      "nextTitle": "What happens next",
+      "nextBody": "The BLADUS team reviews your application, usually within 48 hours. You will be notified, and you can create your listings as soon as it is approved."
+    },
+    "resubmit": {
+      "rejected": "Your application was not approved",
+      "changes_requested": "The team asked for changes",
+      "noReason": "Check your details and send them again."
+    },
+    "errors": {
+      "fullName": "Enter your full name as written on your ID.",
+      "birthDate": "Enter a valid date of birth: you must be 18 or older.",
+      "idType": "Choose the type of document.",
+      "idNumber": "Enter the document number (at least 4 letters or digits).",
+      "idUrl": "The photo link must start with http:// or https://.",
+      "address": "Choose your wilaya and commune and enter your street address."
+    },
+    "send": "Send my application",
+    "sending": "Sending...",
+    "sentTitle": "Application sent",
+    "sentNote": "Your account is pending review. We will notify you when it is approved; you can then create your first listing from your host space."
+  },
+  "meeting": {
+    "title": "Where and when do you meet your guests?",
+    "subtitle": "Guests see the meeting point, the map pin and the times on the experience page.",
+    "address": "Meeting point address",
+    "addressPlaceholder": "Example: in front of the Ketchaoua mosque",
+    "addressHelp": "A landmark guests can find easily.",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "duration": "Duration: {hours} h {minutes} min",
+    "reviewPlace": "Meeting point",
+    "reviewTime": "Times",
+    "errors": {
+      "place": "Choose the wilaya and the commune of the meeting point.",
+      "address": "Enter the address or a landmark for the meeting point.",
+      "startTime": "Enter the start time.",
+      "endTime": "Enter the end time.",
+      "endAfterStart": "The end time must be at least 15 minutes after the start time."
+    }
+  },
+  "create": {
+    "saveDraft": "Save as draft",
+    "confirmSubmit": "Confirm and submit",
+    "confirmTitle": "Nothing is published yet",
+    "confirmBody": "Save as draft to finish later, or confirm to send it to the BLADUS team. It goes live only after their review.",
+    "submitRefused": "Saved as a draft but not sent for review: {reason}",
+    "submittedTitle": "Sent for review",
+    "submittedNote": "The BLADUS team checks it before it goes live. You will be notified.",
+    "draftTitle": "Draft saved",
+    "draftNote": "Find it in your listings: continue it and confirm it when it is ready."
+  },
+  "errors": {
+    "fields": "Check: {fields}."
+  },
+  "fields": {
+    "title": "Title",
+    "description": "Description",
+    "commune": "Commune",
+    "location": "Map pin",
+    "cancellation_policy": "Cancellation policy",
+    "room_types": "Room types",
+    "base_price_minor": "Price",
+    "experience_type": "Experience type",
+    "meeting_point": "Meeting point",
+    "meeting_point_text": "Meeting point address",
+    "meeting_point_commune": "Meeting point commune",
+    "meeting_point_latitude": "Meeting point map pin",
+    "meeting_point_longitude": "Meeting point map pin",
+    "start_time": "Start time",
+    "end_time": "End time",
+    "duration_minutes": "Duration",
+    "amenities": "Amenities (some do not apply to this type of offer)",
+    "max_group": "Group size",
+    "latitude": "Map pin",
+    "longitude": "Map pin",
+    "address_line": "Address",
+    "location_url": "Map link",
+    "capacity_guests": "Number of guests",
+    "attributes": "Search details",
+    "vehicle_detail": "Vehicle details",
+    "make": "Make",
+    "model": "Model",
+    "year": "Year",
+    "seats": "Seats",
+    "full_name": "Full name",
+    "birth_date": "Date of birth",
+    "phone_e164": "Phone number",
+    "id_document_type": "ID document type",
+    "id_document_number": "ID document number",
+    "id_document_url": "Link to the ID scan",
+    "start_commune": "Departure commune",
+    "itinerary": "Itinerary",
+    "departure_time": "Departure time",
+    "return_time": "Return time",
+    "trip_type": "Circuit type",
+    "group_max": "Maximum group size",
+    "group_min": "Minimum group size",
+    "price_per_person_minor": "Price per person",
+    "duration_days": "Duration in days",
+    "verification_status": "Host account approval"
+  },
+  "drafts": {
+    "draft": "Draft",
+    "inReview": "In review",
+    "confirm": "Confirm and submit",
+    "continue": "Continue",
+    "withdraw": "Withdraw from review",
+    "submitted": "Sent to the BLADUS team for review.",
+    "missing": "Still missing: {fields}.",
+    "ready": "Ready: confirm it to send it for review.",
+    "adminNote": "BLADUS team:"
+  },
+  "notice": {
+    "reason": "Reason:",
+    "noReason": "No reason was given. Check your details and send them again.",
+    "continue": "Continue my application",
+    "resubmit": "Correct and resubmit",
+    "applied": {
+      "title": "Finish your host application",
+      "bodySolo": "Send your identity details to the BLADUS team. You can create listings once your account is approved.",
+      "bodyOrg": "Your organisation is waiting for verification by the BLADUS team. You can prepare drafts in the meantime."
+    },
+    "review": {
+      "title": "Your account is being reviewed",
+      "bodySolo": "The BLADUS team checks your identity, usually within 48 hours. You can create listings as soon as it is approved.",
+      "bodyOrg": "The BLADUS team checks your organisation. Your drafts are kept; they can go live once it is approved."
+    },
+    "changes": {
+      "title": "Changes requested",
+      "bodySolo": "Update your details as asked below and send them again.",
+      "bodyOrg": "Update your organisation details as asked below."
+    },
+    "rejected": {
+      "title": "Your application was not approved",
+      "bodySolo": "You can correct your details and send them again.",
+      "bodyOrg": "Correct your organisation details, then contact the BLADUS team."
+    },
+    "suspended": {
+      "title": "Your host account is suspended",
+      "bodySolo": "Your listings are hidden for now. Contact the BLADUS team to know more.",
+      "bodyOrg": "Your offers are hidden for now. Contact the BLADUS team to know more."
+    }
+  },
+  "attributes": {
+    "title": "Details guests filter by",
+    "smoking": "Smoking allowed",
+    "smokingHelp": "Guests looking for a smoking-friendly place will find yours.",
+    "board": "Meal plan",
+    "boardNone": "Not specified",
+    "boards": {
+      "room_only": "Room only",
+      "breakfast": "Breakfast included",
+      "half_board": "Half board",
+      "full_board": "Full board",
+      "all_inclusive": "All inclusive"
+    },
+    "languages": "Languages spoken",
+    "languageNames": {
+      "ar": "Arabic",
+      "fr": "French",
+      "en": "English",
+      "es": "Spanish",
+      "de": "German",
+      "it": "Italian"
+    },
+    "private": "Private sessions only",
+    "privateHelp": "Each booking is a private group, never shared with other guests.",
+    "wheelchair": "Wheelchair accessible",
+    "wheelchairHelp": "The meeting point and the activity can be done in a wheelchair.",
+    "vehicleTitle": "Vehicle details",
+    "make": "Make",
+    "model": "Model",
+    "year": "Year",
+    "transmission": "Gearbox",
+    "transmissions": {
+      "manual": "Manual",
+      "automatic": "Automatic"
+    },
+    "fuel": "Fuel",
+    "fuels": {
+      "petrol": "Petrol",
+      "diesel": "Diesel",
+      "hybrid": "Hybrid",
+      "electric": "Electric",
+      "lpg": "LPG"
+    },
+    "vehicleClass": "Vehicle class",
+    "classNone": "Not specified",
+    "classes": {
+      "economy": "Economy",
+      "compact": "Compact",
+      "sedan": "Sedan",
+      "suv": "SUV",
+      "4x4": "4x4",
+      "van": "Van",
+      "minibus": "Minibus",
+      "luxury": "Luxury"
+    },
+    "driver": "Driver",
+    "drivers": {
+      "without": "Without driver",
+      "with": "With driver",
+      "both": "With or without driver"
+    },
+    "delivery": "Delivery possible",
+    "deliveryHelp": "You can bring the vehicle to the guest.",
+    "kmLimit": "Daily km limit",
+    "kmLimitHelp": "Leave empty for unlimited mileage.",
+    "driverAge": "Minimum driver age",
+    "deposit": "Security deposit (DZD)",
+    "depositHelp": "Leave empty if you ask no deposit.",
+    "errors": {
+      "vehicle": "Enter the make, the model and a valid year of the vehicle.",
+      "driverAge": "The minimum driver age must be between 18 and 99."
+    }
+  },
+  "trip": {
+    "startPlace": "Departure wilaya and commune",
+    "departureTitle": "Departure point and time",
+    "departureHelp": "Where and when the group meets on the first day. Use your current location if you are there now.",
+    "returnTime": "Return time on the last day (optional)",
+    "factsTitle": "What the price includes",
+    "facts": {
+      "transport_included": "Transport included",
+      "accommodation_included": "Accommodation included",
+      "meals_included": "Meals included"
+    },
+    "difficulty": "Difficulty",
+    "difficultyNone": "Not specified",
+    "difficulties": {
+      "easy": "Easy",
+      "moderate": "Moderate",
+      "challenging": "Challenging"
+    },
+    "reviewDeparture": "Departure point",
+    "reviewDepartureTime": "Departure time"
+  }
+}

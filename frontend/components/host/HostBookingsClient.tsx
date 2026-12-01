@@ -26,6 +26,7 @@ import {
 } from "@/components/icons";
 import { toast } from "react-toastify";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
+import MessageButton from "@/components/messages/MessageButton";
 import Calendar from "@/components/inputs/Calendar";
 import { Range } from "react-date-range";
 import { addDays } from "date-fns";
@@ -722,7 +723,17 @@ export default function HostBookingsClient({
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-primary-700">
                             <Avatar name={guestName} src={guest?.image} size="xs" decorative />
-                            <span className="font-semibold text-primary-900">{guestName}</span>
+                            {res.guestProfileHref ? (
+                              <Link
+                                href={res.guestProfileHref}
+                                className={cn("font-semibold text-primary-900 underline-offset-2 hover:underline rounded", focusRing)}
+                                title={t("viewGuestProfile")}
+                              >
+                                {guestName}
+                              </Link>
+                            ) : (
+                              <span className="font-semibold text-primary-900">{guestName}</span>
+                            )}
                             <span title={t("idVerified")} className="inline-flex text-secondary-700">
                               <BrandShieldIcon size={14} aria-hidden="true" />
                               <span className="sr-only">{t("idVerified")}</span>
@@ -803,6 +814,8 @@ export default function HostBookingsClient({
                                 {t("decline")}
                               </Button>
                               )}
+                              {/* A question before answering the request: the booking thread with the guest. */}
+                              <MessageButton bookingId={res.id} to="guest" variant="tertiary" size="sm" label={t("messageGuest")} />
                             </>
                           )
                         ) : (
@@ -816,17 +829,8 @@ export default function HostBookingsClient({
                             >
                               {t("details")}
                             </Button>
-                            <Link
-                              href="/host/messages"
-                              title={t("messageGuest")}
-                              aria-label={t("messageGuest")}
-                              className={cn(
-                                "inline-flex h-11 w-11 items-center justify-center rounded-full text-primary-700 transition-colors duration-fast ease-standard hover:bg-primary/[0.06]",
-                                focusRing
-                              )}
-                            >
-                              <BrandMessageIcon size={18} aria-hidden="true" />
-                            </Link>
+                            {/* Opens (or starts) the thread of this booking with the guest. */}
+                            <MessageButton bookingId={res.id} to="guest" variant="tertiary" size="sm" label={t("messageGuest")} />
                             {can(res, "confirm_stay") && (
                               <Button
                                 variant="secondary"
@@ -901,6 +905,21 @@ export default function HostBookingsClient({
                     <p className="text-meta text-primary-600">{t("detail.memberSince", { year: memberSinceYear })}</p>
                   )}
                 </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <MessageButton
+                  bookingId={selectedReservation.id}
+                  to="guest"
+                  variant="secondary"
+                  size="sm"
+                  label={t("messageGuest")}
+                  onBeforeNavigate={() => setSelectedReservation(null)}
+                />
+                {selectedReservation.guestProfileHref && (
+                  <Button href={selectedReservation.guestProfileHref} variant="tertiary" size="sm">
+                    {t("viewGuestProfile")}
+                  </Button>
+                )}
               </div>
               <div className="mt-4 grid grid-cols-1 gap-2 text-meta sm:grid-cols-2">
                 <p className="flex min-w-0 items-center gap-2 rounded-xl bg-white p-3 text-primary-800 shadow-e1">

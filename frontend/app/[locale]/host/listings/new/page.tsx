@@ -1,6 +1,8 @@
 import { hostPageMetadata } from "@/components/host/hostMetadata";
-import { requireHostContext } from "@/lib/server/host-context";
+import { requireHostContext, soloHostAwaitingApproval } from "@/lib/server/host-context";
+import { loadHostAccount } from "@/lib/api/host-account";
 import BecomeHostFlow from "@/components/host/BecomeHostFlow";
+import HostVerificationNotice from "@/components/host/HostVerificationNotice";
 
 export const dynamic = "force-dynamic";
 
@@ -20,16 +22,28 @@ export default async function NewHostListingPage({
   searchParams,
 }: {
   params: { locale: string };
-  searchParams?: { offer?: string | string[] };
+  searchParams?: { offer?: string | string[]; step?: string | string[] };
 }) {
   const ctx = await requireHostContext(params?.locale || "en", "/host/listings/new");
   const offer = typeof searchParams?.offer === "string" ? searchParams.offer : null;
+  const step = typeof searchParams?.step === "string" ? searchParams.step : undefined;
+
+  // A solo host creates listings only once BLADUS approved the account (the API refuses too).
+  if (soloHostAwaitingApproval(ctx)) {
+    const account = await loadHostAccount();
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <HostVerificationNotice status={ctx.verificationStatus} note={account?.verificationNote} hostType={ctx.hostType} />
+      </div>
+    );
+  }
 
   return (
     <BecomeHostFlow
       mode="create"
       workspaceType={ctx.hostType}
       initialOffer={offer}
+      initialStep={step}
       currentUserId={ctx.user.id}
     />
   );

@@ -4,6 +4,7 @@ import React from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/navigation";
 import { Badge, Button, Dialog, SuccessCelebration } from "@/components/ui";
+import MessageButton from "@/components/messages/MessageButton";
 
 export interface BookingSummaryRow {
   label: string;
@@ -19,13 +20,15 @@ interface BookingSuccessDialogProps {
   itemTitle: string;
   /** Dates, guests, room, total… in display order. */
   rows: BookingSummaryRow[];
+  /** The new booking: shows "Message host", which opens the booking thread. */
+  bookingId?: string;
 }
 
 /**
  * The brand "done" moment after a booking: SuccessCelebration (arch, rosette burst, check)
  * plus a compact summary and two actions. Navigation happens only on click.
  */
-export default function BookingSuccessDialog({ isOpen, onClose, status, itemTitle, rows }: BookingSuccessDialogProps) {
+export default function BookingSuccessDialog({ isOpen, onClose, status, itemTitle, rows, bookingId }: BookingSuccessDialogProps) {
   const t = useTranslations("listing.success");
   const router = useRouter();
   const pending = status === "pending";
@@ -54,6 +57,10 @@ export default function BookingSuccessDialog({ isOpen, onClose, status, itemTitl
           ))}
         </dl>
       </div>
+
+      {bookingId && (
+        <MessageButton bookingId={bookingId} variant="tertiary" fullWidth className="mt-4" onBeforeNavigate={onClose} />
+      )}
 
       <div className="mt-6 flex flex-col-reverse sm:flex-row gap-3">
         <Button variant="tertiary" fullWidth onClick={onClose}>

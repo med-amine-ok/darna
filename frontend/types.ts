@@ -53,6 +53,11 @@ export interface PublicUser {
   bio?: string;
   languages?: string[];
   isIdentityVerified?: boolean;
+  /** Badges only: the email / phone was confirmed (the values stay private). */
+  emailConfirmed?: boolean;
+  phoneVerified?: boolean;
+  /** Home wilaya (province only), names per locale. */
+  wilaya?: { code: number; name: { en: string; fr: string; ar: string } } | null;
   yearsHosting?: number;
   responseRate?: number;
   responseTime?: string;
@@ -121,6 +126,16 @@ export interface RoomType {
   amenities: string[];
   imageSrc: string[];
   isAvailable?: boolean;
+}
+
+/** Meeting or departure point of an experience or a trip. */
+export interface ListingMeetingPoint {
+  address: string;
+  commune?: string;
+  communeId?: number;
+  wilaya?: string;
+  wilayaCode?: number;
+  latlng?: [number, number];
 }
 
 export interface Listing {
@@ -227,6 +242,40 @@ export interface Listing {
   perPersonPrice?: number;
   includedItems?: string[];
   experienceLanguages?: string[];
+  /** Experience meeting point: address, commune, wilaya and map pin (public by nature). */
+  meetingPoint?: ListingMeetingPoint;
+  /** Experience start and end times, "HH:MM" local time. */
+  startTime?: string;
+  endTime?: string;
+  /** Host views: field ids still missing before the host can confirm and submit. */
+  submissionProblems?: string[];
+  /** Host views: last reason given by a BLADUS admin (changes requested, rejected). */
+  moderationNote?: string;
+
+  // Search filters (filter bar per vertical, components/search/searchFacets.ts)
+  /** Property type slug given by the API ("villa", "suv_4x4"). */
+  propertyTypeSlug?: string;
+  /** Per-vertical search attributes (backend catalog/attributes.py): board, vehicle class, driver... */
+  attributes?: Record<string, string | number | boolean>;
+  /** Facts the filters count on, from the listing card (backend ListingCardSerializer.search_facts). */
+  searchFacts?: ListingSearchFacts;
+}
+
+export interface ListingSearchFacts {
+  beds?: number | null;
+  /** Room kinds of a hotel or hostel: "room" (private) and/or "bed" (dorm). */
+  roomKinds?: string[];
+  roomAmenities?: string[];
+  /** Active hotel services: pool, spa, restaurant, parking... */
+  services?: string[];
+  distanceCenterKm?: number | null;
+  /** Times of day of upcoming experience slots: morning, afternoon, evening. */
+  timesOfDay?: string[];
+  topHost?: boolean;
+  unlimitedMileage?: boolean;
+  driverMinAge?: number | null;
+  /** Vehicle security deposit, DZD. */
+  deposit?: number | null;
 }
 
 export type ReservationStatus =
@@ -301,6 +350,10 @@ export interface Reservation {
   cancelReason?: string;
   /** Guest view: host name and, once confirmed, phone and exact address. */
   hostName?: string;
+  /** Guest view: public profile of the host (person or organisation page). */
+  hostProfileHref?: string | null;
+  /** Host view: public profile of the guest. */
+  guestProfileHref?: string | null;
   hostPhone?: string | null;
   addressLine?: string | null;
 }
@@ -329,6 +382,17 @@ export interface Trip {
   inclusions: string[];
   exclusions: string[];
   meetingPoint: string;
+  /** Map pin of the departure point, when the agency placed one. */
+  meetingLatlng?: [number, number];
+  /** Departure (meeting) time on the first day and return time on the last day, "HH:MM". */
+  departureTime?: string;
+  returnTime?: string;
+  /** Host views: field ids still missing before the agency can confirm and submit. */
+  submissionProblems?: string[];
+  /** Host views: backend status changes allowed now ("pending_review" = can be confirmed). */
+  allowedStatusChanges?: string[];
+  /** Host views: true while BLADUS reviews the trip. */
+  inReview?: boolean;
   city: string;
   /** Commune (municipality), see lib/algeria.ts. */
   commune?: string;
@@ -346,6 +410,10 @@ export interface Trip {
   rating?: number;
   reviewsCount?: number;
   departureDates?: string[];
+  /** Search attributes (backend catalog/attributes.py): transport, accommodation, meals included, difficulty. */
+  attributes?: Record<string, string | number | boolean>;
+  /** The agency has a tourism licence on file (search filter). */
+  licensedAgency?: boolean;
   createdAt: string;
   /** Public projection of the organizing agency (no contact/legal details). */
   organization?: PublicOrganization;
@@ -471,6 +539,8 @@ export interface Conversation {
     name: string;
     image?: string | null;
     role?: string;
+    /** Public profile of the other side (person or organisation page), when known. */
+    profileHref?: string | null;
   };
   /** What the thread is about (listing, trip or booking title, from the API). */
   subjectTitle?: string;
@@ -732,6 +802,8 @@ export interface HostAccountSummary {
   commissionPercent: number;
   submittedAt: string | null;
   approvedAt: string | null;
+  /** Last reason given by a BLADUS admin (rejected, changes requested), shown to the host. */
+  verificationNote?: string;
   canEdit: boolean;
   requiredDocuments: { docType: string; status: "approved" | "pending" | "rejected" | "missing" }[];
 }

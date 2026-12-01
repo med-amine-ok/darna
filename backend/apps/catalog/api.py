@@ -110,6 +110,45 @@ def date_pair(request, start_name: str, end_name: str) -> tuple[date | None, dat
     return start, end
 
 
+# "Near me" search: radius used when only lat/lng are sent, and the widest accepted.
+DEFAULT_RADIUS_KM = 50
+MAX_RADIUS_KM = 500
+# Most separate days one ``dates`` list may hold (experiences, pick any days).
+MAX_SEARCH_DAYS = 31
+
+
+def query_near(request) -> tuple[Decimal, Decimal, Decimal] | None:
+    """
+    Read ``lat`` + ``lng`` (+ optional ``radius_km``, default 50) as ``(lat, lng, radius_km)``.
+
+    Both coordinates must come together. 400 ``invalid`` on bad values.
+    """
+    lat = query_decimal(request, "lat", minimum=-90, maximum=90)
+    lng = query_decimal(request, "lng", minimum=-180, maximum=180)
+    radius = query_decimal(request, "radius_km", minimum=1, maximum=MAX_RADIUS_KM)
+    if (lat is None) != (lng is None):
+        raise _bad("lng" if lng is None else "lat", "Send both lat and lng.")
+    if lat is None:
+        return None
+    return lat, lng, radius if radius is not None else Decimal(DEFAULT_RADIUS_KM)
+
+
+def query_dates(request, name: str = "dates") -> list[date] | None:
+    """Read a comma list of ISO days (``2026-12-03,2026-12-06``), sorted without repeats."""
+    raw = request.query_params.get(name)
+    if raw in (None, ""):
+        return None
+    try:
+        days = sorted({date.fromisoformat(part.strip()) for part in raw.split(",") if part.strip()})
+    except ValueError as exc:
+        raise _bad(name, "Comma list of days, format YYYY-MM-DD.") from exc
+    if not days:
+        return None
+    if len(days) > MAX_SEARCH_DAYS:
+        raise _bad(name, f"At most {MAX_SEARCH_DAYS} days.")
+    return days
+
+
 def query_decimal(request, name: str, *, minimum=None, maximum=None) -> Decimal | None:
     """Read an optional decimal number (for example ``min_rating=4.5``) from the query string."""
     raw = request.query_params.get(name)
@@ -119,6 +158,8 @@ def query_decimal(request, name: str, *, minimum=None, maximum=None) -> Decimal 
         value = Decimal(raw)
     except InvalidOperation as exc:
         raise _bad(name, "Must be a number.") from exc
+    if not value.is_finite():
+        raise _bad(name, "Must be a number.")
     if (minimum is not None and value < minimum) or (maximum is not None and value > maximum):
         raise _bad(name, f"Between {minimum} and {maximum}.")
     return value
@@ -161,6 +202,8 @@ def search_filters(request) -> dict:
     ``experience_type``...); the older names ``min_price``, ``max_price``
     and ``exp_type`` are still read. Bad values answer 400 ``invalid``.
     """
+    from .vertical_filters import read_listing_filters
+
     check_in, check_out = date_pair(request, "check_in", "check_out")
     if check_in and (check_out - check_in).days > MAX_SEARCH_NIGHTS:
         raise _bad("check_out", f"At most {MAX_SEARCH_NIGHTS} nights after check_in.")
@@ -203,7 +246,11 @@ def search_filters(request) -> dict:
         "featured": query_bool(request, "featured"),
         "check_in": check_in,
         "check_out": check_out,
+        "dates": query_dates(request),
+        "near": query_near(request),
         "bbox": query_bbox(request),
+        # Filters of one vertical (filter bar per vertical), see catalog/vertical_filters.py.
+        "vertical_filters": read_listing_filters(request),
     }
 
 
@@ -233,4 +280,40 @@ SEARCH_PARAMETERS = [
     OpenApiParameter("instant", bool, description="Only listings that resolve to instant booking."),
     OpenApiParameter("featured", bool, description="Only featured listings."),
     OpenApiParameter("bbox", str, description="Map box: min_lng,min_lat,max_lng,max_lat (public points)."),
+    OpenApiParameter("lat", float, description="Near a point: latitude (with lng)."),
+    OpenApiParameter("lng", float, description="Near a point: longitude (with lat)."),
+    OpenApiParameter("radius_km", float, description="Near a point: radius in km, 1 to 500, default 50."),
+    OpenApiParameter(
+        "dates", str,
+        description="Experiences: comma list of days (YYYY-MM-DD, at most 31); an open slot on any of them.",
+    ),
+]
+
+# OpenAPI only: the filters of one vertical (catalog/vertical_filters.py).
+SEARCH_PARAMETERS += [
+    OpenApiParameter("wilayas", str, description="Comma list of wilaya codes."),
+    OpenApiParameter("features", str, description="Comma list of amenity slugs; amenity, room amenity or hotel service."),
+    OpenApiParameter("free_cancellation", bool, description="Only flexible cancellation policies."),
+    OpenApiParameter("top_host", bool, description="Host rated 4.8 or more over 5 reviews or more."),
+    OpenApiParameter("beds_min", int, description="Homes: minimum beds."),
+    OpenApiParameter("smoking", bool, description="Homes: smoking allowed."),
+    OpenApiParameter("star_rating_min", int, description="Hotels: minimum stars, 1 to 5."),
+    OpenApiParameter("room_kind", str, description="Hotels and hostels: private, dorm (comma list)."),
+    OpenApiParameter("board", str, description="Hotels: room_only, breakfast, half_board, full_board, all_inclusive."),
+    OpenApiParameter("max_distance_km", float, description="Hotels: public point at most this far from the commune centre."),
+    OpenApiParameter("duration_minutes", str, description="Experiences: comma list of ranges, e.g. 0-240,721-."),
+    OpenApiParameter("time_of_day", str, description="Experiences: morning, afternoon, evening (an upcoming slot)."),
+    OpenApiParameter("languages", str, description="Experiences: comma list of language codes, any of them."),
+    OpenApiParameter("private", bool, description="Experiences: private sessions."),
+    OpenApiParameter("group_size", int, description="Experiences: group of at least this many people."),
+    OpenApiParameter("accessible", bool, description="Experiences: wheelchair accessible."),
+    OpenApiParameter("vehicle_class", str, description="Vehicles: economy, compact, sedan, suv, 4x4, van, minibus, luxury."),
+    OpenApiParameter("transmission", str, description="Vehicles: manual, automatic."),
+    OpenApiParameter("fuel", str, description="Vehicles: comma list of fuels."),
+    OpenApiParameter("seats_min", int, description="Vehicles: minimum seats."),
+    OpenApiParameter("driver", str, description="Vehicles: with or without a driver."),
+    OpenApiParameter("unlimited_mileage", bool, description="Vehicles: no daily km limit."),
+    OpenApiParameter("delivery", bool, description="Vehicles: delivered to the renter."),
+    OpenApiParameter("driver_age", int, description="Vehicles: age of the driver (minimum age at most this)."),
+    OpenApiParameter("max_deposit_minor", int, description="Vehicles: security deposit at most this, centimes."),
 ]

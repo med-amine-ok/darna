@@ -54,5 +54,6 @@
   "eyebrow": "الاستضافة",
   "kpiLabel": "نظرة عامة على الحجوزات",
   "kpiNotAvailable": "غير متاح",
-  "declineReasonLabel": "سبب الرفض (يُرسل إلى الضيف)"
+  "declineReasonLabel": "سبب الرفض (يُرسل إلى الضيف)",
+  "guestProfileLink": "الضيف: {name}"
 }

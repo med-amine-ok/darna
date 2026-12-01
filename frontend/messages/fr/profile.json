@@ -147,7 +147,9 @@
       "experience": "Expériences",
       "vehicle": "Véhicules"
     },
-    "businesses": "Établissements gérés par cet hôte"
+    "businesses": "Établissements gérés par cet hôte",
+    "wilayaPlace": "{wilaya}, Algérie",
+    "phoneConfirmed": "Téléphone confirmé"
   },
   "profileLink": {
     "title": "Votre lien de profil",

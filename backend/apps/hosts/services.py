@@ -43,6 +43,8 @@ from .models import (
     HostAccount,
     HostAccountKind,
     HostDocument,
+    HostIdentity,
+    IdentityDocumentType,
     IntegrationSyncLog,
     IntegrationSyncStatus,
     Invitation,
@@ -623,10 +625,15 @@ def admin_host_action(admin, host_account_id, action: str, *, reason: str = "", 
             account.submitted_at = timezone.now()
     _move_status(account, new_status)
     before = original
-    update = ["verification_status", "updated_at"]
+    update = ["verification_status", "updated_at", "verification_note"]
     if action == "approve":
         account.approved_at = timezone.now()
         update += ["approved_at", "submitted_at"]
+    # The host sees why the application was refused or sent back (resubmit screen).
+    if action in ("reject", "request-changes"):
+        account.verification_note = reason
+    elif action == "approve":
+        account.verification_note = ""
     account.save(update_fields=update)
     after = {"verification_status": new_status}
     if waived:
@@ -1245,3 +1252,146 @@ def submit_onboarding(user, host_type: str, *, ip: str | None = None) -> tuple[H
            after={"host_type": host_type, "flow_version": draft.flow_version.version,
                   "host_account_id": str(account.pk)})
     return account, membership, draft
+
+
+# ---------------------------------------------------------------------------
+# Solo host application (BR-HST-01, BR-HST-03, BR-HST-04)
+# ---------------------------------------------------------------------------
+# Statuses in which a solo host may still change the application.
+APPLICATION_EDITABLE = {
+    VerificationStatus.APPLIED, VerificationStatus.UNDER_REVIEW,
+    VerificationStatus.CHANGES_REQUESTED, VerificationStatus.REJECTED,
+}
+IDENTITY_FIELDS = ("full_name", "birth_date", "phone_e164", "id_document_type", "id_document_number",
+                   "commune", "address_line")
+ID_DOCUMENT_TYPES = (IdentityDocumentType.NATIONAL_ID, IdentityDocumentType.PASSPORT)
+
+
+def individual_application(user) -> HostAccount | None:
+    """The caller's solo host account (any status, not deleted), or ``None``."""
+    return HostAccount.objects.alive().filter(user=user).first()
+
+
+def application_problems(identity: HostIdentity, phone_ok: bool) -> dict[str, list[str]]:
+    """What is missing before a solo host application can be sent to review (empty dict = ready)."""
+    problems: dict[str, list[str]] = {}
+    if len(identity.full_name.strip()) < 3:
+        problems["full_name"] = ["Required."]
+    if not identity.id_document_type:
+        problems["id_document_type"] = ["Required."]
+    if len(identity.id_document_number.strip()) < 4:
+        problems["id_document_number"] = ["Required."]
+    if identity.commune_id is None:
+        problems["commune"] = ["Required."]
+    if len(identity.address_line.strip()) < 3:
+        problems["address_line"] = ["Required."]
+    if not identity.phone_e164 and not phone_ok:
+        problems["phone_e164"] = ["Required."]
+    return problems
+
+
+@transaction.atomic
+def save_individual_application(user, data: dict, *, submit: bool, ip: str | None = None) -> HostAccount:
+    """
+    Create or update the caller's solo host application, and optionally send it to review.
+
+    The solo host account is created on the first call (status ``applied``,
+    verified phone needed: 403 ``phone_not_verified``). ``data`` holds the
+    identity fields (``IDENTITY_FIELDS``), an optional ``id_document_url``
+    (stored as a pending ``HostDocument`` of the chosen ID type) and an
+    optional ``approval_mode``. With ``submit`` every identity field must be
+    filled (422 ``application_incomplete``); the account then moves to
+    ``under_review`` (a rejected one goes through ``applied`` first, table 3b)
+    and the last admin note is cleared. An approved, suspended or banned
+    account cannot be changed here: 409 ``application_locked``.
+    """
+    account = HostAccount.objects.select_for_update().filter(user=user, deleted_at__isnull=True).first()
+    if account is None:
+        account = become_individual_host(user)
+    if account.verification_status not in APPLICATION_EDITABLE:
+        raise ConflictError("This host account is no longer an application.", code="application_locked")
+    identity, _ = HostIdentity.objects.get_or_create(host_account=account)
+    for field in IDENTITY_FIELDS:
+        if field in data:
+            value = data[field]
+            if value is None and field not in ("birth_date", "commune"):
+                value = ""
+            setattr(identity, field, value)
+    if not identity.phone_e164 and user.phone_e164:
+        identity.phone_e164 = user.phone_e164
+    identity.save()
+
+    document_url = (data.get("id_document_url") or "").strip()
+    if document_url and identity.id_document_type:
+        current = HostDocument.objects.alive().filter(host_account=account, doc_type__in=ID_DOCUMENT_TYPES)
+        if not current.filter(file_url=document_url, doc_type=identity.id_document_type).exists():
+            for old in current.exclude(status=DocumentStatus.APPROVED):
+                old.soft_delete()
+            HostDocument.objects.create(host_account=account, doc_type=identity.id_document_type, file_url=document_url)
+
+    update = ["updated_at"]
+    if data.get("approval_mode") in ("instant", "request"):
+        account.default_approval_mode = data["approval_mode"]
+        update.append("default_approval_mode")
+    before = account.verification_status
+    if submit:
+        problems = application_problems(identity, bool(user.phone_ok))
+        if problems:
+            raise DomainError("Complete your details before sending them.", code="application_incomplete",
+                              status_code=422, errors=problems)
+        if account.verification_status == VerificationStatus.REJECTED:
+            _move_status(account, VerificationStatus.APPLIED)
+        if account.verification_status != VerificationStatus.UNDER_REVIEW:
+            _move_status(account, VerificationStatus.UNDER_REVIEW)
+        account.submitted_at = timezone.now()
+        account.verification_note = ""
+        update += ["verification_status", "submitted_at", "verification_note"]
+    account.save(update_fields=update)
+    record(actor=user, action="HOST_SUBMIT" if submit else "HOST_APPLICATION_SAVE", obj=account, ip=ip,
+           before={"verification_status": before}, after={"verification_status": account.verification_status})
+    return account
+
+
+# Admin decisions the host is told about (BR-NTF-01), with their catalogue kind.
+DECISION_NOTIFICATIONS = {
+    "approve": "verification.approved",
+    "reject": "verification.rejected",
+    "request-changes": "verification.changes_requested",
+}
+
+
+def host_contact(account: HostAccount):
+    """The person to tell about a host account: the solo host, or the organisation's active owner."""
+    if account.user_id:
+        return account.user
+    if account.organization_id is None:
+        return None
+    owner = (
+        account.organization.memberships.filter(role=MembershipRole.OWNER, is_active=True)
+        .select_related("user").first()
+    )
+    return owner.user if owner else None
+
+
+def notify_host_decision(account: HostAccount, action: str, reason: str = "") -> None:
+    """
+    Tell the host about an approve, reject or request-changes decision, once the transaction commits.
+
+    Used by the admin host buttons (``POST /admin/hosts/{id}/<action>``) for
+    solo hosts and organisations alike. The moderation queue (``trust``)
+    sends its own notification.
+    """
+    kind = DECISION_NOTIFICATIONS.get(action)
+    person = host_contact(account) if kind else None
+    if person is None:
+        return
+
+    def send() -> None:
+        from apps.notifications.services import notify  # notifications sits below hosts; imported when used
+
+        try:
+            notify(person, kind, params={"title": account.display_name, "reason": reason}, link="/host")
+        except Exception:  # a notification must never undo the decision
+            logger.exception("Host decision notification failed for %s", account.pk)
+
+    transaction.on_commit(send)

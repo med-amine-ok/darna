@@ -29,6 +29,27 @@ class UserRefSerializer(serializers.Serializer):
     avatar_url = serializers.URLField(allow_null=True)
 
 
+class ProfileLinkSerializer(serializers.Serializer):
+    """Where the other side's public profile is: a person (``/users/{id}``) or an organisation page."""
+
+    kind = serializers.ChoiceField(choices=["user", "organization"])
+    user_id = serializers.UUIDField(allow_null=True)
+    handle = serializers.CharField(allow_null=True)
+    organization_slug = serializers.CharField(allow_null=True)
+    business_category = serializers.CharField(allow_null=True)
+
+
+class OtherPartySerializer(UserRefSerializer):
+    """The other side of a thread, with the link to its public profile (never contact details)."""
+
+    class Meta:
+        """Own component name."""
+
+        ref_name = "MessagingOtherParty"
+
+    profile = ProfileLinkSerializer(allow_null=True)
+
+
 class SubjectSerializer(serializers.Serializer):
     """What a thread is about."""
 
@@ -57,7 +78,7 @@ class ConversationSerializer(serializers.Serializer):
     my_role = serializers.ChoiceField(choices=ParticipantRole.choices)
     host_account_id = serializers.UUIDField(allow_null=True)
     subject = SubjectSerializer()
-    other_party = UserRefSerializer()
+    other_party = OtherPartySerializer()
     last_message = LastMessageSerializer(allow_null=True)
     last_read_message_id = serializers.UUIDField(allow_null=True)
     unread_count = serializers.IntegerField()
@@ -130,14 +151,41 @@ def user_ref(user) -> dict | None:
     """``UserRef`` of a person."""
     if user is None:
         return None
-    return {"id": str(user.id), "display_name": user.display_name, "avatar_url": None}
+    return {"id": str(user.id), "display_name": user.display_name, "avatar_url": user.avatar_url or None}
+
+
+def guest_party(user) -> dict | None:
+    """The guest as the host sees them: name, picture and the link to their public profile."""
+    ref = user_ref(user)
+    if ref is None:
+        return None
+    ref["profile"] = {"kind": "user", "user_id": str(user.id), "handle": user.handle or None,
+                      "organization_slug": None, "business_category": None}
+    return ref
 
 
 def host_ref(host_account) -> dict | None:
-    """The host side as one party: the host account id and its public name."""
+    """
+    The host side as one party: the host account id, its public name and its public profile.
+
+    A solo host links to the person's profile (``/users/{id}``), an
+    organisation to its own public page (agency, hotel or hostel). Both are
+    public pages already, so the ids reveal nothing new.
+    """
     if host_account is None:
         return None
-    return {"id": str(host_account.id), "display_name": host_account.display_name, "avatar_url": None}
+    org = host_account.organization if host_account.organization_id else None
+    person = host_account.user if host_account.user_id else None
+    if org is not None:
+        profile = {"kind": "organization", "user_id": None, "handle": None, "organization_slug": org.slug,
+                   "business_category": org.business_category}
+    elif person is not None:
+        profile = {"kind": "user", "user_id": str(person.id), "handle": person.handle or None,
+                   "organization_slug": None, "business_category": None}
+    else:
+        profile = None
+    return {"id": str(host_account.id), "display_name": host_account.display_name,
+            "avatar_url": (person.avatar_url or None) if person else None, "profile": profile}
 
 
 class Presenter:
@@ -184,7 +232,7 @@ class Presenter:
         booking = conversation.booking if conversation.booking_id else None
         title = (booking.title if booking else conversation.listing.title if conversation.listing_id
                  else conversation.trip.title if conversation.trip_id else "BLADUS")
-        other = host_ref(conversation.host_account) if role == ParticipantRole.GUEST else user_ref(conversation.guest)
+        other = host_ref(conversation.host_account) if role == ParticipantRole.GUEST else guest_party(conversation.guest)
         return {
             "id": str(conversation.id), "kind": conversation.kind, "my_role": role,
             "host_account_id": str(conversation.host_account_id) if conversation.host_account_id else None,
@@ -195,7 +243,7 @@ class Presenter:
                 "booking_reference": booking.reference if booking else None,
                 "title": title, "photo": None,
             },
-            "other_party": other or {"id": None, "display_name": "BLADUS", "avatar_url": None},
+            "other_party": other or {"id": None, "display_name": "BLADUS", "avatar_url": None, "profile": None},
             "last_message": last_message,
             "last_read_message_id": str(pointer) if pointer else None,
             "unread_count": selectors.unread_count(self.user, conversation, pointer),

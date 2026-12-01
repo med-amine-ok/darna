@@ -59,10 +59,10 @@ export default function HomeHero(_props: { promoData?: PromoData }) {
   return (
     <section aria-labelledby="home-hero-title" className="relative w-full">
       <div aria-hidden="true" className="texture-zellige zellige-fade-down pointer-events-none absolute inset-x-0 bottom-[-6rem] h-56 opacity-70" />
-      {/* Photo band with the headline */}
+      {/* Photo band with the headline: Tassili n'Ajjer sandstone in the Sahara, a landscape that stands for the whole country rather than one city */}
       <div className="relative isolate overflow-hidden bg-primary-900">
         <Image
-          src={withParams(imagery.algiersBay, "auto=format&fit=crop&q=75&w=2000")}
+          src={withParams(imagery.tassiliArch, "auto=format&fit=crop&q=75&w=2000")}
           alt=""
           fill
           priority

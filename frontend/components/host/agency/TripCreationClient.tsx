@@ -46,6 +46,9 @@ import { dur, ease } from "@/lib/motion";
 import { imagery } from "@/lib/imagery";
 import { useActionError } from "@/hook/useActionError";
 import { TRIP_TYPES, isTripType, tripTypeLabel, type TripTypeId } from "@/lib/catalog-types";
+import GeoPlacePicker, { EMPTY_GEO_PLACE } from "@/components/host/onboarding/GeoPlacePicker";
+import ExperienceMeetingFields, { meetingProblem, type MeetingInfo } from "@/components/host/onboarding/ExperienceMeetingFields";
+import { Select, Switch } from "@/components/ui";
 
 interface TripCreationClientProps {
   currentUser?: User | null;
@@ -53,7 +56,7 @@ interface TripCreationClientProps {
 }
 
 type CancellationPolicy = "flexible" | "moderate" | "strict";
-type FieldError = "title" | "tripType" | "groupSize" | "price";
+type FieldError = "title" | "tripType" | "groupSize" | "price" | "departure";
 
 const TOTAL_STEPS = 5;
 const POLICIES: CancellationPolicy[] = ["flexible", "moderate", "strict"];
@@ -72,6 +75,7 @@ const COVER_SUGGESTIONS = [
 export default function TripCreationClient({ organization }: TripCreationClientProps) {
   const t = useTranslations("hostTrips");
   const tTrips = useTranslations("trips");
+  const tOnb = useTranslations("hostOnboarding");
   const actionErrorText = useActionError();
   const locale = useLocale();
   const router = useRouter();
@@ -93,8 +97,23 @@ export default function TripCreationClient({ organization }: TripCreationClientP
   const [title, setTitle] = useState("");
   // Required, one of the canonical TRIP_TYPES (lib/catalog-types.ts); validated again on the server.
   const [tripType, setTripType] = useState<TripTypeId | "">("");
-  const [city, setCity] = useState("Djanet");
-  const [locationValue, setLocationValue] = useState("Djanet, Illizi");
+  // Departure point: wilaya and commune from /api/v1/geo, address, optional GPS pin, departure and return times.
+  const [departure, setDeparture] = useState<MeetingInfo>({
+    place: EMPTY_GEO_PLACE,
+    address: "",
+    startTime: "08:00",
+    endTime: "",
+  });
+  const updateDeparture = (patch: Partial<MeetingInfo>) => setDeparture((prev) => ({ ...prev, ...patch }));
+  const city = departure.place.communeName;
+  const locationValue = departure.place.wilayaName;
+  // Search facts of the circuit (backend catalog/attributes.py TRIP_ATTRIBUTES).
+  const [tripAttrs, setTripAttrs] = useState<{
+    transport_included: boolean;
+    accommodation_included: boolean;
+    meals_included: boolean;
+    difficulty: "" | "easy" | "moderate" | "challenging";
+  }>({ transport_included: true, accommodation_included: true, meals_included: true, difficulty: "" });
   const [description, setDescription] = useState("");
   const [coverPhoto, setCoverPhoto] = useState<string>(imagery.tassiliArch);
   const [gallery] = useState<string[]>([imagery.tassiliArch, imagery.tassiliRock, imagery.desertCampNight]);
@@ -131,7 +150,6 @@ export default function TripCreationClient({ organization }: TripCreationClientP
   const [durationDays, setDurationDays] = useState<number>(3);
   const [minGroupSize, setMinGroupSize] = useState<number>(2);
   const [maxGroupSize, setMaxGroupSize] = useState<number>(8);
-  const [meetingPoint, setMeetingPoint] = useState(() => t("create.defaults.meetingPoint"));
   const [pricePerPerson, setPricePerPerson] = useState<number>(55000);
   // The agency adds its own departure dates (fixed sample dates went stale and the API refuses past dates).
   const [departureDates, setDepartureDates] = useState<string[]>([]);
@@ -223,8 +241,11 @@ export default function TripCreationClient({ organization }: TripCreationClientP
     }
   };
 
-  const validate = (): boolean => {
+  const validate = (submit: boolean): boolean => {
     const next: Partial<Record<FieldError, string>> = {};
+    // The departure point and time are needed to confirm (the API checks them again); a draft may wait.
+    const departureIssue = meetingProblem(departure, false);
+    if (submit && departureIssue) next.departure = tOnb(`meeting.errors.${departureIssue.key}`);
     if (!title.trim()) next.title = t("create.errors.titleRequired");
     if (!isTripType(tripType)) next.tripType = t("create.errors.tripTypeRequired");
     if (!(minGroupSize >= 1) || minGroupSize > maxGroupSize) {
@@ -241,16 +262,29 @@ export default function TripCreationClient({ organization }: TripCreationClientP
       setCurrentStep(1);
       return false;
     }
-    if (next.groupSize || next.price) {
+    if (next.groupSize || next.price || next.departure) {
       setCurrentStep(3);
       return false;
     }
     return true;
   };
 
-  // Publish handler
-  const handlePublish = async (status: "active" | "draft" = "active") => {
-    if (!validate()) return;
+  /** Readable list of the fields a refusal names (params.fields), in the host's language. */
+  const fieldNames = (raw: unknown) =>
+    String(raw ?? "")
+      .split(",")
+      .map((f) => f.trim())
+      .filter(Boolean)
+      .map((id) => (tOnb.has(`fields.${id}`) ? tOnb(`fields.${id}`) : id))
+      .join(", ");
+
+  /**
+   * Save the circuit: always a draft first. "Confirm and submit" (submit) is
+   * the explicit go-ahead that then sends it to the BLADUS team for review.
+   */
+  const handlePublish = async (mode: "submit" | "draft" = "submit") => {
+    const submit = mode === "submit";
+    if (!validate(submit)) return;
 
     setIsSubmitting(true);
     try {
@@ -266,21 +300,47 @@ export default function TripCreationClient({ organization }: TripCreationClientP
         minGroupSize,
         maxGroupSize,
         pricePerPerson,
-        meetingPoint,
-        city,
+        meetingPoint: departure.address.trim(),
+        city: city && locationValue ? `${city}, ${locationValue}` : city,
         locationValue,
+        communeId: departure.place.communeId ?? undefined,
+        latlng: departure.place.latlng ?? undefined,
+        departureTime: departure.startTime || undefined,
+        returnTime: departure.endTime || undefined,
+        attributes: {
+          transport_included: tripAttrs.transport_included,
+          accommodation_included: tripAttrs.accommodation_included,
+          meals_included: tripAttrs.meals_included,
+          ...(tripAttrs.difficulty ? { difficulty: tripAttrs.difficulty } : {}),
+        },
         inclusions,
         exclusions,
         cancellationPolicy,
-        status,
+        submit,
         departureDates,
       });
       if (!result.ok) {
-        toast.error(actionErrorText(result));
+        const fields = fieldNames(result.params?.fields);
+        toast.error(fields ? `${actionErrorText(result)} ${tOnb("errors.fields", { fields })}` : actionErrorText(result), {
+          autoClose: 9000,
+        });
         return;
       }
 
-      toast.success(status === "active" ? t("create.toast.published") : t("create.toast.drafted"));
+      if (result.data.submitError) {
+        const refusal = result.data.submitError;
+        const fields = fieldNames(refusal.fields.join(","));
+        toast.warn(
+          tOnb("create.submitRefused", {
+            reason: fields
+              ? `${actionErrorText({ code: refusal.code })} ${tOnb("errors.fields", { fields })}`
+              : actionErrorText({ code: refusal.code }),
+          }),
+          { autoClose: 9000 },
+        );
+      } else {
+        toast.success(result.data.submitted ? tOnb("create.submittedTitle") : t("create.toast.drafted"));
+      }
 
       router.push("/host/agency/trips");
       router.refresh();
@@ -297,6 +357,7 @@ export default function TripCreationClient({ organization }: TripCreationClientP
     tripType: { id: fid("trip-type-0"), step: 1 },
     groupSize: { id: fid("min-group"), step: 3 },
     price: { id: fid("price"), step: 3 },
+    departure: { id: "trip-departure-wilaya", step: 3 },
   };
 
   const focusField = (field: FieldError) => {
@@ -606,23 +667,20 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                           error={errors.tripType}
                         />
                       </fieldset>
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <Input
-                          id={fid("city")}
-                          label={t("create.basics.city")}
-                          value={city}
-                          aria-required="true"
-                          onChange={(e) => setCity(e.target.value)}
-                          prefix={<BrandPinIcon size={16} aria-hidden="true" />}
+                      <fieldset className="space-y-2">
+                        <legend className="flex items-center gap-2 text-meta font-semibold text-primary-700">
+                          <BrandPinIcon size={16} aria-hidden="true" />
+                          {tOnb("trip.startPlace")}
+                        </legend>
+                        <GeoPlacePicker
+                          idPrefix="trip-start"
+                          value={departure.place}
+                          onChange={(place) => {
+                            updateDeparture({ place });
+                            clearError("departure");
+                          }}
                         />
-                        <Input
-                          id={fid("location")}
-                          label={t("create.basics.location")}
-                          value={locationValue}
-                          aria-required="true"
-                          onChange={(e) => setLocationValue(e.target.value)}
-                        />
-                      </div>
+                      </fieldset>
                       <Textarea
                         id={fid("description")}
                         label={t("create.basics.description")}
@@ -851,15 +909,27 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                         </div>
                       </div>
 
-                      <Input
-                        id={fid("meeting")}
-                        label={t("create.logistics.meetingPoint")}
-                        value={meetingPoint}
-                        aria-required="true"
-                        helper={t("create.logistics.meetingPointPlaceholder")}
-                        onChange={(e) => setMeetingPoint(e.target.value)}
-                        prefix={<BrandPinIcon size={16} aria-hidden="true" />}
-                      />
+                      <Card as="section" variant="sunken" padding="md" className="space-y-4">
+                        <div>
+                          <h3 className="text-title text-primary-900">{tOnb("trip.departureTitle")}</h3>
+                          <p className="mt-1 text-meta text-primary-600">{tOnb("trip.departureHelp")}</p>
+                        </div>
+                        <ExperienceMeetingFields
+                          idPrefix="trip-departure"
+                          value={departure}
+                          onChange={(patch) => {
+                            updateDeparture(patch);
+                            clearError("departure");
+                          }}
+                          invalid={() => Boolean(errors.departure)}
+                          endLabel={tOnb("trip.returnTime")}
+                        />
+                        {errors.departure && (
+                          <p role="alert" className="text-meta font-medium text-accent-700">
+                            {errors.departure}
+                          </p>
+                        )}
+                      </Card>
 
                       <Card as="section" variant="sunken" padding="md" className="space-y-4">
                         <h3 className="text-title text-primary-900">{t("create.logistics.departures")}</h3>
@@ -917,6 +987,33 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                       {listEditor("included", inclusions, setInclusions, newInclusion, setNewInclusion, handleAddInclusion)}
                       {listEditor("excluded", exclusions, setExclusions, newExclusion, setNewExclusion, handleAddExclusion)}
                     </div>
+                    <Card as="section" variant="sunken" padding="md" className="space-y-4">
+                      <h3 className="text-title text-primary-900">{tOnb("trip.factsTitle")}</h3>
+                      {(["transport_included", "accommodation_included", "meals_included"] as const).map((key) => (
+                        <Switch
+                          key={key}
+                          id={fid(key)}
+                          label={tOnb(`trip.facts.${key}`)}
+                          checked={tripAttrs[key]}
+                          onCheckedChange={(on) => setTripAttrs((prev) => ({ ...prev, [key]: on }))}
+                        />
+                      ))}
+                      <Select
+                        id={fid("difficulty")}
+                        label={tOnb("trip.difficulty")}
+                        value={tripAttrs.difficulty}
+                        onChange={(e) =>
+                          setTripAttrs((prev) => ({ ...prev, difficulty: e.target.value as typeof prev.difficulty }))
+                        }
+                      >
+                        <option value="">{tOnb("trip.difficultyNone")}</option>
+                        {(["easy", "moderate", "challenging"] as const).map((d) => (
+                          <option key={d} value={d}>
+                            {tOnb(`trip.difficulties.${d}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Card>
                     <RadioGroup
                       legend={t("create.inclusions.policy")}
                       name={fid("policy")}
@@ -951,6 +1048,14 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                             [t("create.review.rate"), t("create.review.ratePerPerson", { price: formatDzd(pricePerPerson, locale) })],
                             [t("create.review.itinerary"), t("create.review.daysPlanned", { count: itinerary.length })],
                             [t("create.review.policy"), policyLabel(cancellationPolicy)],
+                            [
+                              tOnb("trip.reviewDeparture"),
+                              [departure.address, city, locationValue].filter(Boolean).join(", ") || "-",
+                            ],
+                            [
+                              tOnb("trip.reviewDepartureTime"),
+                              departure.startTime ? `${departure.startTime}${departure.endTime ? ` - ${departure.endTime}` : ""}` : "-",
+                            ],
                           ].map(([label, value]) => (
                             <div key={label}>
                               <dt className="text-meta text-primary-600">{label}</dt>
@@ -964,6 +1069,9 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                             strong: (chunks) => <strong className="font-semibold text-primary-800">{chunks}</strong>,
                           })}
                         </p>
+                        <p className="rounded-xl bg-tertiary-100 px-4 py-3 text-meta text-primary-800">
+                          {tOnb("create.confirmBody")}
+                        </p>
                         <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
                           <Button variant="tertiary" size="md" onClick={() => handlePublish("draft")} disabled={isSubmitting}>
                             {t("create.review.saveAsDraft")}
@@ -971,11 +1079,11 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                           <Button
                             variant="primary"
                             size="md"
-                            onClick={() => handlePublish("active")}
+                            onClick={() => handlePublish("submit")}
                             loading={isSubmitting}
                             leadingIcon={<BrandSparklesIcon size={16} aria-hidden="true" />}
                           >
-                            {isSubmitting ? t("create.review.publishing") : t("create.review.publishToDarna")}
+                            {isSubmitting ? t("create.review.publishing") : tOnb("create.confirmSubmit")}
                           </Button>
                         </div>
                       </Card>
@@ -1027,11 +1135,11 @@ export default function TripCreationClient({ organization }: TripCreationClientP
             <Button
               variant="primary"
               size="md"
-              onClick={() => handlePublish("active")}
+              onClick={() => handlePublish("submit")}
               loading={isSubmitting}
               leadingIcon={<BrandCheckIcon size={16} aria-hidden="true" />}
             >
-              {isSubmitting ? t("create.review.publishing") : t("create.review.publishCircuit")}
+              {isSubmitting ? t("create.review.publishing") : tOnb("create.confirmSubmit")}
             </Button>
           )}
         </div>

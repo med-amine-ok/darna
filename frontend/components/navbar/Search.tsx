@@ -8,13 +8,15 @@ import { BrandSearchIcon, BrandPinIcon } from "@/components/icons";
 import { Range } from "react-date-range";
 import { useLocale, useTranslations } from "next-intl";
 import { useVertical } from "@/hook/useVertical";
+import type { ListingVertical } from "@/types";
 import { useDismiss } from "@/hook/useDismiss";
 import { useDestinationLabel } from "@/hook/useDestinationLabel";
 import { shortDayLabel } from "@/components/search/dateLabels";
 import { Popover, cn } from "@/components/ui";
 import { dur, ease, spring } from "@/lib/motion";
 
-import WherePopover, { DestinationItem } from "./search/WherePopover";
+import WherePopover from "./search/WherePopover";
+import { formatDays, parseDays, placeFromParams, placeToQuery, type SearchPlace } from "@/components/search/searchPlace";
 import WhenPopover, { type FlexDays } from "./search/WhenPopover";
 import WhoPopover, { DEFAULT_PARTY, partyGuests, type Party } from "./search/WhoPopover";
 import TypePopover from "./search/TypePopover";
@@ -41,6 +43,9 @@ const segmentBase =
  * from the corner nearest their segment. On the home hero it morphs with scroll; elsewhere
  * it rests as a compact pill that expands into the full bar when clicked.
  */
+/** Verticals the search URL may carry in ?vertical= (the header bar follows it). */
+const URL_VERTICALS: string[] = ["home", "hotel", "experience", "trip", "vehicle"];
+
 export default function Search({ isHero = false, scrollProgress = 0, inline = false, onExpandedChange }: SearchProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -50,13 +55,22 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
   const t = useTranslations("search");
   const destinationLabel = useDestinationLabel();
   const activeVertical = useVertical((s) => s.activeVertical);
+  const setActiveVertical = useVertical((s) => s.setActiveVertical);
 
   const [activePopover, setActivePopover] = useState<PopoverType>(null);
   const [expanded, setExpanded] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLButtonElement>(null);
 
-  const [destination, setDestination] = useState<string>(searchParams?.get("destination") || "");
+  // Where: the chosen place (commune, wilaya, current location or text) and the text in the field.
+  const [place, setPlace] = useState<SearchPlace | null>(() => placeFromParams((k) => searchParams?.get(k)));
+  const [query, setQuery] = useState<string>(() => (place && place.kind !== "near" ? place.label : ""));
+  const onQueryChange = useCallback((value: string) => {
+    setQuery(value);
+    setPlace(value.trim() ? { kind: "text", label: value } : null);
+  }, []);
+  // Experiences: separate days (dates=2026-12-03,2026-12-06) instead of a range.
+  const [days, setDays] = useState<Date[]>(() => parseDays(searchParams?.get("dates")));
   const [dateRange, setDateRange] = useState<Range>({
     startDate: searchParams?.get("startDate") ? new Date(searchParams.get("startDate")!) : undefined,
     endDate: searchParams?.get("endDate") ? new Date(searchParams.get("endDate")!) : undefined,
@@ -72,6 +86,26 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
     const children = num("children", 0);
     return { adults: num("adults", Math.max(1, guests - children)), children, infants: num("infants", 0), pets: num("pets", 0), rooms: num("rooms", 1) };
   });
+  // The header bar stays mounted across client navigations: follow the URL when it changes
+  // (e.g. after searching from the home hero) so the summary shows the current place and dates.
+  const paramsKey = searchParams?.toString() ?? "";
+  const lastParamsKey = useRef(paramsKey);
+  useEffect(() => {
+    if (lastParamsKey.current === paramsKey) return;
+    lastParamsKey.current = paramsKey;
+    const get = (k: string) => searchParams?.get(k);
+    const next = placeFromParams(get);
+    setPlace(next);
+    setQuery(next && next.kind !== "near" ? next.label : "");
+    setDays(parseDays(get("dates")));
+    const urlVertical = get("vertical");
+    if (urlVertical && URL_VERTICALS.includes(urlVertical)) setActiveVertical(urlVertical as ListingVertical);
+    setDateRange({
+      startDate: get("startDate") ? new Date(get("startDate")!) : undefined,
+      endDate: get("endDate") ? new Date(get("endDate")!) : undefined,
+      key: "selection",
+    });
+  }, [paramsKey, searchParams, setActiveVertical]);
   const guestCount = partyGuests(party);
   const [types, setTypes] = useState<string[]>(() =>
     (searchParams?.get("expType") || searchParams?.get("tripType") || "").split(",").filter(Boolean)
@@ -113,8 +147,14 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
     trip: tNav("tabTrips"),
   };
 
-  const formattedDates =
-    dateRange.startDate && dateRange.endDate
+  const pickDays = vertical === "experience";
+  const formattedDates = pickDays
+    ? days.length === 0
+      ? ""
+      : days.length <= 2
+        ? days.map((d) => shortDayLabel(d, locale)).join(", ")
+        : `${shortDayLabel(days[0], locale)} · ${t("days.count", { count: days.length })}`
+    : dateRange.startDate && dateRange.endDate
       ? tCommon("dateRange", { start: shortDayLabel(dateRange.startDate, locale), end: shortDayLabel(dateRange.endDate, locale) }) +
         (flexDays ? ` · ${t("flex.short", { count: flexDays })}` : "")
       : "";
@@ -142,17 +182,26 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
           .filter(Boolean)
           .join(" · ");
 
-  const destinationText = destination ? destinationLabel(destination) : "";
+  const destinationText = !place
+    ? ""
+    : place.kind === "near"
+      ? t("where.nearMe")
+      : place.kind === "text"
+        ? destinationLabel(place.label)
+        : place.label;
 
   const handleSearch = useCallback(
     (e?: React.MouseEvent) => {
       e?.stopPropagation();
       collapse();
-      const query = new URLSearchParams();
-      if (destination) query.set("destination", destination);
+      const query = new URLSearchParams(placeToQuery(place));
       if (activeVertical) query.set("vertical", activeVertical);
-      if (dateRange.startDate) query.set("startDate", dateRange.startDate.toISOString());
-      if (dateRange.endDate) query.set("endDate", dateRange.endDate.toISOString());
+      if (pickDays) {
+        if (days.length) query.set("dates", formatDays(days));
+      } else {
+        if (dateRange.startDate) query.set("startDate", dateRange.startDate.toISOString());
+        if (dateRange.endDate) query.set("endDate", dateRange.endDate.toISOString());
+      }
       if (guestCount > 1) query.set("guests", guestCount.toString());
       if (!partyIsDefault && vertical !== "vehicle") {
         query.set("adults", String(party.adults));
@@ -164,11 +213,12 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
       if (typeVertical && activeTypes.length) query.set(typeVertical === "experience" ? "expType" : "tripType", activeTypes.join(","));
       router.push(`/search?${query.toString()}`);
     },
-    [destination, activeVertical, dateRange, guestCount, party, partyIsDefault, vertical, typeVertical, activeTypes, router, collapse]
+    [place, activeVertical, pickDays, days, dateRange, guestCount, party, partyIsDefault, vertical, typeVertical, activeTypes, router, collapse]
   );
 
-  const handleSelectDestination = (item: DestinationItem) => {
-    setDestination(item.name);
+  const handleSelectDestination = (next: SearchPlace) => {
+    setPlace(next);
+    setQuery(next.kind === "near" ? "" : next.label);
     setActivePopover("when");
   };
 
@@ -264,7 +314,7 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
               className="p-3 rounded-3xl shadow-e4 mt-1"
               trigger={segment("where", labels.whereTitle, destinationText, labels.wherePlaceholder, true)}
             >
-              <WherePopover query={destination} onQueryChange={setDestination} onSelect={handleSelectDestination} placeholder={labels.wherePlaceholder} />
+              <WherePopover query={query} onQueryChange={onQueryChange} onSelect={handleSelectDestination} placeholder={labels.wherePlaceholder} />
             </Popover>
 
             {divider(activePopover === "where" || activePopover === "when")}
@@ -281,11 +331,14 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
               <WhenPopover
                 dateRange={dateRange}
                 onChangeDateRange={setDateRange}
-                onClear={() => setDateRange({ startDate: undefined, endDate: undefined, key: "selection" })}
+                onClear={() => (pickDays ? setDays([]) : setDateRange({ startDate: undefined, endDate: undefined, key: "selection" }))}
                 onApply={() => setActivePopover("who")}
                 label={labels.whenPlaceholder}
                 flexDays={flexDays}
                 onFlexDaysChange={setFlexDays}
+                mode={pickDays ? "days" : "range"}
+                days={days}
+                onChangeDays={setDays}
               />
             </Popover>
 

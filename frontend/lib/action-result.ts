@@ -117,6 +117,11 @@ export const ERROR_CODES = [
   "TRIP_TYPE_REQUIRED",
   "EXPERIENCE_TYPE_REQUIRED",
   "LISTING_INCOMPLETE",
+  // Host verification and creation (solo application, drafts)
+  "HOST_NOT_APPROVED",
+  "APPLICATION_INCOMPLETE",
+  "APPLICATION_LOCKED",
+  "INVALID_FIELDS",
 ] as const;
 
 export type ActionErrorCode = (typeof ERROR_CODES)[number];

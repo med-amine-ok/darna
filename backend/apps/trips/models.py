@@ -47,13 +47,21 @@ class Trip(UUIDModel, TimeStampedModel, SoftDeleteModel):
     price_per_person_minor = models.BigIntegerField()
     inclusions = models.JSONField(default=list, blank=True, help_text="What the price includes, list of short texts.")
     exclusions = models.JSONField(default=list, blank=True, help_text="What it does not include.")
+    attributes = models.JSONField(
+        default=dict, blank=True,
+        help_text="Search facts (transport, accommodation, meals included, difficulty), keys in catalog/attributes.py.",
+    )
     start_commune = models.ForeignKey(
         "geo.Commune", on_delete=models.PROTECT, null=True, blank=True, related_name="+",
         help_text="Required before submitting.",
     )
     meeting_point_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     meeting_point_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    meeting_point_text = models.CharField(max_length=255, blank=True)
+    meeting_point_text = models.CharField(max_length=255, blank=True, help_text="Address of the departure point.")
+    departure_time = models.TimeField(
+        null=True, blank=True, help_text="Meeting time at the departure point on the first day (local time)."
+    )
+    return_time = models.TimeField(null=True, blank=True, help_text="Expected return time on the last day.")
     cancellation_policy = models.ForeignKey(
         "catalog.CancellationPolicy", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
     )

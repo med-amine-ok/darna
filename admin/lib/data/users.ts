@@ -2,7 +2,14 @@ import "server-only";
 
 import { api, apiOrNull } from "@/lib/api/client";
 import { emptyPage, fetchPage, logReadError, write } from "@/lib/api/mapping";
-import { toDataRequest, toGuestUser, type ApiAdminUser, type ApiDataRequest, type DataRequest } from "@/lib/api/users";
+import {
+  toDataRequest,
+  toGuestUser,
+  type ApiAdminUser,
+  type ApiAdminUserProfile,
+  type ApiDataRequest,
+  type DataRequest,
+} from "@/lib/api/users";
 import type { AdminActor, GuestStatus, GuestUser, PaginatedResult } from "@/lib/types";
 import { DomainError } from "./errors";
 
@@ -97,6 +104,20 @@ export async function getUserById(id: string): Promise<GuestUser | null> {
     return raw ? toGuestUser(raw) : null;
   } catch (error) {
     logReadError("admin user", error);
+    return null;
+  }
+}
+
+/**
+ * Full profile of one person for the admin profile page (identity, contact,
+ * roles, host accounts, documents, listings, bookings, reviews, wallets,
+ * moderation, activity). Null for unknown ids and staff accounts.
+ */
+export async function getUserProfile(id: string): Promise<ApiAdminUserProfile | null> {
+  try {
+    return await apiOrNull<ApiAdminUserProfile>(`/admin/users/${encodeURIComponent(id)}/profile`);
+  } catch (error) {
+    logReadError("admin user profile", error);
     return null;
   }
 }

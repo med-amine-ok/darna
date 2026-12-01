@@ -225,5 +225,29 @@
     "pets": "Pets",
     "petsHint": "Bringing a service animal? No need to count it."
   },
-  "petCount": "{count, plural, one {# pet} other {# pets}}"
+  "petCount": "{count, plural, one {# pet} other {# pets}}",
+  "where": {
+    "currentLocation": "Use my current location",
+    "currentLocationHint": "Search around where you are",
+    "locating": "Finding your location…",
+    "nearMe": "Near my location",
+    "errorDenied": "Location access is blocked. Allow it in your browser settings, or type a place.",
+    "errorUnavailable": "We couldn't find your location. Try again or type a place.",
+    "errorTimeout": "Finding your location took too long. Try again.",
+    "errorUnsupported": "Your browser can't share your location. Type a place instead.",
+    "wilayas": "Wilayas",
+    "communes": "Communes",
+    "wholeWilaya": "Whole wilaya",
+    "communeIn": "{wilaya} ({code})",
+    "searching": "Searching places…",
+    "searchFailed": "Place search is unavailable right now. Popular destinations are shown instead.",
+    "useText": "Search for “{query}”",
+    "resultsCount": "{count, plural, =0 {No places found} one {# place found} other {# places found}}"
+  },
+  "days": {
+    "label": "Pick one or more days",
+    "hint": "Tap days to add or remove them",
+    "count": "{count, plural, one {# day} other {# days}}",
+    "selected": "Selected: {days}"
+  }
 }

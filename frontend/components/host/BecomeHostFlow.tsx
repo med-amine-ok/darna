@@ -16,10 +16,27 @@ import {
   completeHostOnboardingAction,
   discardHostDraftAction,
   saveHostDraftAction,
+  saveSoloApplicationAction,
   type HostOnboardingInput,
 } from "@/app/actions/host";
-import { createMyListingAction } from "@/app/actions/listings";
+import { createMyListingAction, type CreatedListingResult } from "@/app/actions/listings";
 import type { ActionResult } from "@/lib/action-result";
+import type { IndividualApplication } from "@/lib/api/host-application";
+import SoloApplicationSteps, {
+  EMPTY_SOLO_FORM,
+  SOLO_FIELD_STEP,
+  SOLO_STEPS,
+  soloStepProblem,
+  type SoloForm,
+} from "./onboarding/SoloApplicationSteps";
+import ExperienceMeetingFields, { meetingProblem, type MeetingInfo } from "./onboarding/ExperienceMeetingFields";
+import { EMPTY_GEO_PLACE } from "./onboarding/GeoPlacePicker";
+import ListingAttributesFields, {
+  DEFAULT_LISTING_ATTRIBUTES,
+  attributesPayload,
+  attributesProblem,
+  type ListingAttributes,
+} from "./onboarding/ListingAttributesFields";
 import {
   EXPERIENCE_TYPES,
   EXPERIENCE_TYPE_LABELS,
@@ -124,6 +141,30 @@ interface BecomeHostFlowProps {
     stepIndex: number;
     answers: Record<string, unknown>;
   } | null;
+  /** The solo host application already started (identity, status, admin note), to continue or resubmit. */
+  soloApplication?: IndividualApplication | null;
+}
+
+type FlowName = "none" | "individual" | "solo" | "agency" | "hotel" | "hostel";
+
+/**
+ * A wizard position as a history key: "0" (chooser), "3" (listing wizard
+ * step 3), "agency" / "agency-2" (staged flows: first step / step n).
+ * The solo host application uses "individual" so the URL reads naturally.
+ */
+function parseStepKey(raw: string | null | undefined, isCreate: boolean): { flow: FlowName; step: number } {
+  const key = (raw ?? "").trim();
+  if (!key || key === "0") return { flow: "none", step: 0 };
+  if (/^\d+$/.test(key)) {
+    const n = parseInt(key, 10);
+    // Onboarding no longer has listing steps: a solo host sends their identity first.
+    return isCreate ? { flow: "individual", step: n } : { flow: "solo", step: 1 };
+  }
+  const m = /^(individual|solo|agency|hotel|hostel)(?:-(\d+))?$/.exec(key);
+  if (!m) return { flow: "none", step: 0 };
+  const step = m[2] ? Math.max(1, parseInt(m[2], 10)) : 1;
+  const flow = m[1] === "individual" || m[1] === "solo" ? (isCreate ? "individual" : "solo") : (m[1] as FlowName);
+  return { flow, step };
 }
 
 /** Default listing type (category value) when a vertical is picked. */
@@ -174,6 +215,7 @@ export default function BecomeHostFlow({
   initialOffer = null,
   flowSteps,
   initialDraft = null,
+  soloApplication = null,
 }: BecomeHostFlowProps) {
   const isCreate = mode === "create";
   // Create mode: what this workspace may publish. Onboarding: individuals only get homes and vehicles.
@@ -189,39 +231,44 @@ export default function BecomeHostFlow({
   const t = useTranslations("hostFlow");
   const tAgency = useTranslations("agencyRegistration");
   const tCommon = useTranslations("common");
+  const tOnb = useTranslations("hostOnboarding");
   const errorText = useActionError();
   const openLoginModal = useLoginModal((s) => s.onOpen);
   const isRtl = useIsRtl();
 
   // Mode: "none" (host type selection), "individual" (12 steps), "agency" (5 steps), "hotel" (7 steps), "hostel" (7 steps)
+  const initialPosition = parseStepKey(initialStep, isCreate);
   const [currentStep, setCurrentStep] = useState<number>(() => {
-    if (isCreate) return startOffer && startOffer !== "hotel" ? 2 : 0;
-    const parsed = parseInt(initialStep, 10);
-    return isNaN(parsed) ? 0 : parsed;
+    if (isCreate) {
+      if (initialPosition.flow === "individual" && initialPosition.step >= 2) return initialPosition.step;
+      return startOffer && startOffer !== "hotel" ? 2 : 0;
+    }
+    return 0;
   });
 
   const [hostType, setHostType] = useState<
     "individual" | "agency" | "hotel" | "hostel" | null
   >(isCreate ? workspaceType : initialHostType);
-  const [activeFlow, setActiveFlow] = useState<
-    "none" | "individual" | "agency" | "hotel" | "hostel"
-  >(() => {
+  const [activeFlow, setActiveFlow] = useState<FlowName>(() => {
     if (isCreate) {
       if (startOffer === "hotel") return workspaceType === "hostel" ? "hostel" : "hotel";
+      if (initialPosition.flow === "individual") return "individual";
+      // A reload on /host/listings/new?step=hotel-3 stays in the property wizard of this workspace.
+      if ((initialPosition.flow === "hotel" || initialPosition.flow === "hostel") && (workspaceType === "hotel" || workspaceType === "hostel")) {
+        return workspaceType;
+      }
       return startOffer ? "individual" : "none";
     }
-    if (initialStep === "agency") return "agency";
-    if (initialStep === "hotel") return "hotel";
-    if (initialStep === "hostel") return "hostel";
-    const parsed = parseInt(initialStep, 10);
-    if (!isNaN(parsed) && parsed > 0) return "individual";
-    return "none";
+    return initialPosition.flow;
   });
 
   const isAgencyFlow = activeFlow === "agency";
   const isHotelFlow = activeFlow === "hotel";
   const isHostelFlow = activeFlow === "hostel";
-  const isOrgFlow = isAgencyFlow || isHotelFlow || isHostelFlow;
+  /** Onboarding of a solo host: identity first, listings only after approval. */
+  const isSoloFlow = activeFlow === "solo";
+  /** A staged flow with its own step counter (organisation registration or the solo application). */
+  const isOrgFlow = isAgencyFlow || isHotelFlow || isHostelFlow || isSoloFlow;
 
   // Dynamic Onboarding Config State (Section 7)
   const [configuredSteps, setConfiguredSteps] = useState<
@@ -314,8 +361,42 @@ export default function BecomeHostFlow({
     "flexible" | "moderate" | "strict"
   >("flexible");
 
+  // Solo host application (identity), restored from the server when it was started.
+  const [soloStep, setSoloStep] = useState<number>(() =>
+    initialPosition.flow === "solo" ? Math.min(SOLO_STEPS, initialPosition.step) : 1,
+  );
+  const [soloForm, setSoloForm] = useState<SoloForm>(() =>
+    soloApplication
+      ? {
+          fullName: soloApplication.fullName,
+          birthDate: soloApplication.birthDate,
+          phone: soloApplication.phone,
+          idDocumentType: soloApplication.idDocumentType || "national_id",
+          idDocumentNumber: soloApplication.idDocumentNumber,
+          idDocumentUrl: soloApplication.idDocumentUrl,
+          place: {
+            ...EMPTY_GEO_PLACE,
+            wilayaCode: soloApplication.wilayaCode,
+            communeId: soloApplication.communeId,
+            communeName: soloApplication.communeName,
+          },
+          addressLine: soloApplication.addressLine,
+        }
+      : EMPTY_SOLO_FORM,
+  );
+  const updateSolo = (patch: Partial<SoloForm>) => setSoloForm((prev) => ({ ...prev, ...patch }));
+
+  // Experience meeting point and times (create mode, experiences).
+  const [meeting, setMeeting] = useState<MeetingInfo>({ place: EMPTY_GEO_PLACE, address: "", startTime: "09:00", endTime: "12:00" });
+  const updateMeeting = (patch: Partial<MeetingInfo>) => setMeeting((prev) => ({ ...prev, ...patch }));
+  // Search facts of the new offer (smoking, board, languages, vehicle details...).
+  const [attrs, setAttrs] = useState<ListingAttributes>(DEFAULT_LISTING_ATTRIBUTES);
+  const updateAttrs = (patch: Partial<ListingAttributes>) => setAttrs((prev) => ({ ...prev, ...patch }));
+
   // Agency Registration Form State
-  const [agencyStep, setAgencyStep] = useState<number>(1);
+  const [agencyStep, setAgencyStep] = useState<number>(() =>
+    initialPosition.flow === "agency" ? Math.min(AGENCY_STEPS, initialPosition.step) : 1,
+  );
   const [businessName, setBusinessName] = useState<string>("");
   const [businessType, setBusinessType] = useState<string>(
     "Licensed Tourism Agency",
@@ -330,7 +411,9 @@ export default function BecomeHostFlow({
   ]);
 
   // Hotel Registration Form State (Section 2)
-  const [hotelStep, setHotelStep] = useState<number>(1);
+  const [hotelStep, setHotelStep] = useState<number>(() =>
+    initialPosition.flow === "hotel" ? Math.min(HOTEL_STEPS, initialPosition.step) : 1,
+  );
   const [hotelName, setHotelName] = useState<string>("");
   const [hotelStarRating, setHotelStarRating] = useState<number>(5);
   const [hotelTotalRooms] = useState<number>(48);
@@ -371,7 +454,9 @@ export default function BecomeHostFlow({
   ]);
 
   // Hostel Registration Form State (Section 2)
-  const [hostelStep, setHostelStep] = useState<number>(1);
+  const [hostelStep, setHostelStep] = useState<number>(() =>
+    initialPosition.flow === "hostel" ? Math.min(HOSTEL_STEPS, initialPosition.step) : 1,
+  );
   const [hostelName, setHostelName] = useState<string>("");
   const [hostelCity, setHostelCity] = useState<string>("Algiers");
   const [hostelWilaya, setHostelWilaya] = useState<string>("Algiers");
@@ -418,9 +503,14 @@ export default function BecomeHostFlow({
   const [isSubmitting, setIsSubmitting] = useState(false);
   /** Success message once the server accepted onboarding (shows the celebration screen). */
   const [completed, setCompleted] = useState<string | null>(null);
+  /** Text under the celebration title (what happens next), when it differs from the default. */
+  const [completedNote, setCompletedNote] = useState<string | null>(null);
   const [isExitDialogOpen, setIsExitDialogOpen] = useState(false);
   const [stepError, setStepError] = useState<StepError | null>(null);
   const invalid = (field: string) => Boolean(stepError?.fields.includes(field));
+
+  /** Set when a position change must replace the current history entry (draft restored on open). */
+  const replaceNextHistory = useRef(false);
 
   // On every step change: clear the previous step's errors and move focus to the new heading.
   const mainRef = useRef<HTMLElement>(null);
@@ -432,7 +522,7 @@ export default function BecomeHostFlow({
       return;
     }
     mainRef.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus();
-  }, [activeFlow, currentStep, agencyStep, hotelStep, hostelStep]);
+  }, [activeFlow, currentStep, agencyStep, hotelStep, hostelStep, soloStep]);
 
   // Restore the draft saved on the server (answers are keyed by flow field id = the state names below).
   useEffect(() => {
@@ -500,9 +590,11 @@ export default function BecomeHostFlow({
       if (initialStep === "0" || !initialStep) {
         const step = initialDraft.stepIndex + 1;
         setHostType(initialDraft.hostType);
+        replaceNextHistory.current = true;
         if (initialDraft.hostType === "individual") {
-          setActiveFlow("individual");
-          setCurrentStep(Math.max(1, step));
+          // Solo hosts now start with their identity (listings come after approval).
+          setActiveFlow("solo");
+          setSoloStep(1);
         } else {
           setActiveFlow(initialDraft.hostType);
           if (initialDraft.hostType === "agency") setAgencyStep(Math.max(1, step));
@@ -575,6 +667,7 @@ export default function BecomeHostFlow({
 
   /** Position of the screen in the flow (0-based), for the server draft. */
   const flowStepIndex = () => {
+    if (isSoloFlow) return soloStep - 1;
     if (isAgencyFlow) return agencyStep - 1;
     if (isHotelFlow) return hotelStep - 1;
     if (isHostelFlow) return hostelStep - 1;
@@ -601,7 +694,9 @@ export default function BecomeHostFlow({
     if (isSavingDraft) return;
     setIsSavingDraft(true);
     try {
-      const result = await saveHostDraftAction(flowHostType, flowStepIndex(), collectAnswers());
+      const result = isSoloFlow
+        ? await saveSoloApplicationAction(soloPayload(), false)
+        : await saveHostDraftAction(flowHostType, flowStepIndex(), collectAnswers());
       if (!result.ok) {
         if (result.code === "UNAUTHENTICATED") openLoginModal();
         toast.error(errorText(result));
@@ -706,15 +801,111 @@ export default function BecomeHostFlow({
   const submitOnboarding = (input: HostOnboardingInput, successMessage: string, options?: { autoRedirect?: boolean }) =>
     submitWith(() => completeHostOnboardingAction(input), successMessage, options);
 
-  /** Create mode: publishes one listing for the current workspace (rules checked on the server). */
-  const submitListing = (listing: Record<string, unknown>) =>
-    submitWith(() => createMyListingAction(listing), t("create.published"));
+  /** Readable list of the fields named by a refusal (params.fields), in the host's language. */
+  const fieldNames = (raw: unknown): string => {
+    const ids = String(raw ?? "").split(",").map((f) => f.trim()).filter(Boolean);
+    return ids.map((id) => (tOnb.has(`fields.${id}`) ? tOnb(`fields.${id}`) : id)).join(", ");
+  };
+  /** The translated refusal plus the fields it names, so the host knows exactly what to fix. */
+  const describeFailure = (result: { code: string; params?: Record<string, string | number> }) => {
+    const base = errorText(result as Parameters<typeof errorText>[0]);
+    const fields = fieldNames(result.params?.fields);
+    return fields ? `${base} ${tOnb("errors.fields", { fields })}` : base;
+  };
+
+  /**
+   * Create mode: saves one listing for the current workspace as a DRAFT, and
+   * sends it to review only when the host pressed "Confirm and submit"
+   * (`submit`). Rules are checked on the server; a refused confirm keeps the
+   * draft and says what is missing.
+   */
+  const submitListing = async (listing: Record<string, unknown>, submit: boolean) => {
+    setIsSubmitting(true);
+    let result: ActionResult<CreatedListingResult>;
+    try {
+      result = await createMyListingAction({ ...listing, submit });
+    } catch {
+      toast.error(t("errors.generic"));
+      setIsSubmitting(false);
+      return;
+    }
+    setIsSubmitting(false);
+    if (!result.ok) {
+      if (result.code === "UNAUTHENTICATED") openLoginModal();
+      const message = describeFailure(result);
+      setStepError({ message, fields: [] });
+      toast.error(message);
+      return;
+    }
+    const created = result.data;
+    if (created.submitError) {
+      toast.warn(
+        tOnb("create.submitRefused", {
+          reason: describeFailure({ code: created.submitError.code, params: { fields: created.submitError.fields.join(",") } }),
+        }),
+        { autoClose: 9000 },
+      );
+    }
+    setCompletedNote(created.submitted ? tOnb("create.submittedNote") : tOnb("create.draftNote"));
+    setCompleted(created.submitted ? tOnb("create.submittedTitle") : tOnb("create.draftTitle"));
+    redirectTimer.current = setTimeout(goToWorkspace, 6000);
+  };
 
   /** Hotel/hostel: registers the organization (onboarding) or only adds the property (create mode). */
   const submitOrgOrProperty = (input: HostOnboardingInput & { property?: unknown }, successMessage: string) =>
     isCreate && "property" in input && input.property && typeof input.property === "object"
-      ? submitListing(input.property as Record<string, unknown>)
+      ? submitListing(input.property as Record<string, unknown>, confirmRef.current)
       : submitOnboarding(input, successMessage);
+  /** Create mode: which final button was pressed (save as draft, or confirm and submit). */
+  const confirmRef = useRef(false);
+
+  /** The solo application as the server action expects it. */
+  const soloPayload = () => ({
+    fullName: soloForm.fullName,
+    birthDate: soloForm.birthDate,
+    phone: soloForm.phone,
+    idDocumentType: soloForm.idDocumentType,
+    idDocumentNumber: soloForm.idDocumentNumber,
+    idDocumentUrl: soloForm.idDocumentUrl,
+    communeId: soloForm.place.communeId,
+    addressLine: soloForm.addressLine,
+  });
+
+  /** Solo host: send the identity to the BLADUS team; the account stays pending until approved. */
+  const handleSubmitSolo = async () => {
+    for (let n = 1; n < SOLO_STEPS; n += 1) {
+      const problem = soloStepProblem(n, soloForm);
+      if (problem) {
+        setSoloStep(n);
+        setStepError({ message: tOnb(`solo.errors.${problem.key}`), fields: problem.fields });
+        return;
+      }
+    }
+    setIsSubmitting(true);
+    let result: Awaited<ReturnType<typeof saveSoloApplicationAction>>;
+    try {
+      result = await saveSoloApplicationAction(soloPayload(), true);
+    } catch {
+      toast.error(t("errors.generic"));
+      setIsSubmitting(false);
+      return;
+    }
+    setIsSubmitting(false);
+    if (!result.ok) {
+      if (result.code === "UNAUTHENTICATED") openLoginModal();
+      const message = describeFailure(result);
+      const first = String(result.params?.fields ?? "").split(",").map((f) => SOLO_FIELD_STEP[f]).find(Boolean);
+      if (first) setSoloStep(first);
+      setStepError({ message, fields: [] });
+      toast.error(message);
+      return;
+    }
+    try {
+      localStorage.setItem("darna_mode", "host");
+    } catch {}
+    setCompletedNote(tOnb("solo.sentNote"));
+    setCompleted(tOnb("solo.sentTitle"));
+  };
 
   /** Create mode (hotel/hostel): only the property name and address are required. */
   const propertyFieldsError = (kind: "hotel" | "hostel", name: string, address: string): StepError | null => {
@@ -787,6 +978,39 @@ export default function BecomeHostFlow({
       setStepError({ message: t("errors.experienceType"), fields: ["experienceType"] });
       return;
     }
+    const attributesIssue = attributesProblem(vertical, attrs);
+    if (attributesIssue) {
+      setCurrentStep(5);
+      setStepError({ message: tOnb(`attributes.errors.${attributesIssue.key}`), fields: attributesIssue.fields });
+      return;
+    }
+    const meetingIssue = vertical === "experience" ? meetingProblem(meeting) : null;
+    if (meetingIssue) {
+      setCurrentStep(4);
+      setStepError({ message: tOnb(`meeting.errors.${meetingIssue.key}`), fields: meetingIssue.fields });
+      return;
+    }
+    const isExperience = vertical === "experience";
+    const experiencePlace = isExperience
+      ? {
+          city: `${meeting.place.communeName}, ${meeting.place.wilayaName}`,
+          commune: meeting.place.communeName,
+          communeId: meeting.place.communeId ?? undefined,
+          locationValue: meeting.place.wilayaName,
+          address: meeting.address.trim(),
+          latlng: meeting.place.latlng ?? latlng,
+          meetingPoint: {
+            address: meeting.address.trim(),
+            communeId: meeting.place.communeId,
+            commune: meeting.place.communeName,
+            wilaya: meeting.place.wilayaName,
+            latlng: meeting.place.latlng ?? undefined,
+          },
+          startTime: meeting.startTime,
+          endTime: meeting.endTime,
+          groupSize: guestCount,
+        }
+      : {};
 
     // Content fields only, ownership/ids/ratings are set on the server.
     const listing = {
@@ -811,21 +1035,16 @@ export default function BecomeHostFlow({
       instantBook,
       bookingApprovalMode: instantBook ? "instant" : "request",
       cancellationPolicy,
+      // Experiences: no home amenities (the API refuses them), the meeting point and times instead.
+      ...(isExperience ? { amenities: [] } : {}),
+      ...experiencePlace,
+      ...(vertical === "home" ? { bedsCount } : {}),
+      ...(vertical === "vehicle" ? { seats: guestCount } : {}),
+      ...attributesPayload(vertical, attrs),
     };
 
-    if (isCreate) {
-      await submitListing(listing);
-      return;
-    }
-    // Become a host first (the server submits the onboarding draft), then publish the
-    // first listing in the new workspace (a separate request, so it sees that workspace).
-    await submitWith(async () => {
-      const onboarded = await completeHostOnboardingAction({ hostType: "individual", answers: collectAnswers() });
-      if (!onboarded.ok) return onboarded;
-      const created = await createMyListingAction(listing);
-      if (!created.ok) toast.warn(t("errors.listingAfterOnboarding", { reason: errorText(created) }));
-      return onboarded;
-    }, t("review.published"));
+    // Listings are only created from host mode (solo hosts once approved): always a draft first.
+    await submitListing(listing, confirmRef.current);
   };
 
   const handleRegisterAgency = async () => {
@@ -922,6 +1141,7 @@ export default function BecomeHostFlow({
           bookingApprovalMode: hotelBookingMode,
           cancellationPolicy: "flexible",
           hotelStarRating,
+          ...attributesPayload("hotel", attrs),
           roomTypes: [
             {
               name: "Standard Deluxe Room",
@@ -1027,6 +1247,7 @@ export default function BecomeHostFlow({
           instantBook: hostelBookingMode === "instant",
           bookingApprovalMode: hostelBookingMode,
           cancellationPolicy: "flexible",
+          ...attributesPayload("hostel", attrs),
           roomTypes: [
             {
               name: "6-Bed Mixed Dormitory Bed",
@@ -1085,6 +1306,12 @@ export default function BecomeHostFlow({
 
   /** Footer "Next": validates the current step, then advances. */
   const handleNext = () => {
+    if (isSoloFlow) {
+      const problem = soloStepProblem(soloStep, soloForm);
+      if (problem) return setStepError({ message: tOnb(`solo.errors.${problem.key}`), fields: problem.fields });
+      setSoloStep((prev) => Math.min(SOLO_STEPS, prev + 1));
+      return;
+    }
     if (isHotelFlow) {
       if (hotelStep === 1 && !hotelName.trim()) {
         return setStepError({
@@ -1165,6 +1392,12 @@ export default function BecomeHostFlow({
     if (currentStep === 2 && vertical === "experience" && !experienceType) {
       return setStepError({ message: t("errors.experienceType"), fields: ["experienceType"] });
     }
+    if (currentStep === 4 && vertical === "experience") {
+      const problem = meetingProblem(meeting);
+      if (problem) return setStepError({ message: tOnb(`meeting.errors.${problem.key}`), fields: problem.fields });
+      setCurrentStep((prev) => nextListingStep(prev, 1));
+      return;
+    }
     if (currentStep === 4 && (!city.trim() || !address.trim())) {
       return setStepError({
         message: t("errors.cityAddress"),
@@ -1175,6 +1408,10 @@ export default function BecomeHostFlow({
     }
     if (currentStep === 4 && !isMapLink(locationUrl)) {
       return setStepError({ message: t("errors.locationUrl"), fields: ["locationUrl"] });
+    }
+    if (currentStep === 5) {
+      const problem = attributesProblem(vertical, attrs);
+      if (problem) return setStepError({ message: tOnb(`attributes.errors.${problem.key}`), fields: problem.fields });
     }
     if (currentStep === 8 && !title.trim()) {
       return setStepError({ message: t("errors.title"), fields: ["title"] });
@@ -1192,14 +1429,17 @@ export default function BecomeHostFlow({
       ? hostelStep
       : isAgencyFlow
         ? agencyStep
-        : 0;
+        : isSoloFlow
+          ? soloStep
+          : 0;
   // Create mode: the listing wizard starts at step 2 (no intro), back from there returns to the offer cards.
   const backToChooser = (isOrgFlow && orgStep <= 1) || (isCreate && !isOrgFlow && currentStep <= 2);
   const handleBack = () => {
     if (backToChooser) {
       setActiveFlow("none");
       setCurrentStep(0);
-    } else if (isHotelFlow) setHotelStep((prev) => nextOrgStep(prev, -1));
+    } else if (isSoloFlow) setSoloStep((prev) => Math.max(1, prev - 1));
+    else if (isHotelFlow) setHotelStep((prev) => nextOrgStep(prev, -1));
     else if (isHostelFlow) setHostelStep((prev) => nextOrgStep(prev, -1));
     else if (isAgencyFlow) setAgencyStep((prev) => prev - 1);
     else setCurrentStep((prev) => nextListingStep(prev, -1));
@@ -1227,8 +1467,18 @@ export default function BecomeHostFlow({
 
   const handleSelectHostType = (kind: HostKind) => {
     setHostType(kind);
+    if (kind === "individual") {
+      // An approved solo host creates listings from host mode.
+      if (soloApplication?.status === "approved") {
+        router.push("/host/listings/new");
+        return;
+      }
+      // Solo hosts send their identity first; listings come once BLADUS approved the account.
+      setActiveFlow("solo");
+      setSoloStep(1);
+      return;
+    }
     setActiveFlow(kind);
-    if (kind === "individual") setCurrentStep(1);
     if (kind === "agency") setAgencyStep(1);
     if (kind === "hotel") setHotelStep(1);
     if (kind === "hostel") setHostelStep(1);
@@ -1246,13 +1496,78 @@ export default function BecomeHostFlow({
 
   const progressPercent = isChoosingHostType
     ? 0
-    : Math.min(100, Math.round((currentStepNumber / activeStepsCount) * 100));
+    : Math.min(100, Math.round((currentStepNumber / (isSoloFlow ? SOLO_STEPS : activeStepsCount)) * 100));
 
   // Direction-aware step transitions: forward slides in from the reading end, back from the start.
   const position = isChoosingHostType ? 0 : currentStepNumber;
   const [stepNav, setStepNav] = useState<{ pos: number; dir: 1 | -1 }>({ pos: position, dir: 1 });
   if (stepNav.pos !== position) setStepNav({ pos: position, dir: position > stepNav.pos ? 1 : -1 });
   const direction = stepNav.pos !== position ? (position > stepNav.pos ? 1 : -1) : stepNav.dir;
+
+  /*
+   * Browser history: every step is its own entry (/become-a-host/agency-2,
+   * /host/listings/new?step=5), so the browser Back button goes to the
+   * previous step instead of leaving the flow. Leaving happens only from the
+   * first entry (Back past it) or through the explicit exit button.
+   */
+  const historyKey = isChoosingHostType
+    ? "0"
+    : isOrgFlow
+      ? `${isSoloFlow ? "individual" : activeFlow}${orgStep > 1 ? `-${orgStep}` : ""}`
+      : String(currentStep);
+  const historyUrl = (key: string) => {
+    const url = new URL(window.location.href);
+    if (isCreate) {
+      if (key === "0") url.searchParams.delete("step");
+      else url.searchParams.set("step", key);
+    } else {
+      url.pathname = url.pathname.replace(/\/become-a-host(\/[^/]*)?\/?$/, key === "0" ? "/become-a-host" : `/become-a-host/${key}`);
+    }
+    return `${url.pathname}${url.search}${url.hash}`;
+  };
+  const applyHistoryKey = (key: string) => {
+    const { flow, step } = parseStepKey(key, isCreate);
+    setActiveFlow(flow);
+    if (flow === "none") setCurrentStep(0);
+    else if (flow === "individual") setCurrentStep(Math.max(isCreate ? 2 : 1, step));
+    else if (flow === "solo") setSoloStep(Math.min(SOLO_STEPS, step));
+    else if (flow === "agency") setAgencyStep(Math.min(AGENCY_STEPS, step));
+    else if (flow === "hotel") setHotelStep(Math.min(HOTEL_STEPS, step));
+    else if (flow === "hostel") setHostelStep(Math.min(HOSTEL_STEPS, step));
+  };
+  const historyReady = useRef(false);
+  const fromPopState = useRef(false);
+  useEffect(() => {
+    if (completed) return;
+    const state = { bhStep: historyKey };
+    if (!historyReady.current || replaceNextHistory.current) {
+      historyReady.current = true;
+      replaceNextHistory.current = false;
+      window.history.replaceState(state, "", historyUrl(historyKey));
+      return;
+    }
+    if (fromPopState.current) {
+      fromPopState.current = false;
+      return;
+    }
+    if ((window.history.state as { bhStep?: string } | null)?.bhStep === historyKey) return;
+    window.history.pushState(state, "", historyUrl(historyKey));
+    // historyUrl/isCreate are stable for the life of the flow.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [historyKey, completed]);
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const key = (event.state as { bhStep?: unknown } | null)?.bhStep;
+      if (typeof key !== "string") return; // an entry outside the flow: the router leaves the page
+      fromPopState.current = true;
+      setIsExitDialogOpen(false);
+      applyHistoryKey(key);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+    // Registered once; the setters are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* Display helpers -------------------------------------------------- */
   const wilayaLabel = (value: string) => {
@@ -1295,7 +1610,9 @@ export default function BecomeHostFlow({
 
   const flowBadge = isCreate
     ? t("create.badge")
-    : isHotelFlow
+    : isSoloFlow
+      ? tOnb("solo.badge")
+      : isHotelFlow
     ? t("header.hotel")
     : isHostelFlow
       ? t("header.hostel")
@@ -1310,7 +1627,9 @@ export default function BecomeHostFlow({
       ? hostelTotal
       : isAgencyFlow
         ? AGENCY_STEPS
-        : activeStepsCount;
+        : isSoloFlow
+          ? SOLO_STEPS
+          : activeStepsCount;
   const stepLabel = t("step", { current: currentStepNumber, total: flowTotal });
 
   const stepKey = isChoosingHostType ? "choose" : `${activeFlow}-${currentStepNumber}`;
@@ -1385,25 +1704,66 @@ export default function BecomeHostFlow({
       {isSubmitting ? busyLabel : label}
     </Button>
   );
+  /**
+   * Create mode, last step (review summary): nothing is sent to review on its
+   * own. "Save as draft" keeps it in the host's listings; "Confirm and submit"
+   * is the explicit go-ahead that sends it to the BLADUS team.
+   */
+  const confirmButtons = (idPrefix: string, run: () => Promise<void> | void) => (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Button
+        type="button"
+        id={`${idPrefix}-save-draft-btn`}
+        variant="secondary"
+        size="lg"
+        disabled={isSubmitting}
+        onClick={() => {
+          confirmRef.current = false;
+          void run();
+        }}
+      >
+        {tOnb("create.saveDraft")}
+      </Button>
+      <Button
+        type="button"
+        id={`${idPrefix}-confirm-submit-btn`}
+        size="lg"
+        loading={isSubmitting}
+        aria-busy={isSubmitting}
+        onClick={() => {
+          confirmRef.current = true;
+          void run();
+        }}
+      >
+        {isSubmitting ? t("review.publishing") : tOnb("create.confirmSubmit")}
+      </Button>
+    </div>
+  );
+
   const primaryAction = (() => {
     if (isHotelFlow) {
       return hotelStep < HOTEL_STEPS
         ? nextButton("hotel-next-btn")
         : isCreate
-          ? submitButton("hotel-publish-footer-btn", handleRegisterHotel, t("review.publishing"), t("create.publishProperty"))
+          ? confirmButtons("hotel", handleRegisterHotel)
           : submitButton("hotel-register-footer-btn", handleRegisterHotel, t("hotel.registering"), t("hotel.register"));
     }
     if (isHostelFlow) {
       return hostelStep < HOSTEL_STEPS
         ? nextButton("hostel-next-btn")
         : isCreate
-          ? submitButton("hostel-publish-footer-btn", handleRegisterHostel, t("review.publishing"), t("create.publishProperty"))
+          ? confirmButtons("hostel", handleRegisterHostel)
           : submitButton("hostel-register-footer-btn", handleRegisterHostel, t("hostel.registering"), t("hostel.register"));
     }
     if (isAgencyFlow) {
       return agencyStep < AGENCY_STEPS
         ? nextButton("agency-next-btn")
         : submitButton("agency-register-footer-btn", handleRegisterAgency, tAgency("creatingAgency"), tAgency("createAgency"));
+    }
+    if (isSoloFlow) {
+      return soloStep < SOLO_STEPS
+        ? nextButton("solo-next-btn")
+        : submitButton("solo-submit-btn", handleSubmitSolo, tOnb("solo.sending"), tOnb("solo.send"));
     }
     if (currentStep === 1)
       return (
@@ -1412,9 +1772,7 @@ export default function BecomeHostFlow({
         </Button>
       );
     if (currentStep > 1 && currentStep < 12) return nextButton("individual-next-btn");
-    if (currentStep === 12) {
-      return submitButton("individual-publish-footer-btn", handlePublishListing, t("review.publishing"), t("publishListing"));
-    }
+    if (currentStep === 12) return confirmButtons("individual", handlePublishListing);
     return null;
   })();
 
@@ -1465,7 +1823,8 @@ export default function BecomeHostFlow({
               title={<span className="block font-serif text-display-md font-normal text-primary-900">{completed}</span>}
               description={
                 <span className="block text-body-lg text-primary-600">
-                  {agencyNextSteps ? t("agencyNext.body") : isCreate ? t("create.redirecting") : t("complete.redirecting")}
+                  {completedNote ??
+                    (agencyNextSteps ? t("agencyNext.body") : isCreate ? t("create.redirecting") : t("complete.redirecting"))}
                 </span>
               }
               actions={
@@ -1629,8 +1988,19 @@ export default function BecomeHostFlow({
                     </div>
                   )}
 
+                  {/* LISTING WIZARD: STEP 4 (EXPERIENCES) - MEETING POINT AND TIMES */}
+                  {isIndividualStep(4) && vertical === "experience" && (
+                    <div className="space-y-8">
+                      <StepHeader title={tOnb("meeting.title")} subtitle={tOnb("meeting.subtitle")} />
+                      <div className="rounded-3xl bg-white p-5 shadow-e1 sm:p-6">
+                        <ExperienceMeetingFields idPrefix="experience" value={meeting} onChange={updateMeeting} invalid={invalid} />
+                      </div>
+                      {renderDynamicFieldsForStep("location")}
+                    </div>
+                  )}
+
                   {/* INDIVIDUAL FLOW: STEP 4 - LOCATION & MAP PIN */}
-                  {isIndividualStep(4) && (
+                  {isIndividualStep(4) && vertical !== "experience" && (
                     <div className="space-y-8">
                       <StepHeader title={t("step2Title")} subtitle={t("step2Subtitle")} />
                       <LocationFields
@@ -1712,6 +2082,9 @@ export default function BecomeHostFlow({
                           bathrooms: t("counts.bathrooms", { count: bathroomCount }),
                         })}
                       </p>
+                      )}
+                      {isCreate && (
+                        <ListingAttributesFields vertical={vertical} value={attrs} onChange={updateAttrs} invalid={invalid} />
                       )}
                       {renderDynamicFieldsForStep("capacity")}
                     </div>
@@ -1988,6 +2361,20 @@ export default function BecomeHostFlow({
                             ))}
                           </ul>
                           <p className="line-clamp-3 text-body text-primary-700">{description}</p>
+                          {vertical === "experience" && (
+                            <dl className="divide-y divide-primary/[0.06] rounded-2xl bg-darnaBg px-5 py-4">
+                              <ReviewRow label={tOnb("meeting.reviewPlace")}>
+                                {[meeting.address, meeting.place.communeName, meeting.place.wilayaName].filter(Boolean).join(", ") ||
+                                  t("review.empty")}
+                              </ReviewRow>
+                              <ReviewRow label={tOnb("meeting.reviewTime")}>
+                                <span dir="ltr">{`${meeting.startTime} - ${meeting.endTime}`}</span>
+                              </ReviewRow>
+                            </dl>
+                          )}
+                          <Notice icon={<BrandShieldIcon size={18} />} title={tOnb("create.confirmTitle")} tone="sand">
+                            {tOnb("create.confirmBody")}
+                          </Notice>
                           <div className="flex flex-wrap gap-2 border-t border-primary/[0.08] pt-4">
                             <Button type="button" variant="tertiary" size="sm" onClick={() => setCurrentStep(4)}>
                               {t("review.editLocation")}
@@ -2002,6 +2389,19 @@ export default function BecomeHostFlow({
                         </div>
                       </article>
                     </div>
+                  )}
+
+                  {/* SOLO HOST APPLICATION (identity first, approval before listings) */}
+                  {isSoloFlow && (
+                    <SoloApplicationSteps
+                      step={soloStep}
+                      form={soloForm}
+                      onChange={updateSolo}
+                      invalid={invalid}
+                      onEdit={setSoloStep}
+                      status={soloApplication?.status}
+                      note={soloApplication?.note}
+                    />
                   )}
 
                   {/* AGENCY REGISTRATION FLOW (Steps A1 - A5) */}
@@ -2446,6 +2846,9 @@ export default function BecomeHostFlow({
                               {isCreate ? t("create.propertyNotice.body") : t("hotel.notice.body")}
                             </Notice>
                           </div>
+                          {isCreate && (
+                            <ListingAttributesFields vertical="hotel" value={attrs} onChange={updateAttrs} invalid={invalid} />
+                          )}
                         </>
                       )}
                     </div>
@@ -2702,6 +3105,9 @@ export default function BecomeHostFlow({
                               {isCreate ? t("create.propertyNotice.body") : t("hostel.notice.body")}
                             </Notice>
                           </div>
+                          {isCreate && (
+                            <ListingAttributesFields vertical="hostel" value={attrs} onChange={updateAttrs} invalid={invalid} />
+                          )}
                         </>
                       )}
                     </div>

@@ -25,6 +25,25 @@ export function userProfileHref(userIdOrHandle: string, handle?: string | null):
   return `/users/${encodeURIComponent(handle || userIdOrHandle)}`;
 }
 
+/**
+ * Public profile link from the API's profile reference (messaging ``other_party.profile``,
+ * booking ``host`` / ``guest``): a person, or an organisation page. Null when unknown.
+ */
+export function profileHrefFrom(ref?: {
+  user_id?: string | null;
+  handle?: string | null;
+  organization_slug?: string | null;
+  business_category?: string | null;
+} | null): string | null {
+  if (!ref) return null;
+  const category = ref.business_category as PublicOrganization["businessCategory"] | null | undefined;
+  if (ref.organization_slug && category && category in ORG_PROFILE_PATH) {
+    return `${ORG_PROFILE_PATH[category]}/${encodeURIComponent(ref.organization_slug)}`;
+  }
+  if (ref.user_id) return userProfileHref(ref.user_id, ref.handle);
+  return null;
+}
+
 /** Who a listing is offered by, as shown on listing pages (built server-side). */
 export interface HostProfileLink {
   kind: HostKind;

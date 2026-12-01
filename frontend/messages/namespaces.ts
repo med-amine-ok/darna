@@ -31,6 +31,7 @@ export const namespaces = [
   "hostSettings",
   "hostTrips",
   "hostNav",
+  "hostOnboarding",
   "meta",
   "errors",
   "auth",

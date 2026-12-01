@@ -4,6 +4,7 @@ import { actionFail, type ActionErrorCode, type ActionResult } from "@/lib/actio
 import type { PricingModel, ServerQuote } from "@/lib/booking/pricing";
 import { ApiError } from "./client";
 import { actionCodeFor } from "./errors";
+import { profileHrefFrom } from "@/lib/host-profile";
 
 /**
  * Bookings, quotes, cancellation previews and refunds of the Django API
@@ -76,7 +77,14 @@ export interface ApiBookingBase {
 
 /** GET /me/bookings[/{id}] (GuestBookingSerializer). */
 export interface ApiGuestBooking extends ApiBookingBase {
-  host: { id: string; display_name: string };
+  host: {
+    id: string;
+    display_name: string;
+    user_id?: string | null;
+    handle?: string | null;
+    organization_slug?: string | null;
+    business_category?: string | null;
+  };
   address_line: string | null;
   location_exact: { latitude: number; longitude: number } | null;
   host_phone_e164: string | null;
@@ -87,7 +95,7 @@ export interface ApiGuestBooking extends ApiBookingBase {
 /** GET /host/bookings[/{id}] (HostBookingSerializer). */
 export interface ApiHostBooking extends ApiBookingBase {
   host_account_id: string;
-  guest: { id: string; display_name: string };
+  guest: { id: string; display_name: string; handle?: string | null };
   guest_phone_e164: string | null;
   commission_rate_bp: number;
   commission: ApiMoney;
@@ -178,6 +186,7 @@ export function toReservation(b: ApiBooking, join: BookingJoin = {}): Reservatio
     return {
       ...base,
       user: guestUser(b),
+      guestProfileHref: profileHrefFrom({ user_id: b.guest?.id, handle: b.guest?.handle }),
       commissionAmount: dzd(b.commission),
       commissionRate: b.commission_rate_bp / 100,
       allowedActions: b.allowed_actions,
@@ -188,6 +197,7 @@ export function toReservation(b: ApiBooking, join: BookingJoin = {}): Reservatio
     canCancel: b.can_cancel,
     checkInCode: b.check_in_code,
     hostName: b.host?.display_name,
+    hostProfileHref: profileHrefFrom(b.host),
     hostPhone: b.host_phone_e164,
     addressLine: b.address_line,
   };

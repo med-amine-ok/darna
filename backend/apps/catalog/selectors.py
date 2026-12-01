@@ -22,6 +22,7 @@ from django.db.models.functions import Greatest
 from django.utils import timezone
 
 from apps.core.errors import NotFoundError
+from apps.geo import selectors as geo_selectors
 from apps.hosts.models import ApprovalMode, VerificationStatus
 
 from .models import (
@@ -35,10 +36,53 @@ from .models import (
     PropertyType,
     RoomType,
 )
+from . import vertical_filters as vertical_filters_module
 from .states import ListingStatus
 
 # Function given by apps.inventory: (listings, check_in, check_out, guests) -> set of listing ids free for those dates.
 _date_filter: Callable | None = None
+
+
+# Function given by apps.inventory: (listings, days, guests) -> set of experience ids with an open slot on one of the days.
+_slot_days_filter: Callable | None = None
+
+
+def register_slot_days_filter(func: Callable) -> None:
+    """
+    Let the inventory app provide the "open slot on one of these days" filter (experiences, ``dates``).
+
+    ``func(listings: list[Listing], days: list[date], guests: int) -> set[uuid]``.
+    Registered once from ``InventoryConfig.ready()``.
+    """
+    global _slot_days_filter
+    _slot_days_filter = func
+
+
+def near_ids(qs: QuerySet, lat, lng, radius_km) -> list:
+    """
+    Ids of the listings of ``qs`` within ``radius_km`` of a point ("near me" search).
+
+    Uses the PUBLIC point (BR-SRC-03), else the point of the commune. A
+    bounding box narrows the rows in SQL, the exact distance is checked here.
+    """
+    min_lat, max_lat, min_lng, max_lng = geo_selectors.bounding_box(lat, lng, radius_km)
+    in_box = Q(
+        public_latitude__gte=min_lat, public_latitude__lte=max_lat,
+        public_longitude__gte=min_lng, public_longitude__lte=max_lng,
+    ) | Q(
+        public_latitude__isnull=True,
+        commune__latitude__gte=min_lat, commune__latitude__lte=max_lat,
+        commune__longitude__gte=min_lng, commune__longitude__lte=max_lng,
+    )
+    rows = qs.filter(in_box).order_by().values_list(
+        "id", "public_latitude", "public_longitude", "commune__latitude", "commune__longitude"
+    )
+    found = []
+    for listing_id, p_lat, p_lng, c_lat, c_lng in rows:
+        point = (p_lat, p_lng) if p_lat is not None and p_lng is not None else (c_lat, c_lng)
+        if point[0] is not None and point[1] is not None and                 geo_selectors.distance_km(lat, lng, point[0], point[1]) <= float(radius_km):
+            found.append(listing_id)
+    return found
 
 
 def register_date_filter(func: Callable) -> None:
@@ -206,7 +250,10 @@ def search_listings(
     featured: bool | None = None,
     check_in: date | None = None,
     check_out: date | None = None,
+    dates: list[date] | None = None,
+    near: tuple[Decimal, Decimal, Decimal] | None = None,
     bbox: tuple[Decimal, Decimal, Decimal, Decimal] | None = None,
+    vertical_filters: dict | None = None,
     sort: str | None = None,
     skip: frozenset | set = frozenset(),
 ):
@@ -234,6 +281,10 @@ def search_listings(
     - ``featured``: only listings with a live featured placement;
     - ``check_in`` + ``check_out``: only listings free for the stay (inventory filter);
     - ``bbox``: ``(min_lng, min_lat, max_lng, max_lat)`` on the PUBLIC point (BR-SRC-03).
+    - ``near``: ``(lat, lng, radius_km)``, listings within the radius ("use my location");
+    - ``dates``: experiences with an open slot (enough seats) on ANY of these days;
+      listings that are not slot based are not affected by it.
+    - ``vertical_filters``: the filters of one vertical (``vertical_filters.read_listing_filters``).
     ``skip`` names filters to leave out (from ``FACET_FILTERS``), for facet counts (BR-SRC-01).
     Sort: ``price``, ``-price``, ``newest`` (default), ``rating``; with ``q``
     on PostgreSQL and no explicit sort, the best text match comes first.
@@ -298,6 +349,10 @@ def search_listings(
             public_longitude__gte=min_lng, public_longitude__lte=max_lng,
             public_latitude__gte=min_lat, public_latitude__lte=max_lat,
         )
+    if near:
+        qs = qs.filter(id__in=near_ids(qs, *near))
+    # Filters of one vertical (beds, board, vehicle class...) and the card prefetches, see vertical_filters.py.
+    qs = vertical_filters_module.apply_listing_filters(qs, vertical_filters)
     order = {
         "price": ["base_price_minor", "-created_at"],
         "-price": ["-base_price_minor", "-created_at"],
@@ -308,6 +363,14 @@ def search_listings(
         order = ["-search_rank", *order]
     qs = qs.distinct().order_by(*order)
 
+    if dates and _slot_days_filter is not None:
+        candidates = list(qs)
+        slots = [listing for listing in candidates if listing.inventory_kind == InventoryKind.SLOT]
+        open_ids = _slot_days_filter(slots, dates, guests or 1)
+        qs = qs.filter(id__in=[
+            listing.id for listing in candidates
+            if listing.inventory_kind != InventoryKind.SLOT or listing.id in open_ids
+        ])
     if check_in and check_out and _date_filter is not None:
         candidates = list(qs)
         free_ids = _date_filter(candidates, check_in, check_out, guests or 1)
@@ -328,7 +391,7 @@ def with_listing_extras(qs: QuerySet) -> QuerySet:
     (``listing.rooms_alive``, each with its amenities and photos) and active
     services (``listing.active_services``).
     """
-    rooms = RoomType.objects.alive().prefetch_related("amenity_links", "photos")
+    rooms = RoomType.objects.alive().prefetch_related("amenity_links__amenity", "photos")
     services = PropertyService.objects.filter(is_active=True)
     return qs.select_related(*_LISTING_JOINS).prefetch_related(
         "photos", "amenity_links__amenity",

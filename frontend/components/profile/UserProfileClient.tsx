@@ -128,7 +128,12 @@ export default function UserProfileClient({
   const memberSinceYear = formatDate(user.createdAt, locale, { year: "numeric" });
   const isHost = user.role === "host";
   const num = (n: number) => formatNumber(n, locale);
-  const place = (isOwner && user.address) || t("page.defaultCountry");
+  // Others see the home wilaya only (never the address); owners see their own address.
+  const wilayaName = user.wilaya ? user.wilaya.name[locale as "en" | "fr" | "ar"] || user.wilaya.name.fr : null;
+  const place =
+    (isOwner && user.address) || (wilayaName ? t("page.wilayaPlace", { wilaya: wilayaName }) : t("page.defaultCountry"));
+  // Owners carry the confirmation date (User.emailVerified); others the public badge (emailConfirmed).
+  const emailConfirmed = Boolean(user.emailVerified || user.emailConfirmed);
   const languagesText = user.languages?.length
     ? new Intl.ListFormat(locale, { type: "conjunction" }).format(
         // The API keeps two-letter codes ("fr"); show them as language names.
@@ -212,16 +217,21 @@ export default function UserProfileClient({
           </>
         }
         badges={
-          user.isIdentityVerified || user.emailVerified ? (
+          user.isIdentityVerified || emailConfirmed || user.phoneVerified ? (
             <>
               {user.isIdentityVerified && (
                 <Badge tone="success" icon={<BrandShieldIcon size={13} />}>
                   {isHost ? t("page.verifiedHost") : t("page.verifiedTraveler")}
                 </Badge>
               )}
-              {user.emailVerified && (
+              {emailConfirmed && (
                 <Badge tone="olive" icon={<BrandCheckIcon size={13} />}>
                   {t("page.emailConfirmed")}
+                </Badge>
+              )}
+              {user.phoneVerified && (
+                <Badge tone="olive" icon={<BrandCheckIcon size={13} />}>
+                  {t("page.phoneConfirmed")}
                 </Badge>
               )}
             </>
@@ -288,7 +298,7 @@ export default function UserProfileClient({
                   </li>
                 </ul>
 
-                {(user.isIdentityVerified || user.emailVerified) && (
+                {(user.isIdentityVerified || emailConfirmed || user.phoneVerified) && (
                   <div className="mt-6 border-t border-primary/[0.08] pt-5">
                     <h3 className="text-eyebrow uppercase font-semibold text-secondary-700">{t("page.confirmedInfo")}</h3>
                     <ul className="mt-3 space-y-2.5 text-body text-primary-700">
@@ -298,10 +308,16 @@ export default function UserProfileClient({
                           <span>{t("page.identityVerified")}</span>
                         </li>
                       )}
-                      {user.emailVerified && (
+                      {emailConfirmed && (
                         <li className="flex items-center gap-2.5">
                           <BrandCheckIcon size={17} className="shrink-0 text-secondary-700" aria-hidden="true" />
                           <span>{t("page.emailConfirmed")}</span>
+                        </li>
+                      )}
+                      {user.phoneVerified && (
+                        <li className="flex items-center gap-2.5">
+                          <BrandCheckIcon size={17} className="shrink-0 text-secondary-700" aria-hidden="true" />
+                          <span>{t("page.phoneConfirmed")}</span>
                         </li>
                       )}
                     </ul>
