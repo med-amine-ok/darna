@@ -36,8 +36,8 @@
   "hostTypeTitle": "Comment souhaitez-vous héberger sur BLADUS ?",
   "hostTypeSubtitle": "Choisissez le modèle d’accueil qui correspond le mieux à vos biens, votre flotte ou votre établissement en Algérie.",
   "individualTitle": "Hôte particulier",
-  "individualDesc": "Vous êtes un particulier qui loue sa villa, son appartement dans la Casbah, sa tente saharienne ou son 4x4. Espace de gestion simple et dédié.",
-  "agencyTitle": "Agence de tourisme / Flotte",
+  "individualDesc": "Vous êtes un particulier qui loue sa villa, son appartement dans la Casbah ou sa tente saharienne. Espace de gestion simple et dédié.",
+  "agencyTitle": "Agence de tourisme",
   "agencyDesc": "Agence de voyage agréée ou organisateur d'excursions qui publie des expériences et des circuits de plusieurs jours, avec un espace d'équipe.",
   "businessName": "Nom de l'agence / entreprise",
   "businessNamePlaceholder": "ex. Algiers Prestige Stays SARL",
@@ -83,7 +83,7 @@
     "points": {
       "draft": "Configuration guidée : enregistrez un brouillon et revenez quand vous voulez",
       "dzd": "Fixez vos prix en dinars algériens",
-      "types": "Logements, circuits, hôtels et auberges ont chacun leur espace de travail"
+      "types": "Logements, expériences et circuits ont chacun leur espace de travail"
     },
     "imageAlt": {
       "ghardaia": "Maisons de la vallée du M’zab à Ghardaïa",

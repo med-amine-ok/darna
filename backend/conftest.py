@@ -24,6 +24,8 @@ def _test_settings(settings):
     settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
     # Tests read right after they write; the public cache has its own tests (apps/core/tests/test_public_cache.py).
     settings.PUBLIC_CACHE_SECONDS = 0
+    # Every listing kind is on in tests; test_hidden_verticals.py checks the switch itself.
+    settings.HIDDEN_VERTICALS = []
     settings.REST_FRAMEWORK = {**settings.REST_FRAMEWORK, "DEFAULT_THROTTLE_CLASSES": [], "DEFAULT_THROTTLE_RATES": {}}
     cache.clear()
     MemorySmsBackend.outbox.clear()

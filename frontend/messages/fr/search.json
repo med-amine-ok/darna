@@ -192,9 +192,9 @@
     "zoomOut": "Dézoomer"
   },
   "meta": {
-    "title": "Rechercher séjours, expériences et véhicules en Algérie",
-    "titleIn": "Séjours et locations à {place}",
-    "description": "Comparez logements, hôtels, circuits guidés et locations de 4x4 partout en Algérie sur une carte interactive, avec des prix en DZD."
+    "title": "Rechercher séjours, expériences et circuits en Algérie",
+    "titleIn": "Séjours et expériences à {place}",
+    "description": "Comparez logements, expériences et circuits guidés partout en Algérie sur une carte interactive, avec des prix en DZD."
   },
   "filterBarLabel": "Filtres",
   "activeFilters": "{count, plural, one {# filtre actif} other {# filtres actifs}}",

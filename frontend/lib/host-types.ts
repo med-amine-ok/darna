@@ -1,6 +1,7 @@
 /** Client-safe host/organization role helpers. */
 import type { HostType, MembershipRole } from "@/types";
 import { HOST_ALLOWED_OFFERS, type HostOffer } from "@/lib/catalog-types";
+import { isVerticalEnabled } from "@/lib/verticals";
 
 /** Host types that operate through an Organization (and its team). */
 export const ORG_HOST_TYPES = ["agency", "hotel", "hostel"] as const;
@@ -47,7 +48,8 @@ export function listingOffer(
 
 /** Offers a host workspace may publish, in display order (from HOST_ALLOWED_OFFERS). */
 export function allowedOffersFor(hostType: HostType | null | undefined | string): HostOffer[] {
+  // Kinds switched off for now (lib/verticals.ts) are not offered.
   return hostType && hostType in HOST_ALLOWED_OFFERS
-    ? [...HOST_ALLOWED_OFFERS[hostType as keyof typeof HOST_ALLOWED_OFFERS]]
+    ? HOST_ALLOWED_OFFERS[hostType as keyof typeof HOST_ALLOWED_OFFERS].filter((o) => isVerticalEnabled(o))
     : [];
 }

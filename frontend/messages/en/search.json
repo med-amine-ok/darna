@@ -192,9 +192,9 @@
     "zoomOut": "Zoom out"
   },
   "meta": {
-    "title": "Search stays, experiences & vehicles in Algeria",
-    "titleIn": "Stays & rentals in {place}",
-    "description": "Compare homes, hotels, guided circuits and 4x4 rentals across Algeria on an interactive map, with prices in DZD."
+    "title": "Search stays, experiences & trips in Algeria",
+    "titleIn": "Stays & experiences in {place}",
+    "description": "Compare homes, experiences and guided circuits across Algeria on an interactive map, with prices in DZD."
   },
   "filterBarLabel": "Filters",
   "activeFilters": "{count, plural, one {# active filter} other {# active filters}}",

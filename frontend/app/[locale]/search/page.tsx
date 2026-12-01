@@ -1,4 +1,6 @@
 import { getSessionUser } from "@/lib/server/session";
+import { redirect } from "next/navigation";
+import { isVerticalEnabled } from "@/lib/verticals";
 import { getListings } from "@/lib/data/listings";
 import { SearchParams } from "@/types";
 import type { Metadata } from "next";
@@ -65,7 +67,16 @@ export async function generateMetadata({ params: { locale }, searchParams }: Sea
   };
 }
 
-export default async function SearchPage({ searchParams }: SearchPageProps) {
+export default async function SearchPage({ params, searchParams }: SearchPageProps) {
+  // A kind switched off for now (lib/verticals.ts) in an old link: same search, every visible kind.
+  if (!isVerticalEnabled(searchParams.vertical)) {
+    const rest = new URLSearchParams();
+    for (const [key, value] of Object.entries(searchParams as Record<string, unknown>)) {
+      if (key !== "vertical" && typeof value === "string" && value) rest.set(key, value);
+    }
+    const query = rest.toString();
+    redirect(`/${params.locale}/search${query ? `?${query}` : ""}`);
+  }
   // Filter bar of the vertical: only its own filters apply (searchFacets.FILTERS_BY_VERTICAL).
   const filters = scopeFilters(parseSideFilters((key) => (searchParams as Record<string, unknown>)[key]), searchParams.vertical);
   const isTrips = searchParams.vertical === "trip";

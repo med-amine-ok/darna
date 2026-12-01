@@ -8,6 +8,7 @@ import { useSearchModal } from "@/hook/useSearchModal";
 import { imagery, withParams } from "@/lib/imagery";
 import Search from "@/components/navbar/Search";
 import { ListingVertical } from "@/types";
+import { isVerticalEnabled } from "@/lib/verticals";
 import {
   BrandCompassIcon,
   BrandPinIcon,
@@ -29,7 +30,9 @@ export const DEFAULT_PROMO_DATA: PromoData = {
  * Category order used everywhere on the home page: the tabs below AND the order of
  * the sections after the hero (app/[locale]/page.tsx follows HOME_VERTICAL_ORDER).
  */
-export const HOME_VERTICAL_ORDER: ListingVertical[] = ["home", "hotel", "experience", "trip", "vehicle"];
+export const HOME_VERTICAL_ORDER: ListingVertical[] = (["home", "hotel", "experience", "trip", "vehicle"] as ListingVertical[]).filter(
+  (v) => isVerticalEnabled(v),
+);
 
 const TAB_META: Record<
   ListingVertical,

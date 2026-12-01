@@ -13,8 +13,8 @@
   "anywhereAnyWeek": "Partout en Algérie · N'importe quelle semaine",
   "verticalSwitcher": "Que recherchez-vous ?",
   "meta": {
-    "title": "BLADUS | Séjours, expériences, circuits et véhicules en Algérie",
-    "description": "Réservez logements, hôtels, expéditions dans le désert, circuits guidés et locations de 4x4 partout en Algérie, de la Casbah d'Alger aux dunes de Taghit et Djanet."
+    "title": "BLADUS | Logements, expériences et circuits en Algérie",
+    "description": "Réservez des logements, des expéditions dans le désert et des circuits guidés partout en Algérie, de la Casbah d'Alger aux dunes de Taghit et Djanet."
   },
   "sections": {
     "tripsGridTitle": "Circuits et voyages proposés par des agences",
@@ -51,14 +51,14 @@
     "trustEyebrow": "Pourquoi BLADUS",
     "trustTitle": "Réservé en confiance, accueilli avec soin",
     "trustVerifiedTitle": "Hôtes et agences vérifiés",
-    "trustVerifiedBody": "Chaque hôte, hôtel et agence de voyage est contrôlé par notre équipe avant sa première réservation.",
+    "trustVerifiedBody": "Chaque hôte et agence de voyage est contrôlé par notre équipe avant sa première réservation.",
     "trustDinarTitle": "Prix en dinars, sans surprise",
     "trustDinarBody": "Aucun frais BLADUS pour les voyageurs : vous payez le prix de l'hôte en DZD, sans carte étrangère.",
     "trustSupportTitle": "Une aide locale, 7 jours sur 7",
     "trustSupportBody": "Une équipe en Algérie vous répond en arabe, en français et en anglais, par message ou par téléphone.",
     "hostEyebrow": "Devenir hôte BLADUS",
-    "hostTitle": "Votre maison, votre riad, votre 4x4, accueillez le monde en Algérie.",
-    "hostBody": "Publiez une chambre, une villa, un hôtel ou un circuit guidé en quelques minutes. Vous fixez les prix, les dates et les règles.",
+    "hostTitle": "Votre maison, votre riad, votre savoir-faire, accueillez le monde en Algérie.",
+    "hostBody": "Publiez une chambre, une villa, une expérience ou un circuit guidé en quelques minutes. Vous fixez les prix, les dates et les règles.",
     "hostCta": "Devenir hôte",
     "hostSecondary": "Comment ça marche",
     "seeAll": "Tout voir"

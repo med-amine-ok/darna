@@ -2,6 +2,7 @@
  * Local fallback copy of the become-a-host flows (the same content as the
  * backend fixture apps/config/fixtures/onboarding_flows_v1.json). Client-safe.
  */
+import { isVerticalEnabled } from "@/lib/verticals";
 import type { HostType, OnboardingStepConfig } from "@/types";
 
 export const defaultOnboardingConfigs: Record<HostType, OnboardingStepConfig[]> = {
@@ -33,7 +34,7 @@ export const defaultOnboardingConfigs: Record<HostType, OnboardingStepConfig[]> 
             { value: "home", label: { en: "Home / Stay", fr: "Hébergement", ar: "إقامة / سكن" } },
             { value: "vehicle", label: { en: "Vehicle Rental", fr: "Location de véhicule", ar: "تأجير سيارة" } },
             { value: "experience", label: { en: "Experience / Tour", fr: "Expérience / Visite", ar: "تجربة سياحية" } },
-          ],
+          ].filter((o) => isVerticalEnabled(o.value)),
         },
         {
           id: "category",

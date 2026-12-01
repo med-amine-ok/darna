@@ -1,5 +1,6 @@
 "use client";
 
+import { isHostTypeEnabled } from "@/lib/verticals";
 import React from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -26,7 +27,7 @@ const photo = (url: string, w = 900) => `${url}?auto=format&fit=crop&w=${w}&q=80
 export default function HostTypeStep({ onSelect }: { onSelect: (kind: HostKind) => void }) {
   const t = useTranslations("hostFlow");
 
-  const cards: {
+  const allCards: {
     kind: HostKind;
     Icon: typeof BrandUserIcon;
     image: string;
@@ -77,6 +78,8 @@ export default function HostTypeStep({ onSelect }: { onSelect: (kind: HostKind) 
       cta: t("hostType.hostel.cta"),
     },
   ];
+  // Hotel and hostel workspaces are switched off for now (lib/verticals.ts).
+  const cards = allCards.filter((card) => isHostTypeEnabled(card.kind));
 
   const points = [t("hostType.points.draft"), t("hostType.points.dzd"), t("hostType.points.types")];
 

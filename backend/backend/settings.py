@@ -433,6 +433,9 @@ EXPORTS_ROOT = env.str("EXPORTS_ROOT", default=str(BASE_DIR / "var" / "exports")
 # can upload documents themselves (no upload screen yet); the admin then vouches
 # for the host and the audit line lists the waived documents.
 HOST_APPROVAL_REQUIRES_DOCUMENTS = env.bool("HOST_APPROVAL_REQUIRES_DOCUMENTS", default=False)
+# Listing kinds switched off for now: hidden from guests (search, map, listing pages, feeds)
+# and refused at creation. Existing rows stay untouched, so setting it back to "" restores them.
+HIDDEN_VERTICALS = [v.strip() for v in env.list("HIDDEN_VERTICALS", default=["hotel", "hostel", "vehicle"]) if v.strip()]
 MEDIA_STORAGE_BACKEND = env.str("MEDIA_STORAGE_BACKEND", default="local")  # local or s3
 MEDIA_LOCAL_ROOT = env.str("MEDIA_LOCAL_ROOT", default=str(BASE_DIR / "var" / "media"))
 MEDIA_SCANNER = env.str("MEDIA_SCANNER", default="")  # dotted path; empty = development stub (BR-MED-02)

@@ -1,5 +1,6 @@
 "use client";
 
+import { isVerticalEnabled } from "@/lib/verticals";
 import { isValidPriceDzd, PRICE_MAX_DZD, PRICE_MIN_DZD } from "@/lib/booking/config";
 import { EXPERIENCE_TYPES, experienceTypeLabel } from "@/lib/catalog-types";
 import React, { useState, useMemo, useId } from "react";
@@ -492,7 +493,7 @@ export default function HostListingsClient({ initialListings, currentUser, verif
                   : [
                       { value: "all", label: t("filters.allCategories") },
                       { value: "home", label: t("filters.home") },
-                      { value: "vehicle", label: t("filters.vehicle") },
+                      ...(isVerticalEnabled("vehicle") ? [{ value: "vehicle", label: t("filters.vehicle") }] : []),
                     ]
               }
             />

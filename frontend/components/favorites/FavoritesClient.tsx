@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { isVerticalEnabled } from "@/lib/verticals";
 import { AnimatePresence, m } from "framer-motion";
 import { useFavoriteIds } from "@/hook/useFavorite";
 import { useTranslations } from "next-intl";
@@ -26,7 +27,7 @@ export default function FavoritesClient({ initialListings, currentUser }: Favori
 
   const [activeVertical, setActiveVertical] = useState<VerticalFilter>("all");
 
-  const savedListings = initialListings.filter((l) => favoriteIds.includes(l.id));
+  const savedListings = initialListings.filter((l) => favoriteIds.includes(l.id) && isVerticalEnabled(l.category));
   const filteredListings = savedListings.filter((l) => activeVertical === "all" || l.category === activeVertical);
 
   const tabs: { id: VerticalFilter; label: string }[] = [
@@ -36,7 +37,7 @@ export default function FavoritesClient({ initialListings, currentUser }: Favori
     { id: "vehicle", label: tNav("tabVehicles") },
     { id: "experience", label: tNav("tabExperiences") },
     { id: "trip", label: tNav("tabTrips") },
-  ];
+  ].filter((tab) => isVerticalEnabled(tab.id)) as { id: VerticalFilter; label: string }[];
   const countFor = (id: VerticalFilter) =>
     id === "all" ? savedListings.length : savedListings.filter((l) => l.category === id).length;
   // Only show filters that have something in them (plus "All").

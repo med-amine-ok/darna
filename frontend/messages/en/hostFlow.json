@@ -36,8 +36,8 @@
   "hostTypeTitle": "How do you plan to host on BLADUS?",
   "hostTypeSubtitle": "Choose the hosting model that best reflects your Algerian properties, fleet, or hospitality establishment.",
   "individualTitle": "Individual Host",
-  "individualDesc": "You are an individual hosting your private villa, Casbah apartment, Sahara tent, or personal 4x4. Dedicated lightweight workspace.",
-  "agencyTitle": "Tourism Agency / Fleet",
+  "individualDesc": "You are an individual hosting your private villa, Casbah apartment or Sahara tent. Dedicated lightweight workspace.",
+  "agencyTitle": "Tourism Agency",
   "agencyDesc": "Licensed Algerian travel agency or excursion operator publishing experiences and multi-day trips, with a team workspace.",
   "businessName": "Agency / Business Name",
   "businessNamePlaceholder": "e.g. Algiers Prestige Stays SARL",
@@ -83,7 +83,7 @@
     "points": {
       "draft": "Guided setup: save a draft and come back any time",
       "dzd": "Set your prices in Algerian dinars",
-      "types": "Homes, tours, hotels and hostels each get their own workspace"
+      "types": "Homes, experiences and circuits each get their own workspace"
     },
     "imageAlt": {
       "ghardaia": "Houses of the M'zab valley in Ghardaia",

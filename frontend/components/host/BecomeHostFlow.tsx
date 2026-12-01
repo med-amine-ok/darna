@@ -1,5 +1,6 @@
 "use client";
 
+import { isHostTypeEnabled } from "@/lib/verticals";
 import { convertDzdToEur, formatDzd, formatEur } from "@/lib/currency";
 import {
   DEFAULT_COMMISSION_RATES,
@@ -164,6 +165,8 @@ function parseStepKey(raw: string | null | undefined, isCreate: boolean): { flow
   if (!m) return { flow: "none", step: 0 };
   const step = m[2] ? Math.max(1, parseInt(m[2], 10)) : 1;
   const flow = m[1] === "individual" || m[1] === "solo" ? (isCreate ? "individual" : "solo") : (m[1] as FlowName);
+  // Hotel and hostel sign-ups are switched off for now (lib/verticals.ts): back to the host type choice.
+  if (!isCreate && !isHostTypeEnabled(flow)) return { flow: "none", step: 0 };
   return { flow, step };
 }
 

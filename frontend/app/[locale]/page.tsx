@@ -24,6 +24,7 @@ import { isBackendWaking } from "@/lib/api/client";
 import { POPULAR_DESTINATIONS } from "@/components/search/destinations";
 import { wilayaImagery } from "@/lib/imagery";
 import { WILAYAS } from "@/lib/algeria";
+import { isVerticalEnabled } from "@/lib/verticals";
 
 // Order of the "Explore by wilaya" bento (first = large feature tile); only keys with curated imagery.
 const WILAYA_ORDER = ["djanet", "algiers", "constantine", "ghardaia", "oran", "taghit"];
@@ -65,7 +66,7 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
       getTranslations({ locale, namespace: "homeHero" }),
       getSessionUser(),
       getListings({ destination: searchParams?.destination }),
-      getVehicles(),
+      isVerticalEnabled("vehicle") ? getVehicles() : Promise.resolve([]),
       getExperiences(),
       getFeaturedListings(),
       getTrips({ destination: searchParams?.destination }),
@@ -75,7 +76,8 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
     l.businessCategory === "hotel" || l.businessCategory === "hostel" || (l.roomTypes?.length ?? 0) > 0;
   // Homes row = private homes only; hotels and hostels get their own row (same split as the tabs).
   const homeListings = allListings.filter((l) => l.category === "home" && !isHotelOrHostel(l));
-  const hotelAndHostelListings = allListings.filter(isHotelOrHostel);
+  // Hotels and hostels row only while that kind is switched on (lib/verticals.ts).
+  const hotelAndHostelListings = isVerticalEnabled("hotel") ? allListings.filter(isHotelOrHostel) : [];
 
   // Filtered listings if category selected
   const filteredListings = categoryFilter
@@ -237,14 +239,16 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
               </section>
             )}
 
-            <ListingCarouselSection
-              title={t("sections.vehiclesTitle")}
-              subtitle={t("sections.vehiclesSubtitle")}
-              badge={t("sections.vehiclesBadge")}
-              listings={vehicleListings.map(toCardListing)}
-              currentUser={currentUser}
-              viewMoreHref="/search?vertical=vehicle"
-            />
+            {isVerticalEnabled("vehicle") && (
+              <ListingCarouselSection
+                title={t("sections.vehiclesTitle")}
+                subtitle={t("sections.vehiclesSubtitle")}
+                badge={t("sections.vehiclesBadge")}
+                listings={vehicleListings.map(toCardListing)}
+                currentUser={currentUser}
+                viewMoreHref="/search?vertical=vehicle"
+              />
+            )}
 
             <WilayaTiles tiles={wilayaTiles} />
 

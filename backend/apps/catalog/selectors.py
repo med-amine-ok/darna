@@ -16,6 +16,7 @@ from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import connection
 from django.db.models import CharField, Count, F, Func, OuterRef, Prefetch, Q, QuerySet, Subquery, Sum, Value
 from django.db.models.functions import Greatest
@@ -111,6 +112,8 @@ def public_listings() -> QuerySet:
             host_account__verification_status=VerificationStatus.APPROVED,
             host_account__deleted_at__isnull=True,
         )
+        # Kinds switched off for now (settings.HIDDEN_VERTICALS) are not shown to guests.
+        .exclude(vertical__in=getattr(settings, "HIDDEN_VERTICALS", []))
         .select_related(
             "host_account", "host_account__organization", "host_account__user",
             "commune", "commune__wilaya", "property_type", "category", "cancellation_policy",

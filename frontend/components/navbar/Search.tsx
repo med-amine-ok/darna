@@ -1,5 +1,6 @@
 "use client";
 
+import { isVerticalEnabled } from "@/lib/verticals";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useRouter } from "@/navigation";
 import { useSearchParams } from "next/navigation";
@@ -100,7 +101,7 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
     setQuery(next && next.kind !== "near" ? next.label : "");
     setDays(parseDays(get("dates")));
     const urlVertical = get("vertical");
-    if (urlVertical && URL_VERTICALS.includes(urlVertical)) setActiveVertical(urlVertical as ListingVertical);
+    if (urlVertical && URL_VERTICALS.includes(urlVertical) && isVerticalEnabled(urlVertical)) setActiveVertical(urlVertical as ListingVertical);
     setDateRange({
       startDate: get("startDate") ? new Date(get("startDate")!) : undefined,
       endDate: get("endDate") ? new Date(get("endDate")!) : undefined,

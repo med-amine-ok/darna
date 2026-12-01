@@ -19,6 +19,7 @@ import math
 import secrets
 from collections.abc import Callable
 
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.db.models import Min, Q
 from django.utils import timezone
@@ -77,8 +78,12 @@ def check_host_offer(host_account, vertical: str) -> None:
     individual: home, vehicle; agency: experience; hotel: hotel; hostel:
     hostel. The one place this rule is checked for listings: called when a
     listing is created and when its vertical changes. Raises 403
-    ``host_offer_not_allowed``.
+    ``host_offer_not_allowed``. A kind switched off for now (``settings.HIDDEN_VERTICALS``)
+    is 422 ``vertical_unavailable`` for everyone.
     """
+    if vertical in getattr(settings, "HIDDEN_VERTICALS", []):
+        raise DomainError("This kind of listing is not available for now.", code="vertical_unavailable",
+                          status_code=422, errors={"vertical": ["Not available for now."]})
     if not host_account.may_offer(vertical):
         raise ForbiddenError(
             f"A {host_account.host_type} host account cannot publish a {vertical} listing.",

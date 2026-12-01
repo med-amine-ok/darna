@@ -1,5 +1,6 @@
 "use client";
 
+import { isVerticalEnabled } from "@/lib/verticals";
 import React from "react";
 import { useSearchParams } from "next/navigation";
 import Container from "@/components/Container";
@@ -68,7 +69,8 @@ export default function Footer() {
       title: t("hosting"),
       links: [
         { label: t("hostHome"), href: "/become-a-host" },
-        { label: t("hostVehicle"), href: "/become-a-host" },
+        // Vehicle rental is switched off for now (lib/verticals.ts).
+        ...(isVerticalEnabled("vehicle") ? [{ label: t("hostVehicle"), href: "/become-a-host" }] : []),
         { label: t("hostExperience"), href: "/become-a-host" },
         { label: t("hostResources"), href: "/help" },
       ],
