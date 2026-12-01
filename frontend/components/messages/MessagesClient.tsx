@@ -79,6 +79,8 @@ interface MessagesClientProps {
 /** Polling interval bounds (the server suggests one in poll_after_ms). */
 const MIN_POLL_MS = 2_000;
 const MAX_POLL_MS = 60_000;
+/** While a thread is open and visible, check this often so replies show up almost at once. */
+const OPEN_THREAD_POLL_MS = 3_000;
 
 /** Newest activity first. */
 function byActivity(a: Conversation, b: Conversation) {
@@ -276,6 +278,7 @@ export default function MessagesClient({
   // Polling: ask the server what changed since the last cursor (ADR-021).
   const activeIdRef = useRef(activeId);
   activeIdRef.current = activeId;
+  const syncNowRef = useRef<(() => void) | null>(null);
   const applySync = useCallback(
     (changed: Conversation[], incoming: Message[]) => {
       if (changed.length) {
@@ -346,12 +349,36 @@ export default function MessagesClient({
       } catch {
         delay = Math.min(MAX_POLL_MS, delay * 2);
       }
-      if (!cancelled) timer = setTimeout(tick, delay);
+      if (cancelled) return;
+      // An open conversation polls faster than the inbox list alone.
+      const wait = activeIdRef.current ? Math.min(delay, OPEN_THREAD_POLL_MS) : delay;
+      timer = setTimeout(tick, wait);
     };
-    tick();
+    // Check at once when the tab comes back, or right after I send (syncNow).
+    let running = false;
+    const now = async () => {
+      if (cancelled || running) return;
+      running = true;
+      clearTimeout(timer);
+      try {
+        await tick();
+      } finally {
+        running = false;
+      }
+    };
+    syncNowRef.current = now;
+    const onVisible = () => {
+      if (typeof document !== "undefined" && !document.hidden) now();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    now();
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      syncNowRef.current = null;
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, [side, loadFailed, applySync]);
 
@@ -428,6 +455,8 @@ export default function MessagesClient({
           : prev.map((msg) => (msg.id === tempMsg.id ? sent : msg)),
       );
       setConversations((prev) => prev.map((c) => (c.id === activeId ? { ...c, lastMessage: sent.text } : c)));
+      // Pick up anything the other side wrote meanwhile.
+      syncNowRef.current?.();
     } catch {
       setMessages((prev) => prev.filter((msg) => msg.id !== tempMsg.id));
       toast.error(t("sendFailed"));
