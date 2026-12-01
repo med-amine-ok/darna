@@ -126,5 +126,39 @@
     "priceTitle": "Price for these days",
     "priceInputLabel": "Price for the selected days",
     "savePrice": "Apply price"
+  },
+  "overview": {
+    "title": "Calendars of your listings",
+    "subtitle": "Each listing has its own calendar. Figures for {month}.",
+    "totalOccupancy": "Occupancy, all listings",
+    "totalRevenue": "Revenue this month",
+    "upcoming": "Upcoming bookings",
+    "pendingRequests": "Requests to answer",
+    "status": {
+      "draft": "Draft",
+      "pending": "In review",
+      "suspended": "Suspended",
+      "active": "Live"
+    },
+    "open": "Open calendar",
+    "openAria": "Open the calendar of {title}",
+    "back": "All calendars",
+    "listingSubtitle": "{city} · availability, blocked dates and prices of this listing.",
+    "next30": "Next 30 days",
+    "state": {
+      "booked": "Booked",
+      "blocked": "Blocked",
+      "free": "Available"
+    },
+    "none": "None",
+    "occupancy": "Occupancy",
+    "nightsOf": "{booked} of {total} nights",
+    "revenue": "Revenue",
+    "pending": "{count, plural, one {# request waiting} other {# requests waiting}}",
+    "nextCheckIn": "Next arrival",
+    "blocked": "Blocked",
+    "nights": "{count, plural, one {# night} other {# nights}}",
+    "basePrice": "Base price",
+    "customNights": "{count, plural, one {# night with a custom price} other {# nights with a custom price}}"
   }
 }

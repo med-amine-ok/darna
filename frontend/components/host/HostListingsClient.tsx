@@ -665,7 +665,7 @@ export default function HostListingsClient({ initialListings, currentUser, verif
                       <Button
                         size="sm"
                         variant="ghost"
-                        href="/host/calendar"
+                        href={`/host/calendar?listing=${encodeURIComponent(listing.id)}`}
                         title={t("calendarTitle")}
                         leadingIcon={<BrandCalendarIcon size={15} aria-hidden="true" />}
                       >
@@ -744,7 +744,7 @@ export default function HostListingsClient({ initialListings, currentUser, verif
                               aria-haspopup="dialog"
                             />
                             <Link
-                              href="/host/calendar"
+                              href={`/host/calendar?listing=${encodeURIComponent(listing.id)}`}
                               aria-label={t("calendarListingAria", { title: listing.title })}
                               title={t("calendar")}
                               className={cn(

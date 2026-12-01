@@ -126,5 +126,39 @@
     "priceTitle": "سعر هذه الأيام",
     "priceInputLabel": "سعر الأيام المحددة",
     "savePrice": "تطبيق السعر"
+  },
+  "overview": {
+    "title": "تقويمات إعلاناتك",
+    "subtitle": "لكل إعلان تقويمه الخاص. أرقام شهر {month}.",
+    "totalOccupancy": "نسبة الإشغال لكل الإعلانات",
+    "totalRevenue": "مداخيل هذا الشهر",
+    "upcoming": "الحجوزات القادمة",
+    "pendingRequests": "طلبات بانتظار الرد",
+    "status": {
+      "draft": "مسودة",
+      "pending": "قيد المراجعة",
+      "suspended": "موقوف",
+      "active": "منشور"
+    },
+    "open": "فتح التقويم",
+    "openAria": "فتح تقويم {title}",
+    "back": "كل التقويمات",
+    "listingSubtitle": "{city} · التوفر والتواريخ المحجوبة وأسعار هذا الإعلان.",
+    "next30": "الأيام الثلاثون القادمة",
+    "state": {
+      "booked": "محجوز",
+      "blocked": "محجوب",
+      "free": "متاح"
+    },
+    "none": "لا يوجد",
+    "occupancy": "الإشغال",
+    "nightsOf": "{booked} من {total} ليلة",
+    "revenue": "المداخيل",
+    "pending": "{count, plural, zero {لا طلبات} one {طلب واحد بانتظار الرد} two {طلبان بانتظار الرد} few {# طلبات بانتظار الرد} many {# طلبًا بانتظار الرد} other {# طلب بانتظار الرد}}",
+    "nextCheckIn": "الوصول القادم",
+    "blocked": "محجوبة",
+    "nights": "{count, plural, zero {لا ليالٍ} one {ليلة واحدة} two {ليلتان} few {# ليالٍ} many {# ليلة} other {# ليلة}}",
+    "basePrice": "السعر الأساسي",
+    "customNights": "{count, plural, zero {لا ليالٍ بسعر خاص} one {ليلة واحدة بسعر خاص} two {ليلتان بسعر خاص} few {# ليالٍ بسعر خاص} many {# ليلة بسعر خاص} other {# ليلة بسعر خاص}}"
   }
 }

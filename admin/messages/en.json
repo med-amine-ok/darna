@@ -2175,7 +2175,7 @@
       "descriptionText": "Provider registered on BLADUS offering verified tourism services in the {city} area. Compliance file submitted for administrative approval.",
       "documentsProvided": "Documents provided ({count}/{total})",
       "allDocumentsProvided": "All documents have been provided",
-      "publicProfile": "View public profile",
+      "publicProfile": "View profile",
       "contactAction": "Contact",
       "tabLoaded": "{tab} tab content loaded.",
       "tabSynced": "All items are synchronised with the file."

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { useRouter, usePathname } from "@/navigation";
+import { Link, useRouter, usePathname } from "@/navigation";
 import {
   Clock,
   CheckCircle,
@@ -12,7 +12,7 @@ import {
   Settings,
   MoreHorizontal,
   MapPin,
-  ExternalLink,
+  UserRound,
   MessageSquare,
   Check,
   Sparkles,
@@ -58,9 +58,6 @@ const PANEL_TABS = ["informations", "photos", "documents", "avis", "activites", 
 function wilayaName(w: Wilaya, locale: string) {
   return locale === "ar" ? w.nameAr : locale === "en" ? w.nameEn : w.nameFr || w.name;
 }
-
-// Public guest/host site (the frontend app), for "view public profile" links.
-const FRONTEND_URL = (process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");
 
 /** The validation queue: hosts in review and hosts that applied (approvable directly while uploads are off). */
 const PENDING_STATUSES = "under_review,applied";
@@ -798,16 +795,13 @@ export default function ProvidersValidationClient() {
 
                     {/* Quick profile actions */}
                     <div className="grid grid-cols-2 gap-2 pt-1">
-                      <a
-                        href={`${FRONTEND_URL}/${locale}/users/${selectedHost.id}`}
-                        target="_blank"
-                        rel="noreferrer"
+                      <Link
+                        href={selectedHost.ownerUserId ? `/users/${selectedHost.ownerUserId}` : `/hosts/${selectedHost.id}`}
                         className={`inline-flex items-center justify-center gap-2 px-3 min-h-[38px] rounded-xl bg-white shadow-e1 hover:shadow-e2 text-xs font-semibold text-primary-800 transition duration-fast ${FOCUS_RING}`}
                       >
-                        <ExternalLink className="w-3.5 h-3.5 text-primary-600 rtl:-scale-x-100" aria-hidden="true" />
+                        <UserRound className="w-3.5 h-3.5 text-primary-600" aria-hidden="true" />
                         <span>{t("panel.publicProfile")}</span>
-                        <span className="sr-only">{t("panel.newTab")}</span>
-                      </a>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => setIsContactModalOpen(true)}

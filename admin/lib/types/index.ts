@@ -262,6 +262,8 @@ export interface Organization {
 export interface Host {
   id: string;
   ownerName: string;
+  /** User id of the account owner (admin profile page /users/[id]); null when unknown. */
+  ownerUserId?: string | null;
   businessName?: string;
   email: string;
   phone: string;

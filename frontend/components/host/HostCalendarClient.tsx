@@ -55,6 +55,9 @@ import {
 } from "@/components/icons";
 import { toast } from "react-toastify";
 import { useActionError } from "@/hook/useActionError";
+import { Link, useRouter } from "@/navigation";
+import { computeListingStats } from "./calendar/listingStats";
+import { AvailabilityStrip, ListingStatsGrid } from "./calendar/HostCalendarOverview";
 
 type CalendarView = "month" | "week" | "day" | "year";
 
@@ -66,6 +69,8 @@ interface HostCalendarClientProps {
   overrides: DateAvailabilityOverride[];
   /** The bookings could not be loaded (show an error, not an empty calendar). */
   loadFailed?: boolean;
+  /** One listing's own calendar (/host/calendar?listing=<id>): its header, stats and no "all listings". */
+  initialListingId?: string;
 }
 
 /** Statuses that occupy a night on the host calendar. */
@@ -134,7 +139,8 @@ const LISTING_COLORS = [
   { dot: "bg-tertiary-600", pill: "bg-tertiary-200 text-tertiary-900" },
 ];
 
-export default function HostCalendarClient({ hostListings, reservations, overrides, loadFailed = false }: HostCalendarClientProps) {
+export default function HostCalendarClient({ hostListings, reservations, overrides, loadFailed = false, initialListingId }: HostCalendarClientProps) {
+  const router = useRouter();
   const t = useTranslations("hostCalendar");
   const tHost = useTranslations("host.calendar");
   const tCommon = useTranslations("common");
@@ -157,7 +163,7 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
   const [view, setView] = useState<CalendarView>("month");
   const [direction, setDirection] = useState(1);
-  const [selectedListingId, setSelectedListingId] = useState<string>("all");
+  const [selectedListingId, setSelectedListingId] = useState<string>(initialListingId || "all");
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState<string>("all");
 
   // Persisted calendar rows from the API; the maps below are derived for the selected room type.
@@ -211,6 +217,8 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
     return safeListings.find((l) => l.id === selectedListingId) || safeListings[0];
   }, [safeListings, selectedListingId]);
 
+  // One listing's own calendar page (/host/calendar?listing=<id>).
+  const singleListing = initialListingId ? safeListings.find((l) => l.id === initialListingId) : undefined;
   const targetListingId = selectedListingId === "all" ? safeListings[0]?.id || "" : selectedListingId;
 
   const selectedKeys = useMemo(
@@ -858,7 +866,7 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
             </div>
 
             <div className="divide-y divide-primary/[0.06]">
-              {safeListings.map((listing) => {
+              {(singleListing ? [singleListing] : safeListings).map((listing) => {
                 const color = listingColorMap[listing.id] || LISTING_COLORS[0];
                 return (
                   <div key={listing.id} className="grid grid-cols-[12rem_repeat(7,minmax(0,1fr))] items-stretch gap-1.5 p-2">
@@ -1068,8 +1076,10 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
     </div>
   );
 
+  // Live figures of this listing for the month on screen (follow blocks and prices saved here).
+  const singleStats = singleListing ? computeListingStats(singleListing, reservations, calendarRows, currentDate) : null;
   const listingOptions = [
-    { value: "all", label: t("allProperties", { count: safeListings.length }) },
+    ...(singleListing ? [] : [{ value: "all", label: t("allProperties", { count: safeListings.length }) }]),
     ...safeListings.map((l) => ({ value: l.id, label: t("listingOption", { title: l.title, city: l.city }) })),
   ];
 
@@ -1083,9 +1093,25 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
       {/* Header */}
       <header className="mb-6 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0 enter-up">
-          <p className="text-eyebrow uppercase text-secondary-700">{t("eyebrow")}</p>
-          <h1 className="mt-2 text-balance font-serif text-display-md text-primary-900">{t("title")}</h1>
-          <p className="mt-2 max-w-2xl text-pretty text-body text-primary-600">{t("subtitle")}</p>
+          {singleListing ? (
+            <>
+              <Link
+                href="/host/calendar"
+                className={cn("inline-flex items-center gap-1.5 rounded text-meta font-semibold text-primary-700 hover:text-primary-900", focusRing)}
+              >
+                <BrandChevronLeftIcon size={14} className="rtl:rotate-180" aria-hidden="true" />
+                {t("overview.back")}
+              </Link>
+              <h1 className="mt-2 text-balance font-serif text-display-md text-primary-900">{singleListing.title}</h1>
+              <p className="mt-2 max-w-2xl text-pretty text-body text-primary-600">{t("overview.listingSubtitle", { city: singleListing.city })}</p>
+            </>
+          ) : (
+            <>
+              <p className="text-eyebrow uppercase text-secondary-700">{t("eyebrow")}</p>
+              <h1 className="mt-2 text-balance font-serif text-display-md text-primary-900">{t("title")}</h1>
+              <p className="mt-2 max-w-2xl text-pretty text-body text-primary-600">{t("subtitle")}</p>
+            </>
+          )}
         </div>
         <SegmentedControl
           ariaLabel={t("viewSwitcherLabel")}
@@ -1095,6 +1121,13 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
           className="self-start lg:self-auto"
         />
       </header>
+
+      {singleStats && (
+        <Card padding="sm" className="mb-6 grid gap-4 lg:grid-cols-[2fr_1fr] lg:items-start">
+          <ListingStatsGrid stats={singleStats} className="sm:grid-cols-3" />
+          <AvailabilityStrip stats={singleStats} />
+        </Card>
+      )}
 
       {/* Toolbar */}
       <Card padding="sm" className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -1127,6 +1160,11 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
             prefix={<BrandHomeIcon size={16} aria-hidden="true" />}
             value={selectedListingId}
             onChange={(e) => {
+              if (singleListing) {
+                // Each listing has its own calendar page.
+                router.push(`/host/calendar?listing=${encodeURIComponent(e.target.value)}`);
+                return;
+              }
               setSelectedListingId(e.target.value);
               setSelectedRoomTypeId("all");
               setSelection(null);
@@ -1179,7 +1217,7 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
           <p className="text-meta text-primary-600" aria-live="polite">
             {rangeMode ? (selection ? t("range.pickEnd") : t("range.pickStart")) : t("range.hint")}
           </p>
-          {safeListings.length > 1 && (
+          {!singleListing && safeListings.length > 1 && (
             <ul aria-label={t("listingLegend")} className="ms-auto hidden items-center gap-3 md:flex">
               {safeListings.slice(0, 4).map((l) => (
                 <li key={l.id} className="flex max-w-[9rem] items-center gap-1.5 text-meta text-primary-700">

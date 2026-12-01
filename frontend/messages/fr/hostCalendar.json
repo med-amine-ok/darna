@@ -126,5 +126,39 @@
     "priceTitle": "Prix pour ces jours",
     "priceInputLabel": "Prix pour les jours sélectionnés",
     "savePrice": "Appliquer le prix"
+  },
+  "overview": {
+    "title": "Calendriers de vos annonces",
+    "subtitle": "Chaque annonce a son propre calendrier. Chiffres de {month}.",
+    "totalOccupancy": "Occupation, toutes annonces",
+    "totalRevenue": "Revenus du mois",
+    "upcoming": "Réservations à venir",
+    "pendingRequests": "Demandes à traiter",
+    "status": {
+      "draft": "Brouillon",
+      "pending": "En vérification",
+      "suspended": "Suspendue",
+      "active": "En ligne"
+    },
+    "open": "Ouvrir le calendrier",
+    "openAria": "Ouvrir le calendrier de {title}",
+    "back": "Tous les calendriers",
+    "listingSubtitle": "{city} · disponibilités, dates bloquées et prix de cette annonce.",
+    "next30": "30 prochains jours",
+    "state": {
+      "booked": "Réservé",
+      "blocked": "Bloqué",
+      "free": "Disponible"
+    },
+    "none": "Aucune",
+    "occupancy": "Occupation",
+    "nightsOf": "{booked} nuits sur {total}",
+    "revenue": "Revenus",
+    "pending": "{count, plural, one {# demande en attente} other {# demandes en attente}}",
+    "nextCheckIn": "Prochaine arrivée",
+    "blocked": "Bloquées",
+    "nights": "{count, plural, one {# nuit} other {# nuits}}",
+    "basePrice": "Prix de base",
+    "customNights": "{count, plural, one {# nuit à prix personnalisé} other {# nuits à prix personnalisé}}"
   }
 }

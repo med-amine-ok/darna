@@ -2175,7 +2175,7 @@
       "descriptionText": "Prestataire enregistré sur BLADUS proposant des prestations touristiques vérifiées dans la région de {city}. Dossier de conformité soumis pour approbation administrative.",
       "documentsProvided": "Documents fournis ({count}/{total})",
       "allDocumentsProvided": "Tous les documents sont fournis",
-      "publicProfile": "Voir le profil public",
+      "publicProfile": "Voir le profil",
       "contactAction": "Contacter",
       "tabLoaded": "Contenu de l'onglet {tab} chargé.",
       "tabSynced": "Toutes les pièces sont synchronisées avec le dossier."

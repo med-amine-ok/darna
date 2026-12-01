@@ -2175,7 +2175,7 @@
       "descriptionText": "مقدّم خدمة مسجّل على بلادوس يقدّم خدمات سياحية موثّقة في منطقة {city}. تم تقديم ملف المطابقة للموافقة الإدارية.",
       "documentsProvided": "الوثائق المقدّمة ({count}/{total})",
       "allDocumentsProvided": "تم تقديم جميع الوثائق",
-      "publicProfile": "عرض الملف العام",
+      "publicProfile": "عرض الملف الشخصي",
       "contactAction": "تواصل",
       "tabLoaded": "تم تحميل محتوى تبويب {tab}.",
       "tabSynced": "جميع الوثائق متزامنة مع الملف."

@@ -175,6 +175,7 @@ export function toHost(raw: ApiAdminHost, wallet?: ApiAdminWallet | null): Host 
   return {
     id: raw.host_account_id || raw.id,
     ownerName,
+    ownerUserId: raw.owner?.id ?? raw.user?.id ?? null,
     businessName: raw.kind === "organization" ? org?.legal_name || raw.display_name : undefined,
     email: raw.owner_email || raw.user?.email || "",
     phone: raw.owner_phone_e164 || raw.user?.phone || "",
