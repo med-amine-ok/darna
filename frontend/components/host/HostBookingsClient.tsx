@@ -533,7 +533,7 @@ export default function HostBookingsClient({
           <h2 id={`${baseId}-picker-title`} className="mb-3 text-eyebrow uppercase text-primary-600">
             {t("picker.title")}
           </h2>
-          <div role="radiogroup" aria-labelledby={`${baseId}-picker-title`} className="-mx-4 flex gap-3 overflow-x-auto scrollbar-none px-4 pb-1 sm:mx-0 sm:px-0">
+          <div role="radiogroup" aria-labelledby={`${baseId}-picker-title`} className="-mx-4 -my-2 flex gap-3 overflow-x-auto scrollbar-none px-4 py-2 sm:-mx-2 sm:px-2">
             {[{ id: "all" as const }, ...hostListings.map((l) => ({ id: l.id, listing: l }))].map((item) => {
               const active = selectedListingId === item.id;
               const listing = "listing" in item ? item.listing : undefined;
@@ -576,7 +576,7 @@ export default function HostBookingsClient({
               );
             })}
           </div>
-          {!selectedListing && <p className="mt-2 text-meta text-primary-600">{t("picker.hint")}</p>}
+          {!selectedListing && <p className="mt-3 text-meta text-primary-600">{t("picker.hint")}</p>}
         </section>
       )}
 
