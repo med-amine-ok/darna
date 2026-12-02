@@ -83,7 +83,6 @@ import HostTypeStep, { type HostKind } from "./onboarding/HostTypeStep";
 import OfferTypeStep from "./onboarding/OfferTypeStep";
 import {
   AMENITIES,
-  BUSINESS_TYPES,
   CATEGORIES,
   EXPERIENCE_TYPE_ICONS,
   HOSTEL_FACILITY_IDS,
@@ -401,6 +400,7 @@ export default function BecomeHostFlow({
     initialPosition.flow === "agency" ? Math.min(AGENCY_STEPS, initialPosition.step) : 1,
   );
   const [businessName, setBusinessName] = useState<string>("");
+  // Not asked any more (agencies on BLADUS are licensed tourism agencies); still sent with the answers.
   const [businessType, setBusinessType] = useState<string>(
     "Licensed Tourism Agency",
   );
@@ -1508,10 +1508,16 @@ export default function BecomeHostFlow({
   const direction = stepNav.pos !== position ? (position > stepNav.pos ? 1 : -1) : stepNav.dir;
 
   /*
-   * Browser history: every step is its own entry (/become-a-host/agency-2,
-   * /host/listings/new?step=5), so the browser Back button goes to the
-   * previous step instead of leaving the flow. Leaving happens only from the
-   * first entry (Back past it) or through the explicit exit button.
+   * Browser history: every step is its own entry (/become-a-host#agency-2,
+   * /host/listings/new#5), so the browser Back button goes to the previous
+   * step instead of leaving the flow. Leaving happens only from the first
+   * entry (Back past it) or through the explicit exit button.
+   *
+   * The step lives in the URL fragment, never in the path or the query: a server
+   * action (registering re-issues the session) refreshes the current page, and a
+   * path or query the router did not render itself made Next.js remount the flow,
+   * which emptied every answer and the success screen. Old links with the step in
+   * the path (/become-a-host/agency-3) or the query (?step=5) still open that step.
    */
   const historyKey = isChoosingHostType
     ? "0"
@@ -1520,12 +1526,7 @@ export default function BecomeHostFlow({
       : String(currentStep);
   const historyUrl = (key: string) => {
     const url = new URL(window.location.href);
-    if (isCreate) {
-      if (key === "0") url.searchParams.delete("step");
-      else url.searchParams.set("step", key);
-    } else {
-      url.pathname = url.pathname.replace(/\/become-a-host(\/[^/]*)?\/?$/, key === "0" ? "/become-a-host" : `/become-a-host/${key}`);
-    }
+    url.hash = key === "0" ? "" : key;
     return `${url.pathname}${url.search}${url.hash}`;
   };
   const applyHistoryKey = (key: string) => {
@@ -1558,6 +1559,17 @@ export default function BecomeHostFlow({
     // historyUrl/isCreate are stable for the life of the flow.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [historyKey, completed]);
+  // A step in the fragment (reload, shared link) wins over the one in the path or query.
+  useEffect(() => {
+    const fromHash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+    if (!fromHash || fromHash === "0") return;
+    const { flow } = parseStepKey(fromHash, isCreate);
+    if (flow === "none") return;
+    replaceNextHistory.current = true;
+    applyHistoryKey(fromHash);
+    // Once, on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     const onPopState = (event: PopStateEvent) => {
       const key = (event.state as { bhStep?: unknown } | null)?.bhStep;
@@ -1594,10 +1606,6 @@ export default function BecomeHostFlow({
           t("counts.bathrooms", { count: bathroomCount }),
         ]
       : [t("counts.guests", { count: guestCount })];
-  const businessTypeLabel = (value: string) => {
-    const b = BUSINESS_TYPES.find((item) => item.value === value);
-    return b ? tAgency(`businessTypes.${b.id}`) : value;
-  };
   // The listing wizard can run for an agency (experiences) in create mode: show that workspace's rate.
   const commissionRate = DEFAULT_COMMISSION_RATES[isCreate ? workspaceType : "individual"];
   const commission = Math.round(
@@ -2427,21 +2435,6 @@ export default function BecomeHostFlow({
                               autoComplete="organization"
                               invalid={invalid("name")}
                             />
-                            <Select
-                              id="agency-type"
-                              label={tAgency("businessType")}
-                              value={businessType}
-                              onChange={(e) => setBusinessType(e.target.value)}
-                            >
-                              {!BUSINESS_TYPES.some((b) => b.value === businessType) && businessType && (
-                                <option value={businessType}>{businessType}</option>
-                              )}
-                              {BUSINESS_TYPES.map((b) => (
-                                <option key={b.id} value={b.value}>
-                                  {tAgency(`businessTypes.${b.id}`)}
-                                </option>
-                              ))}
-                            </Select>
                           </div>
                         </>
                       )}
@@ -2554,7 +2547,6 @@ export default function BecomeHostFlow({
                               <ReviewRow label={tAgency("review.name")}>{businessName || t("review.empty")}</ReviewRow>
                               <ReviewRow label={tAgency("review.license")}>{regNumber || t("review.empty")}</ReviewRow>
                               <ReviewRow label={tAgency("review.email")}>{businessEmail || t("review.empty")}</ReviewRow>
-                              <ReviewRow label={tAgency("review.category")}>{businessTypeLabel(businessType)}</ReviewRow>
                             </dl>
                             <Notice icon={<BrandShieldIcon size={18} />} title={tAgency("verificationTitle")} tone="ochre">
                               {tAgency("verificationNotice")}

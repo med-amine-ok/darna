@@ -248,7 +248,9 @@ export default function HostNavbar({ currentUser, organization, hostType: worksp
           aria-label={t("primaryNav")}
           className="hidden min-w-0 md:flex"
         >
-          <div className="isolate flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none rounded-full bg-primary/[0.05] p-1 ring-1 ring-inset ring-primary/[0.06]">
+          {/* The pill: links scroll sideways if needed; "Manage" sits outside the scroller so its menu is not clipped. */}
+          <div className="isolate flex min-w-0 items-center gap-0.5 rounded-full bg-primary/[0.05] p-1 ring-1 ring-inset ring-primary/[0.06]">
+            <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto scrollbar-none">
             {primaryLinks.map((link) => {
               const active = isActive(link.href, link.exact);
               return (
@@ -258,6 +260,7 @@ export default function HostNavbar({ currentUser, organization, hostType: worksp
                 </Link>
               );
             })}
+            </div>
             {isOrg && (
               <DropdownMenu
                 align="start"
