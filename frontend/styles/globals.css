@@ -383,8 +383,9 @@ html:not(.reveal-ready) .reveal-bar {
 }
 
 /* Full-screen Messaging App Mobile Optimization */
+/* Only the site headers (data-site-header): the conversation keeps its own header (photo, name, back). */
 @media (max-width: 767px) {
-  body.mobile-thread-open header {
+  body.mobile-thread-open header[data-site-header] {
     display: none !important;
   }
 }

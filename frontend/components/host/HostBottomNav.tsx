@@ -1,5 +1,6 @@
 "use client";
 
+import { logoutAndRedirect } from "@/lib/client/user-storage";
 import React, { useState } from "react";
 import { useTranslations } from "next-intl";
 import { m } from "framer-motion";
@@ -19,6 +20,7 @@ import {
   BrandBuildingIcon,
   BrandSettingsIcon,
   BrandPlusIcon,
+  BrandArrowRightIcon,
   BrandBriefcaseIcon,
   BrandChevronRightIcon,
   IconProps,
@@ -181,6 +183,22 @@ export default function HostBottomNav({ hostType }: HostBottomNavProps) {
               <BrandBriefcaseIcon size={18} aria-hidden="true" />
             </span>
             {t("switchToTravelingMode")}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              close();
+              void logoutAndRedirect("/");
+            }}
+            className={cn(
+              "flex min-h-[52px] w-full items-center gap-3 rounded-2xl px-3 text-start text-body font-medium text-primary-800 hover:bg-primary/[0.04]",
+              focusRingInset
+            )}
+          >
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-tertiary-100 text-primary-700">
+              <BrandArrowRightIcon size={18} className="rtl:rotate-180" aria-hidden="true" />
+            </span>
+            {t("logOut")}
           </button>
         </nav>
       </Sheet>

@@ -43,3 +43,5 @@ next-env.d.ts
 AUDIT.md
 
 !.env.example
+
+.claude

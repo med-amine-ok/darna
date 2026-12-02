@@ -71,7 +71,7 @@ export default function Navbar({ currentUser, isHero = false }: NavbarProps) {
   }, [searchHidden]);
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-tertiary-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
+    <header data-site-header className="sticky top-0 z-40 w-full border-b border-tertiary-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <div
         className={`py-2.5 sm:py-3 relative transition-[padding] duration-base ease-out ${
           searchExpanded ? "md:pb-[86px]" : ""

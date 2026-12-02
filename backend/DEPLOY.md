@@ -104,6 +104,37 @@ stops the deploy and the old version keeps running.
   turn it on before real staff use the admin.
 - **Swagger**: `https://api.bladus.dz/swagger/`.
 
+## Redis cache (Render Key Value)
+
+The backend uses Redis for the public read cache (search, map, listing, trip and
+profile pages are served from Redis for `PUBLIC_CACHE_SECONDS`, and dropped at
+once when a listing, booking, review or host changes), for rate limits, sign-in
+lockouts and the SMS budget. Without Redis each server process keeps its own
+memory cache, which works but is not shared between processes.
+
+1. Open the Key Value instance (`bladus-redis`) > **Connect** > copy the
+   **Internal Key Value URL** (`redis://red-xxxx:6379`). Use the internal one:
+   it is faster, free of egress costs and never leaves Render's network. The
+   Key Value must be in the **same region** as `bladus-backend` (Ohio).
+2. `bladus-backend` > **Environment** > add `REDIS_URL` = that URL > Save. Render
+   redeploys the service.
+3. Check it: `bladus-backend` > Shell > `python manage.py check_cache`. It prints
+   the backend, the ping time and "Write, read and delete OK". From outside,
+   `GET https://api.bladus.dz/api/v1/health` answers `{"status": "ok", "cache": "redis"}`
+   (`local` = REDIS_URL missing, `unavailable` = Redis unreachable). A public
+   read answered from Redis has the header `X-Public-Cache: HIT`.
+
+If Redis restarts or is unreachable the API keeps working without cache (each
+error is logged as "Redis cache unavailable", at most once a minute); rate
+limits and lockouts resume when Redis is back. Set the Key Value's
+**Maxmemory policy** to `allkeys-lru` so old cached pages are evicted instead of
+writes failing when it is full.
+
+Optional variables: `CACHE_KEY_PREFIX` (default `bladus`, use another value if
+staging shares the same Key Value), `PUBLIC_CACHE_SECONDS` (default `60`, `0`
+turns the public read cache off), `REDIS_CONNECT_TIMEOUT` / `REDIS_SOCKET_TIMEOUT`
+(default `1` second), `REDIS_MAX_CONNECTIONS` (default `50` per process).
+
 ## 5. The website and the admin panel
 
 They are separate Next.js apps (not in this Blueprint). Host them on Render web

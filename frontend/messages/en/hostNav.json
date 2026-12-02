@@ -58,5 +58,6 @@
   "createTrip": "Create a trip",
   "addProperty": "Add a property",
   "switchWorkspace": "Switch workspace",
-  "switchFailed": "Could not switch workspace. Try again."
+  "switchFailed": "Could not switch workspace. Try again.",
+  "logOut": "Log out"
 }

@@ -483,17 +483,30 @@ if not DEBUG:
     SECURE_REFERRER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"
 
-# Shared cache for rate limits, login lockouts and SMS counters (BR-ACC-05):
-# with several server processes these counts must be shared, so production
-# uses Redis (Render Key Value). Without REDIS_URL each process counts alone.
+# Shared cache (Render Key Value, Redis): public read cache (apps.core.public_cache),
+# rate limits, login lockouts and SMS counters (BR-ACC-05). With several server
+# processes these must be shared, so production sets REDIS_URL to the Key Value
+# "Internal Key Value URL" (redis://red-...:6379). Without REDIS_URL each process
+# keeps its own memory cache. Redis errors never break a request: the backend
+# treats them as cache misses (apps.core.cache_backends).
 REDIS_URL = env.str("REDIS_URL", default="")
-if REDIS_URL:
+if REDIS_URL and "pytest" not in sys.modules:
     CACHES = {
         "default": {
-            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "BACKEND": "apps.core.cache_backends.ResilientRedisCache",
             "LOCATION": REDIS_URL,
-            "KEY_PREFIX": "bladus",
+            # One Key Value instance can serve several environments: give each its own prefix.
+            "KEY_PREFIX": env.str("CACHE_KEY_PREFIX", default="bladus"),
             "TIMEOUT": 300,
+            "OPTIONS": {
+                # A slow or restarting Redis costs a request at most ~1 s, never a hang.
+                "socket_connect_timeout": env.float("REDIS_CONNECT_TIMEOUT", default=1.0),
+                "socket_timeout": env.float("REDIS_SOCKET_TIMEOUT", default=1.0),
+                "retry_on_timeout": True,
+                # Render closes idle connections: check pooled ones before reuse.
+                "health_check_interval": 30,
+                "max_connections": env.int("REDIS_MAX_CONNECTIONS", default=50),
+            },
         }
     }
 

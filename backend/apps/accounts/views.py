@@ -19,6 +19,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.public_cache import PublicCacheMixin
 from apps.core.errors import DomainError, NotFoundError
 from apps.core.pagination import PageNumberPagination
 
@@ -607,8 +608,8 @@ class MeFavoriteDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class PublicUserView(APIView):
-    """``GET /users/{user_id}``: public profile by id or handle (no email, phone or address)."""
+class PublicUserView(PublicCacheMixin, APIView):
+    """``GET /users/{user_id}``: public profile by id or handle (no email, phone or address). Cached for anonymous reads."""
 
     permission_classes = [AllowAny]
     serializer_class = PublicUserSerializer

@@ -58,5 +58,6 @@
   "createTrip": "Créer un circuit",
   "addProperty": "Ajouter un établissement",
   "switchWorkspace": "Changer d'espace",
-  "switchFailed": "Impossible de changer d'espace. Réessayez."
+  "switchFailed": "Impossible de changer d'espace. Réessayez.",
+  "logOut": "Se déconnecter"
 }

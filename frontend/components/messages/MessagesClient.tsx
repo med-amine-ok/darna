@@ -1051,6 +1051,7 @@ export default function MessagesClient({
                   <label htmlFor={composerId} className="sr-only">
                     {t("messageLabel", { name: otherName(activeConversation) })}
                   </label>
+                  {/* The rounded composer shows the focus ring (focus-within); the field itself draws none. */}
                   <textarea
                     ref={textareaRef}
                     id={composerId}
@@ -1061,7 +1062,7 @@ export default function MessagesClient({
                     rows={1}
                     placeholder={t("typeMessage")}
                     aria-describedby={`${composerId}-hint`}
-                    className="max-h-[168px] min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 text-base leading-6 text-primary-900 placeholder:text-primary-400 focus:outline-none sm:text-body"
+                    className="max-h-[168px] min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 text-base leading-6 text-primary-900 placeholder:text-primary-400 !border-0 !shadow-none !outline-none focus:!shadow-none focus-visible:!outline-none sm:text-body"
                   />
                   <span id={`${composerId}-hint`} className="sr-only">
                     {t("composerHint")}

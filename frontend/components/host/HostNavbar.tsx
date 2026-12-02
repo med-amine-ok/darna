@@ -1,5 +1,7 @@
 "use client";
 
+import { isHostTypeEnabled } from "@/lib/verticals";
+import { logoutAndRedirect } from "@/lib/client/user-storage";
 import React from "react";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
@@ -16,6 +18,7 @@ import { toast } from "react-toastify";
 import {
   BrandBellIcon,
   BrandMenuIcon,
+  BrandArrowRightIcon,
   BrandBriefcaseIcon,
   BrandBuildingIcon,
   BrandMessageIcon,
@@ -108,7 +111,8 @@ export default function HostNavbar({ currentUser, organization, hostType: worksp
     : [];
 
   // Workspace switcher: shown when the user can act for more than one workspace (solo or organisations).
-  const otherWorkspaces = workspaces.filter((w) => !w.isActive);
+  // Hotel and hostel workspaces are switched off for now (lib/verticals.ts).
+  const otherWorkspaces = workspaces.filter((w) => !w.isActive && isHostTypeEnabled(w.businessCategory));
   const switchTo = async (id: string) => {
     const result = await switchWorkspaceAction(id);
     if (!result.ok) {
@@ -160,6 +164,7 @@ export default function HostNavbar({ currentUser, organization, hostType: worksp
     { label: t("hostSettingsPayouts"), href: "/host/settings", icon: icon(BrandSettingsIcon) },
     { type: "separator" },
     { label: t("switchToTraveling"), onSelect: switchToTraveling, icon: icon(BrandBriefcaseIcon) },
+    { label: t("logOut"), onSelect: () => void logoutAndRedirect("/"), icon: <BrandArrowRightIcon size={16} aria-hidden="true" className="text-secondary-700 rtl:rotate-180" /> },
   ];
 
   const pillClass = (active: boolean) =>
@@ -187,7 +192,7 @@ export default function HostNavbar({ currentUser, organization, hostType: worksp
     );
 
   return (
-    <header className="sticky top-0 z-header glass border-b border-primary/[0.08]">
+    <header data-site-header className="sticky top-0 z-header glass border-b border-primary/[0.08]">
       <div
         className={cn(
           isMessagesPage ? "w-full px-4 sm:px-6" : "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8",

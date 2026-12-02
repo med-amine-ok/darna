@@ -28,7 +28,10 @@ from rest_framework.views import APIView
     responses={
         200: inline_serializer(
             name="HealthResponse",
-            fields={"status": serializers.CharField(default="ok")},
+            fields={
+                "status": serializers.CharField(default="ok"),
+                "cache": serializers.CharField(default="redis", help_text="redis, local or unavailable"),
+            },
         )
     },
     tags=["system"],
@@ -40,8 +43,14 @@ class HealthView(APIView):
     authentication_classes: list = []
 
     def get(self, request):
-        """Always answers ``{"status": "ok"}``."""
-        return Response({"status": "ok"})
+        """
+        Always ``200 {"status": "ok"}`` while the process runs, plus the cache state
+        (``redis``, ``local`` or ``unavailable``): the API keeps working without Redis.
+        """
+        from apps.core.cache_backends import ping_cache
+
+        state, _ms = ping_cache()
+        return Response({"status": "ok", "cache": state})
 
 
 api_v1 = [
