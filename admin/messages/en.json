@@ -42,7 +42,7 @@
     "dashboard": "Dashboard",
     "approvals": "Approvals Inbox",
     "network": "Network Explorer",
-    "hosts": "Hosts & Partners",
+    "hosts": "Hosts",
     "listings": "Listings & Stays",
     "users": "Users",
     "stays": "Accommodations",
@@ -138,7 +138,9 @@
       "notifications": "Notifications",
       "security": "Security",
       "team": "Team & roles",
-      "auditLog": "Audit log"
+      "auditLog": "Audit log",
+      "allTravelers": "All travelers",
+      "allHosts": "All hosts"
     },
     "more": "More",
     "openMenu": "Open the full navigation menu",
@@ -166,7 +168,8 @@
       "catalogue": "Catalogue",
       "operations": "Operations",
       "business": "Business",
-      "system": "System"
+      "system": "System",
+      "people": "People"
     }
   },
   "header": {
@@ -439,7 +442,7 @@
     "responseNoData": "No booking request was answered in this period."
   },
   "hosts": {
-    "title": "Partners & Hosts",
+    "title": "Hosts",
     "subtitle": "Browse and moderate all 4 categories across Algeria with granular financial filters.",
     "searchPlaceholder": "Name, email or city",
     "allPartners": "All Partners",
@@ -926,8 +929,8 @@
     "suspendFailed": "Suspension failed"
   },
   "users": {
-    "title": "Guests & Users",
-    "subtitle": "Monitor traveler accounts, ID verification badges, bookings activity, and moderation controls.",
+    "title": "Users",
+    "subtitle": "Traveler accounts (people who book). Hosts and agencies are on the Hosts page.",
     "searchPlaceholder": "Name, email or phone",
     "guestUser": "Guest User",
     "role": "Role",
@@ -958,7 +961,7 @@
       "both": "Guest & host"
     },
     "kpis": {
-      "all": "All users",
+      "all": "All travelers",
       "active": "Active accounts",
       "guests": "Guests",
       "suspended": "Suspended accounts",
@@ -4026,7 +4029,7 @@
       "experiences_changerequests": "Experience change requests",
       "experiences_new": "Add an experience",
       "help": "Help center",
-      "hosts": "Partners & hosts",
+      "hosts": "Hosts",
       "hostDetail": "Host details",
       "listings": "Listings",
       "listingDetail": "Listing details",

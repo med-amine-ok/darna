@@ -49,11 +49,12 @@ function roleQuery(role?: string): boolean | undefined {
   return undefined;
 }
 
-async function statusFacets(): Promise<Record<string, number>> {
+/** Counts per status, within the same travelers / hosts scope as the list (``isHost``). */
+async function statusFacets(isHost?: boolean): Promise<Record<string, number>> {
   const statuses = ["active", "suspended", "banned", "deleted"];
   try {
     const counts = await Promise.all(
-      statuses.map((s) => api<{ count: number }>("/admin/users", { query: { status: s, page_size: 1 } })),
+      statuses.map((s) => api<{ count: number }>("/admin/users", { query: { status: s, page_size: 1, is_host: isHost } })),
     );
     const out: Record<string, number> = { all: 0 };
     statuses.forEach((s, i) => {
@@ -89,7 +90,7 @@ export async function listUsers(params: UserFilterParams = {}): Promise<Paginate
           ordering,
         },
       }),
-      statusFacets(),
+      statusFacets(roleQuery(params.role)),
     ]);
     return { ...result, facets: { status } };
   } catch (error) {

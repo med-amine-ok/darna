@@ -42,7 +42,7 @@
     "dashboard": "Tableau de bord",
     "approvals": "File de Modération",
     "network": "Explorateur Réseau",
-    "hosts": "Hôtes & Partenaires",
+    "hosts": "Hôtes",
     "listings": "Annonces & Séjours",
     "users": "Utilisateurs",
     "stays": "Hébergements",
@@ -138,7 +138,9 @@
       "notifications": "Notifications",
       "security": "Sécurité",
       "team": "Équipe & rôles",
-      "auditLog": "Journal d'audit"
+      "auditLog": "Journal d'audit",
+      "allTravelers": "Tous les voyageurs",
+      "allHosts": "Tous les hôtes"
     },
     "more": "Plus",
     "openMenu": "Ouvrir le menu de navigation complet",
@@ -166,7 +168,8 @@
       "catalogue": "Catalogue",
       "operations": "Opérations",
       "business": "Activité",
-      "system": "Système"
+      "system": "Système",
+      "people": "Personnes"
     }
   },
   "header": {
@@ -439,7 +442,7 @@
     "responseNoData": "Aucune demande de réservation n'a reçu de réponse sur cette période."
   },
   "hosts": {
-    "title": "Partenaires & Hôtes",
+    "title": "Hôtes",
     "subtitle": "Consulter et modérer les 4 catégories à travers l'Algérie avec des filtres financiers détaillés.",
     "searchPlaceholder": "Nom, email ou ville",
     "allPartners": "Tous les Partenaires",
@@ -926,8 +929,8 @@
     "suspendFailed": "La suspension a échoué"
   },
   "users": {
-    "title": "Voyageurs & Utilisateurs",
-    "subtitle": "Surveillez les comptes voyageurs, vérifications d'identité, réservations et modération.",
+    "title": "Utilisateurs",
+    "subtitle": "Comptes voyageurs (les personnes qui réservent). Les hôtes et les agences sont sur la page Hôtes.",
     "searchPlaceholder": "Nom, email ou téléphone",
     "guestUser": "Voyageur",
     "role": "Rôle",
@@ -958,7 +961,7 @@
       "both": "Voyageur & Hôte"
     },
     "kpis": {
-      "all": "Tous les utilisateurs",
+      "all": "Tous les voyageurs",
       "active": "Comptes actifs",
       "guests": "Voyageurs",
       "suspended": "Comptes suspendus",
@@ -4026,7 +4029,7 @@
       "experiences_changerequests": "Demandes de modification des expériences",
       "experiences_new": "Ajouter une expérience",
       "help": "Centre d’aide",
-      "hosts": "Partenaires et hôtes",
+      "hosts": "Hôtes",
       "hostDetail": "Fiche de l’hôte",
       "listings": "Annonces",
       "listingDetail": "Détail de l’annonce",

@@ -1,34 +1,6 @@
-import { guardPage } from "@/lib/auth/page-guard";
-import { listUsers } from "@/lib/data/users";
-import UsersClient from "../UsersClient";
-import { pageMetadata } from "@/lib/metadata";
+import { redirect } from "next/navigation";
 
-export const generateMetadata = pageMetadata("users_guests");
-
-export default async function GuestsPage({
-  searchParams,
-}: {
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
-  const denied = await guardPage("users.view");
-  if (denied) return denied;
-
-  const status = typeof searchParams.status === "string" ? searchParams.status : "all";
-  const search = typeof searchParams.search === "string" ? searchParams.search : undefined;
-
-  const data = await listUsers({
-    status,
-    role: "guest",
-    search,
-    page: 1,
-    pageSize: 10,
-  });
-
-  return (
-    <UsersClient
-      initialData={data}
-      initialStatus={status}
-      initialRole="guest"
-    />
-  );
+/** Old link: the Users page now lists travelers only (hosts have their own page). */
+export default function GuestsPage({ params }: { params: { locale: string } }) {
+  redirect(`/${params.locale}/users`);
 }

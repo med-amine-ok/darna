@@ -62,6 +62,8 @@ export interface UsersClientProps {
   initialData: PaginatedResult<GuestUser>;
   initialStatus: string;
   initialRole: string;
+  /** Users page: travelers only (accounts without a host workspace). Hosts have their own page. */
+  travelersOnly?: boolean;
 }
 
 const SELECT_CLASS =
@@ -73,7 +75,10 @@ export default function UsersClient({
   initialData,
   initialStatus,
   initialRole,
+  travelersOnly = false,
 }: UsersClientProps) {
+  // Role the list is pinned to ("guest" = travelers); "all" when the admin may switch it.
+  const baseRole = travelersOnly ? "guest" : "all";
   const locale = useLocale() as "en" | "fr" | "ar";
   const t = useTranslations("users");
   const tCommon = useTranslations("common");
@@ -162,7 +167,7 @@ export default function UsersClient({
       label: t("status"),
       valueDisplay: statusLabel(status),
     });
-  if (role !== "all")
+  if (role !== baseRole)
     activeChips.push({
       key: "role",
       label: t("role"),
@@ -188,8 +193,8 @@ export default function UsersClient({
       fetchData({ status: "all" });
     }
     if (key === "role") {
-      setRole("all");
-      fetchData({ role: "all" });
+      setRole(baseRole);
+      fetchData({ role: baseRole });
     }
     if (key === "wilaya") {
       setSelectedWilaya("all");
@@ -203,13 +208,13 @@ export default function UsersClient({
 
   const handleClearAll = () => {
     setStatus("all");
-    setRole("all");
+    setRole(baseRole);
     setSelectedWilaya("all");
     setIsFlaggedOnly(false);
     setSearch("");
     fetchData({
       status: "all",
-      role: "all",
+      role: baseRole,
       selectedWilaya: "all",
       isFlaggedOnly: false,
       search: "",
@@ -521,7 +526,7 @@ export default function UsersClient({
         }
       />
 
-      <KpiStrip cards={kpis} />
+      <KpiStrip cards={travelersOnly ? kpis.filter((k) => k.id !== "guests") : kpis} />
 
       <FilterBar
         searchQuery={search}
@@ -545,7 +550,9 @@ export default function UsersClient({
           <div className="space-y-4">
             <DataTable
               columns={
-                detailUser
+                travelersOnly && !detailUser
+                  ? columns.filter((c) => c.key !== "role")
+                  : detailUser
                   ? columns.filter(
                       (c) =>
                         ![
@@ -833,6 +840,7 @@ export default function UsersClient({
           </select>
         </div>
 
+        {!travelersOnly && (
         <div className="space-y-1.5">
           <label
             htmlFor={ids.role}
@@ -851,6 +859,7 @@ export default function UsersClient({
             <option value="both">{t("filters.guestAndHost")}</option>
           </select>
         </div>
+        )}
 
         <div className="space-y-1.5">
           <label
