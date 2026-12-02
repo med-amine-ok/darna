@@ -1,0 +1,92 @@
+# BLADUS monorepo: files that stay on your computer and never go to Git.
+# Each app (frontend/, admin/, backend/) also has its own .gitignore.
+
+# ---------------------------------------------------------------------------
+# Secrets and private configuration
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials.json
+service-account*.json
+secrets/
+
+# ---------------------------------------------------------------------------
+# AI assistant and editor settings (local to each developer)
+# ---------------------------------------------------------------------------
+.claude/
+**/.claude/
+CLAUDE.md
+**/CLAUDE.md
+AGENTS.md
+**/AGENTS.md
+.cursor/
+.vscode/
+.idea/
+*.code-workspace
+
+# ---------------------------------------------------------------------------
+# Documentation, audits and design notes (kept locally, not in the repository)
+# ---------------------------------------------------------------------------
+docs/
+**/docs/
+*AUDIT*.md
+**/AUDIT.md
+
+# One-off local helper scripts (not used by the apps or their builds)
+/scripts/
+frontend/scripts/test_user_requirements.py
+admin/scripts/add-i18n-keys.mjs
+
+# ---------------------------------------------------------------------------
+# Dependencies, builds and caches
+# ---------------------------------------------------------------------------
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Test runs (Playwright)
+test-results/
+playwright-report/
+blob-report/
+
+# ---------------------------------------------------------------------------
+# Local data
+# ---------------------------------------------------------------------------
+*.sqlite3
+*.sqlite3-journal
+backend/var/
+backend/staticfiles/
+
+# ---------------------------------------------------------------------------
+# Logs and OS files
+# ---------------------------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+Thumbs.db
+desktop.ini
