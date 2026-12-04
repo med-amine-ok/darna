@@ -12,8 +12,34 @@ class MediaConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self):
-        """Register the start-up check of the virus scanner setting."""
+        """Register the start-up checks of the upload settings."""
         checks.register(check_scanner_setting)
+        checks.register(check_upload_address)
+
+
+def check_upload_address(app_configs=None, **kwargs):
+    """
+    In development, browsers must send files to this computer: an
+    ``MEDIA_UPLOAD_BASE_URL`` pointing at the deployed API sends them there
+    instead, and every upload ends with "The file could not be sent".
+    """
+    from urllib.parse import urlparse
+
+    from django.conf import settings
+
+    from .storage import setting
+
+    base = setting("MEDIA_UPLOAD_BASE_URL", "")
+    if not settings.DEBUG or setting("MEDIA_STORAGE_BACKEND", "local") != "cloudinary" or not base:
+        return []
+    host = urlparse(base).hostname or ""
+    if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost"):
+        return []
+    return [checks.Warning(
+        f"MEDIA_UPLOAD_BASE_URL is {base} while running in development: uploads from this computer go there.",
+        hint="Use MEDIA_UPLOAD_BASE_URL=http://localhost:8000 in backend/.env (Render keeps its own value).",
+        id="media.W002",
+    )]
 
 
 def check_scanner_setting(app_configs=None, **kwargs):

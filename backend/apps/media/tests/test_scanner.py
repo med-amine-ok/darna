@@ -114,3 +114,19 @@ def test_empty_scanner_setting_falls_back_to_stub(settings, monkeypatch, value):
     settings.MEDIA_SCANNER = value
     monkeypatch.setenv("MEDIA_SCANNER", "")
     assert type(get_scanner()).__name__ == "StubScanner"
+
+
+def test_upload_address_check_warns_when_development_sends_files_elsewhere(settings, monkeypatch):
+    """With Cloudinary in development, a deployed upload address is reported (uploads would never finish)."""
+    from apps.media.apps import check_upload_address
+
+    monkeypatch.delenv("MEDIA_UPLOAD_BASE_URL", raising=False)
+    settings.DEBUG = True
+    settings.MEDIA_STORAGE_BACKEND = "cloudinary"
+    settings.MEDIA_UPLOAD_BASE_URL = "https://bladus-api.onrender.com"
+    assert [w.id for w in check_upload_address()] == ["media.W002"]
+    settings.MEDIA_UPLOAD_BASE_URL = "http://localhost:8000"
+    assert check_upload_address() == []
+    settings.DEBUG = False
+    settings.MEDIA_UPLOAD_BASE_URL = "https://bladus-api.onrender.com"
+    assert check_upload_address() == []
