@@ -14,7 +14,7 @@ from django.core.management.base import BaseCommand, CommandError
 from PIL import Image
 
 from apps.media.models import MediaBucket
-from apps.media.storage import QUARANTINE, CloudinaryStorage, LocalStorage, expiry, get_storage, setting
+from apps.media.storage import QUARANTINE, CloudinaryStorage, LocalStorage, expiry, get_storage
 
 
 def tiny_webp() -> bytes:
@@ -66,6 +66,14 @@ class Command(BaseCommand):
             self.stdout.write(f"Thumbnail:          {thumb}")
         private = storage.signed_url(MediaBucket.PRIVATE, "document/example.pdf", expires_at=expiry(5))
         self.stdout.write(f"Private link:       {private[:90]}...")
-        if setting("MEDIA_SCANNER") in ("", "apps.media.scanning.StubScanner"):
+        from apps.media.scanning import DEFAULT_SCANNER, get_scanner, scanner_path
+
+        if scanner_path() == DEFAULT_SCANNER:
             self.stdout.write(self.style.WARNING("MEDIA_SCANNER is the development stub: no real virus scan yet."))
+        else:
+            scanner = get_scanner()
+            ping = getattr(scanner, "ping", None)
+            if ping is not None and not ping():
+                raise CommandError(f"Virus scanner {scanner_path()} does not answer.")
+            self.stdout.write(self.style.SUCCESS(f"Virus scanner {scanner_path()}: OK."))
         self.stdout.write(self.style.SUCCESS("Storage is ready."))

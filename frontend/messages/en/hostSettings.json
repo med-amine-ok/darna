@@ -146,6 +146,8 @@
       "vehicle_registration": "Vehicle registration",
       "vehicle_insurance": "Vehicle insurance",
       "other": "Other document"
-    }
+    },
+    "docWithdraw": "Withdraw",
+    "docRejectedReason": "Reason: {reason}"
   }
 }

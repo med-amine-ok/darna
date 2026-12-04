@@ -19,7 +19,6 @@ import {
   Badge,
   Button,
   Card,
-  IconButton,
   Input,
   KitEmptyState,
   TabPanel,
@@ -33,11 +32,11 @@ import {
   BrandCheckIcon,
   BrandGlobeIcon,
   BrandEditIcon,
-  BrandCameraIcon,
   BrandPinIcon,
   BrandCalendarIcon,
 } from "@/components/icons";
 import ProfileHero, { realImage, type ProfileStat } from "./ProfileHero";
+import ProfilePhotoControl from "@/components/upload/ProfilePhotoControl";
 
 /** Listing groups on a host profile, in display order. */
 const HOST_CATEGORIES: ListingVertical[] = ["home", "hotel", "experience", "vehicle"];
@@ -194,12 +193,9 @@ export default function UserProfileClient({
         portraitAlt={t("page.avatarAlt", { name: user.name })}
         portraitAction={
           isOwner ? (
-            <IconButton
-              label={t("page.changePhoto")}
-              variant="secondary"
-              size="sm"
-              icon={<BrandCameraIcon size={16} />}
-              onClick={() => toast.info(t("page.photoChangeSimulated"))}
+            <ProfilePhotoControl
+              hasPhoto={Boolean(userImage)}
+              onChanged={(next) => setUser((current) => ({ ...current, image: next.image }))}
             />
           ) : undefined
         }

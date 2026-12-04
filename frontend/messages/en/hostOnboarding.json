@@ -22,7 +22,7 @@
     },
     "s2": {
       "title": "Your identity document",
-      "subtitle": "Give the number of your national ID card or passport, and a link to a clear photo of it if you can."
+      "subtitle": "Give the number of your national ID card or passport, and upload a clear photo or scan of it."
     },
     "s3": {
       "title": "Where do you live?",
@@ -45,8 +45,6 @@
     },
     "idNumber": "Document number",
     "idNumberHelp": "Letters, digits, spaces and dashes only.",
-    "idUrl": "Link to a photo of the document (optional)",
-    "idUrlHelp": "A private link (cloud storage) the team can open. It speeds up the review.",
     "privacyTitle": "Kept private",
     "privacyBody": "Guests never see your document or its number. Only the BLADUS verification team does.",
     "address": "Street address",
@@ -54,14 +52,14 @@
     "review": {
       "empty": "Not given",
       "verifiedPhone": "Your verified number",
-      "linkGiven": "Link given",
-      "noLink": "No link",
       "place": "Address",
       "editAbout": "Edit my details",
       "editId": "Edit my document",
       "editAddress": "Edit my address",
       "nextTitle": "What happens next",
-      "nextBody": "The BLADUS team reviews your application, usually within 48 hours. You will be notified, and you can create your listings as soon as it is approved."
+      "nextBody": "The BLADUS team reviews your application, usually within 48 hours. You will be notified, and you can create your listings as soon as it is approved.",
+      "fileGiven": "Uploaded",
+      "noFile": "Not uploaded yet"
     },
     "resubmit": {
       "rejected": "Your application was not approved",
@@ -73,13 +71,18 @@
       "birthDate": "Enter a valid date of birth: you must be 18 or older.",
       "idType": "Choose the type of document.",
       "idNumber": "Enter the document number (at least 4 letters or digits).",
-      "idUrl": "The photo link must start with http:// or https://.",
-      "address": "Choose your wilaya and commune and enter your street address."
+      "address": "Choose your wilaya and commune and enter your street address.",
+      "idFile": "Upload a photo or PDF of your ID document."
     },
     "send": "Send my application",
     "sending": "Sending...",
     "sentTitle": "Application sent",
-    "sentNote": "Your account is pending review. We will notify you when it is approved; you can then create your first listing from your host space."
+    "sentNote": "Your account is pending review. We will notify you when it is approved; you can then create your first listing from your host space.",
+    "idFile": "Photo or scan of the document",
+    "idFileHelp": "Both sides of an ID card, or the photo page of a passport, in one photo or PDF. Only the BLADUS team can open it.",
+    "idFileUploaded": "Document received",
+    "idFileUploadedName": "Document received: {name}",
+    "idFileRejected": "The team could not accept this document. Please upload a new one."
   },
   "meeting": {
     "title": "Where and when do you meet your guests?",

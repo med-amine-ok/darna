@@ -114,6 +114,10 @@ import {
   labelClass,
 } from "./onboarding/ui";
 import { useActionError } from "@/hook/useActionError";
+import { useGalleryUploads, useUpload } from "@/lib/upload/client";
+
+/** Photos a listing needs before it can be published (BR-MED-01). */
+const MIN_LISTING_PHOTOS = 4;
 
 type WorkspaceType = "individual" | "agency" | "hotel" | "hostel";
 
@@ -231,6 +235,8 @@ export default function BecomeHostFlow({
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("hostFlow");
+  const tUploads = useTranslations("uploads");
+  const galleryUploads = useGalleryUploads("listing_photo");
   const tAgency = useTranslations("agencyRegistration");
   const tCommon = useTranslations("common");
   const tOnb = useTranslations("hostOnboarding");
@@ -345,12 +351,7 @@ export default function BecomeHostFlow({
   ]);
 
   // Photos
-  const [photos, setPhotos] = useState<string[]>([
-    "https://images.unsplash.com/photo-1552573033-b7bb437bf953?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1570133435807-5feefeb2d196?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1653815129496-445487ae0479?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1549145177-238518f1ec1a?auto=format&fit=crop&w=1600&q=80",
-  ]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [customPhotoUrl, setCustomPhotoUrl] = useState<string>("");
 
   // Details start empty: a prefilled villa sample was wrong for vehicles and experiences
@@ -376,6 +377,9 @@ export default function BecomeHostFlow({
           idDocumentType: soloApplication.idDocumentType || "national_id",
           idDocumentNumber: soloApplication.idDocumentNumber,
           idDocumentUrl: soloApplication.idDocumentUrl,
+          idDocumentMediaId: soloApplication.idDocumentMediaId,
+          idDocumentName: "",
+          idDocumentStatus: soloApplication.idDocumentStatus,
           place: {
             ...EMPTY_GEO_PLACE,
             wilayaCode: soloApplication.wilayaCode,
@@ -387,6 +391,8 @@ export default function BecomeHostFlow({
       : EMPTY_SOLO_FORM,
   );
   const updateSolo = (patch: Partial<SoloForm>) => setSoloForm((prev) => ({ ...prev, ...patch }));
+  const idUpload = useUpload("document");
+  const [soloHostAccountId, setSoloHostAccountId] = useState<string | null>(soloApplication?.hostAccountId ?? null);
 
   // Experience meeting point and times (create mode, experiences).
   const [meeting, setMeeting] = useState<MeetingInfo>({ place: EMPTY_GEO_PLACE, address: "", startTime: "09:00", endTime: "12:00" });
@@ -440,12 +446,7 @@ export default function BecomeHostFlow({
   const [hotelLatlng, setHotelLatlng] = useState<[number, number]>([
     36.7538, 3.0588,
   ]);
-  const [hotelPhotos, setHotelPhotos] = useState<string[]>([
-    "https://images.unsplash.com/photo-1552573033-b7bb437bf953?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1653815129496-445487ae0479?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1549145177-238518f1ec1a?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1570133435807-5feefeb2d196?auto=format&fit=crop&w=1600&q=80",
-  ]);
+  const [hotelPhotos, setHotelPhotos] = useState<string[]>([]);
   const [hotelCustomPhotoUrl, setHotelCustomPhotoUrl] = useState<string>("");
   const [hotelPhone, setHotelPhone] = useState<string>("");
   const [hotelEmail, setHotelEmail] = useState<string>("");
@@ -467,12 +468,7 @@ export default function BecomeHostFlow({
   const [hostelLatlng, setHostelLatlng] = useState<[number, number]>([
     36.7865, 3.0592,
   ]);
-  const [hostelPhotos, setHostelPhotos] = useState<string[]>([
-    "https://images.unsplash.com/photo-1552573033-b7bb437bf953?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1570133435807-5feefeb2d196?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1653815129496-445487ae0479?auto=format&fit=crop&w=1600&q=80",
-    "https://images.unsplash.com/photo-1549145177-238518f1ec1a?auto=format&fit=crop&w=1600&q=80",
-  ]);
+  const [hostelPhotos, setHostelPhotos] = useState<string[]>([]);
   const [hostelCustomPhotoUrl, setHostelCustomPhotoUrl] = useState<string>("");
   const [hostelDormBeds] = useState<number>(24);
   const [hostelPrivateRooms] = useState<number>(4);
@@ -726,6 +722,23 @@ export default function BecomeHostFlow({
     router.push("/");
   };
 
+  /** Uploads picked or dropped files into a gallery (checked and compressed by the API). */
+  const uploadIntoGallery = (setGallery: React.Dispatch<React.SetStateAction<string[]>>) => async (files: File[]) => {
+    const failures = await galleryUploads.addFiles(files, (media) => setGallery((prev) => [...prev, media.url]));
+    if (failures.length > 0) {
+      toast.error(
+        failures.length === files.length
+          ? errorText(failures[0])
+          : `${errorText(failures[0])} ${tUploads("someFailed", { count: failures.length })}`
+      );
+    } else {
+      toast.success(t("photos.added"));
+    }
+  };
+  const galleryUploadStatus = galleryUploads.state
+    ? `${tUploads("uploading", { progress: galleryUploads.state.progress })} (${galleryUploads.state.index}/${galleryUploads.state.total})`
+    : null;
+
   /** Adds a photo URL to a gallery, clearing the URL input. */
   const addPhotoFromUrl = (
     url: string,
@@ -869,10 +882,47 @@ export default function BecomeHostFlow({
     phone: soloForm.phone,
     idDocumentType: soloForm.idDocumentType,
     idDocumentNumber: soloForm.idDocumentNumber,
-    idDocumentUrl: soloForm.idDocumentUrl,
     communeId: soloForm.place.communeId,
     addressLine: soloForm.addressLine,
   });
+
+  /**
+   * Solo host ID document: the file is uploaded into the solo host workspace,
+   * so the application is saved first when it does not exist yet; then the
+   * upload is attached (it replaces an earlier, not yet approved document).
+   */
+  const handleSoloIdFile = async (file: File) => {
+    if (idUpload.busy) return;
+    let hostAccountId = soloHostAccountId;
+    if (!hostAccountId) {
+      const draft = await saveSoloApplicationAction(soloPayload(), false);
+      if (!draft.ok) {
+        if (draft.code === "UNAUTHENTICATED") openLoginModal();
+        toast.error(errorText(draft));
+        return;
+      }
+      hostAccountId = draft.data.hostAccountId;
+      setSoloHostAccountId(hostAccountId);
+    }
+    const uploaded = await idUpload.upload(file, hostAccountId);
+    if (!uploaded.ok) {
+      toast.error(errorText(uploaded));
+      return;
+    }
+    const saved = await saveSoloApplicationAction({ ...soloPayload(), idDocumentMediaId: uploaded.data.id }, false);
+    if (!saved.ok) {
+      toast.error(errorText(saved));
+      return;
+    }
+    updateSolo({
+      idDocumentMediaId: saved.data.idDocumentMediaId || uploaded.data.id,
+      idDocumentName: file.name,
+      idDocumentStatus: saved.data.idDocumentStatus,
+      idDocumentUrl: saved.data.idDocumentUrl,
+    });
+    setStepError(null);
+    toast.success(tUploads("documentSent"));
+  };
 
   /** Solo host: send the identity to the BLADUS team; the account stays pending until approved. */
   const handleSubmitSolo = async () => {
@@ -956,15 +1006,11 @@ export default function BecomeHostFlow({
   };
 
   const handlePublishListing = async () => {
-    let finalPhotos = [...photos];
-    if (finalPhotos.length < 4) {
-      finalPhotos = [
-        "https://images.unsplash.com/photo-1552573033-b7bb437bf953?auto=format&fit=crop&w=1600&q=80",
-        "https://images.unsplash.com/photo-1570133435807-5feefeb2d196?auto=format&fit=crop&w=1600&q=80",
-        "https://images.unsplash.com/photo-1653815129496-445487ae0479?auto=format&fit=crop&w=1600&q=80",
-        "https://images.unsplash.com/photo-1549145177-238518f1ec1a?auto=format&fit=crop&w=1600&q=80",
-      ];
-      setPhotos(finalPhotos);
+    const finalPhotos = [...photos];
+    if (finalPhotos.length < MIN_LISTING_PHOTOS) {
+      setCurrentStep(7);
+      setStepError({ message: t("errors.minPhotos"), fields: ["photos"] });
+      return;
     }
     if (!title.trim() || !isValidPriceDzd(price)) {
       setStepError({
@@ -1026,6 +1072,7 @@ export default function BecomeHostFlow({
       city: `${city || "Hydra"}, ${wilaya || "Algiers"}`,
       locationValue: wilaya || "Algiers",
       imageSrc: finalPhotos,
+      imageMedia: galleryUploads.mediaIdsFor(finalPhotos),
       guestCount,
       ...(vertical === "home" ? { maxPets } : {}),
       address: address.trim(),
@@ -1090,15 +1137,11 @@ export default function BecomeHostFlow({
       return;
     }
 
-    const finalHotelPhotos =
-      hotelPhotos.length >= 4
-        ? hotelPhotos
-        : [
-            "https://images.unsplash.com/photo-1552573033-b7bb437bf953?auto=format&fit=crop&w=1600&q=80",
-            "https://images.unsplash.com/photo-1653815129496-445487ae0479?auto=format&fit=crop&w=1600&q=80",
-            "https://images.unsplash.com/photo-1549145177-238518f1ec1a?auto=format&fit=crop&w=1600&q=80",
-            "https://images.unsplash.com/photo-1570133435807-5feefeb2d196?auto=format&fit=crop&w=1600&q=80",
-          ];
+    if (hotelPhotos.length < MIN_LISTING_PHOTOS) {
+      setStepError({ message: t("errors.minPhotos"), fields: ["photos"] });
+      return;
+    }
+    const finalHotelPhotos = hotelPhotos;
     const name = hotelName.trim();
 
     // Note: the generated property/room descriptions below are stored listing
@@ -1134,6 +1177,7 @@ export default function BecomeHostFlow({
           city: `${hotelCity || "Algiers"}, ${hotelWilaya || "Algiers"}`,
           locationValue: hotelWilaya || "Algiers",
           imageSrc: finalHotelPhotos,
+          imageMedia: galleryUploads.mediaIdsFor(finalHotelPhotos),
           guestCount: 2,
           bedroomCount: hotelTotalRooms,
           roomCount: hotelTotalRooms,
@@ -1200,15 +1244,11 @@ export default function BecomeHostFlow({
       return;
     }
 
-    const finalHostelPhotos =
-      hostelPhotos.length >= 4
-        ? hostelPhotos
-        : [
-            "https://images.unsplash.com/photo-1552573033-b7bb437bf953?auto=format&fit=crop&w=1600&q=80",
-            "https://images.unsplash.com/photo-1570133435807-5feefeb2d196?auto=format&fit=crop&w=1600&q=80",
-            "https://images.unsplash.com/photo-1653815129496-445487ae0479?auto=format&fit=crop&w=1600&q=80",
-            "https://images.unsplash.com/photo-1549145177-238518f1ec1a?auto=format&fit=crop&w=1600&q=80",
-          ];
+    if (hostelPhotos.length < MIN_LISTING_PHOTOS) {
+      setStepError({ message: t("errors.minPhotos"), fields: ["photos"] });
+      return;
+    }
+    const finalHostelPhotos = hostelPhotos;
     const name = hostelName.trim();
 
     if (!isCreate) {
@@ -1241,6 +1281,7 @@ export default function BecomeHostFlow({
           city: `${hostelCity || "Algiers"}, ${hostelWilaya || "Algiers"}`,
           locationValue: hostelWilaya || "Algiers",
           imageSrc: finalHostelPhotos,
+          imageMedia: galleryUploads.mediaIdsFor(finalHostelPhotos),
           guestCount: hostelTotalBeds,
           bedroomCount: hostelPrivateRooms + 4,
           roomCount: hostelTotalBeds,
@@ -1336,7 +1377,7 @@ export default function BecomeHostFlow({
           fields: ["address"],
         });
       }
-      if (hotelStep === 4 && hotelPhotos.length < 4) {
+      if (hotelStep === 4 && hotelPhotos.length < MIN_LISTING_PHOTOS) {
         return setStepError({
           message: t("errors.minPhotos"),
           fields: ["photos"],
@@ -1366,7 +1407,7 @@ export default function BecomeHostFlow({
           fields: ["address"],
         });
       }
-      if (hostelStep === 4 && hostelPhotos.length < 4) {
+      if (hostelStep === 4 && hostelPhotos.length < MIN_LISTING_PHOTOS) {
         return setStepError({
           message: t("errors.minPhotos"),
           fields: ["photos"],
@@ -1415,6 +1456,9 @@ export default function BecomeHostFlow({
     if (currentStep === 5) {
       const problem = attributesProblem(vertical, attrs);
       if (problem) return setStepError({ message: tOnb(`attributes.errors.${problem.key}`), fields: problem.fields });
+    }
+    if (currentStep === 7 && photos.length < MIN_LISTING_PHOTOS) {
+      return setStepError({ message: t("errors.minPhotos"), fields: ["photos"] });
     }
     if (currentStep === 8 && !title.trim()) {
       return setStepError({ message: t("errors.title"), fields: ["title"] });
@@ -2142,6 +2186,9 @@ export default function BecomeHostFlow({
                         onUrlChange={setCustomPhotoUrl}
                         onAddUrl={() => addPhotoFromUrl(customPhotoUrl, setPhotos, () => setCustomPhotoUrl(""))}
                         onAddDroppedUrl={(url) => addPhotoFromUrl(url, setPhotos, () => undefined)}
+                        onAddFiles={uploadIntoGallery(setPhotos)}
+                        uploadStatus={galleryUploadStatus}
+                        invalid={invalid("photos")}
                         presets={LISTING_PHOTO_PRESETS}
                         onAddPreset={(src) => setPhotos((prev) => [...prev, src])}
                       />
@@ -2412,6 +2459,8 @@ export default function BecomeHostFlow({
                       onEdit={setSoloStep}
                       status={soloApplication?.status}
                       note={soloApplication?.note}
+                      onIdFile={handleSoloIdFile}
+                      idUpload={{ busy: idUpload.busy, progress: idUpload.progress }}
                     />
                   )}
 
@@ -2765,6 +2814,8 @@ export default function BecomeHostFlow({
                               addPhotoFromUrl(hotelCustomPhotoUrl, setHotelPhotos, () => setHotelCustomPhotoUrl(""))
                             }
                             onAddDroppedUrl={(url) => addPhotoFromUrl(url, setHotelPhotos, () => undefined)}
+                            onAddFiles={uploadIntoGallery(setHotelPhotos)}
+                            uploadStatus={galleryUploadStatus}
                             presets={HOTEL_PHOTO_PRESETS}
                             onAddPreset={(src) => setHotelPhotos((prev) => [...prev, src])}
                             invalid={invalid("photos")}
@@ -3026,6 +3077,8 @@ export default function BecomeHostFlow({
                               addPhotoFromUrl(hostelCustomPhotoUrl, setHostelPhotos, () => setHostelCustomPhotoUrl(""))
                             }
                             onAddDroppedUrl={(url) => addPhotoFromUrl(url, setHostelPhotos, () => undefined)}
+                            onAddFiles={uploadIntoGallery(setHostelPhotos)}
+                            uploadStatus={galleryUploadStatus}
                             presets={HOSTEL_PHOTO_PRESETS}
                             onAddPreset={(src) => setHostelPhotos((prev) => [...prev, src])}
                             invalid={invalid("photos")}

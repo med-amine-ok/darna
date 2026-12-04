@@ -184,10 +184,11 @@ class TripDeparture(UUIDModel):
 
 
 class TripPhoto(UUIDModel):
-    """A photo of a trip. ``url`` until file storage exists (BR-MED-01)."""
+    """A photo of a trip: an upload (``media_id``) or a link (BR-MED-01)."""
 
     trip = models.ForeignKey(Trip, on_delete=models.CASCADE, related_name="photos")
     url = models.CharField(max_length=500)
+    media_id = models.UUIDField(null=True, blank=True, help_text="Uploaded photo (media app) behind url.")
     caption = models.CharField(max_length=160, blank=True)
     sort_order = models.IntegerField(default=0)
     is_cover = models.BooleanField(default=False)

@@ -22,6 +22,7 @@ import { toast } from "react-toastify";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
 import { Badge, Button, Card, Input, RadioGroup, Select, Textarea, cn, focusRing } from "@/components/ui";
 import HostWalletWidget from "@/components/host/HostWalletWidget";
+import OrganizationLogoControl from "@/components/upload/OrganizationLogoControl";
 import { useActionError } from "@/hook/useActionError";
 
 interface AgencySettingsClientProps {
@@ -181,6 +182,16 @@ export default function AgencySettingsClient({
           <p className="mt-0.5 text-meta text-primary-600">{t("verification.description")}</p>
         </div>
       </Card>
+
+      <OrganizationLogoControl
+        organization={org}
+        hostAccountId={org.hostAccountId ?? null}
+        canEdit={canEdit}
+        onChanged={(next) => {
+          setOrg(next);
+          router.refresh();
+        }}
+      />
 
       <HostWalletWidget className="mb-8" />
 

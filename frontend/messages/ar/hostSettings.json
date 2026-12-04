@@ -146,6 +146,8 @@
       "vehicle_registration": "البطاقة الرمادية",
       "vehicle_insurance": "تأمين المركبة",
       "other": "وثيقة أخرى"
-    }
+    },
+    "docWithdraw": "سحب",
+    "docRejectedReason": "السبب: {reason}"
   }
 }

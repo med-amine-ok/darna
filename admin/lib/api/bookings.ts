@@ -59,6 +59,8 @@ export interface ApiAdminBooking {
     resolution_note: string | null;
     resolved_at: string | null;
     created_at: string;
+    /** Evidence uploaded by the guest or the host (private files). */
+    media_ids?: string[];
   } | null;
 }
 
@@ -170,6 +172,7 @@ export function toBooking(raw: ApiAdminBooking): Booking {
     createdAt: raw.created_at,
     cancelledAt: raw.cancelled_at ?? undefined,
     disputeReason: disputeReason || undefined,
+    disputeEvidence: dispute?.media_ids ?? [],
     disputeResolution:
       dispute && dispute.outcome
         ? {

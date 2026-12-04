@@ -20,6 +20,18 @@ function int(v: unknown, min: number, max: number, fallback: number): number {
 /** Photos are kept as http(s) links until media uploads exist (backend BR-MED-01). */
 const isAllowedImageUrl = (v: unknown): v is string => typeof v === "string" && /^https?:\/\//i.test(v) && v.length <= 500;
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** {url: media_id} of uploaded photos (only well formed pairs; the API checks ownership). */
+function photoMediaOf(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [url, id] of Object.entries(v as Record<string, unknown>).slice(0, 31)) {
+    if (isAllowedImageUrl(url) && typeof id === "string" && UUID_RE.test(id)) out[url] = id;
+  }
+  return out;
+}
+
 function strList(v: unknown, maxItems = 40, maxLen = 300): string[] {
   return Array.isArray(v)
     ? v.filter((x): x is string => typeof x === "string").map((x) => x.trim().slice(0, maxLen)).filter(Boolean).slice(0, maxItems)
@@ -82,6 +94,7 @@ function sanitizeTripInput(input: unknown, organizationId: string): TripInput | 
     description: str(d.description, 8000),
     coverPhoto,
     gallery: (Array.isArray(d.gallery) ? d.gallery : []).filter(isAllowedImageUrl).slice(0, 30),
+    photoMedia: photoMediaOf(d.photoMedia),
     itinerary,
     durationDays: int(d.durationDays, 1, 365, Math.max(1, itinerary.length)),
     minGroupSize,

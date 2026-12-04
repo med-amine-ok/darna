@@ -320,13 +320,13 @@ class HostRoomTypeDetailView(APIView):
 
 class HostPhotoListView(APIView):
     """
-    ``POST /host/listings/{id}/photos`` (add by URL, kept until the media
-    app exists) and ``PUT /host/listings/{id}/photos`` (order and cover).
+    ``POST /host/listings/{id}/photos`` (add an uploaded photo or a link) and
+    ``PUT /host/listings/{id}/photos`` (order, cover, new uploads, removals).
     """
 
     @extend_schema(request=PhotoWriteSerializer, responses={201: PhotoSerializer})
     def post(self, request, listing_id):
-        """Add a photo by URL (stop-gap until media uploads exist, BR-MED-01)."""
+        """Add an uploaded photo (``media_id``) or a link (``url``) at the end of the gallery (BR-MED-01)."""
         listing = host_listing_for(request, listing_id)
         data = PhotoWriteSerializer(data=request.data)
         data.is_valid(raise_exception=True)
@@ -337,7 +337,7 @@ class HostPhotoListView(APIView):
             room = RoomType.objects.alive().filter(id=room_type_id, listing=listing).first()
             if room is None:
                 raise NotFoundError("Room type not found.")
-        photo = services.add_photo(listing, room_type=room, **values)
+        photo = services.add_photo(listing, room_type=room, user=request.user, **values)
         return Response(PhotoSerializer(photo).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(request=PhotosReplaceSerializer, responses=PhotoListSerializer)
@@ -347,7 +347,8 @@ class HostPhotoListView(APIView):
         data = PhotosReplaceSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         photos = services.replace_listing_photos(
-            listing, [dict(p) for p in data.validated_data["photos"]], data.validated_data["cover_media_id"]
+            listing, [dict(p) for p in data.validated_data["photos"]], data.validated_data["cover_media_id"],
+            user=request.user,
         )
         return Response({"results": PhotoRefSerializer(photos, many=True).data})
 

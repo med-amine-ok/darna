@@ -103,11 +103,14 @@ class User(UUIDModel, SoftDeleteModel, AbstractBaseUser, PermissionsMixin):
     preferred_locale = models.CharField(max_length=2, default="fr", choices=[("en", "English"), ("fr", "French"), ("ar", "Arabic")])
     avatar_url = models.URLField(
         max_length=500, blank=True,
-        help_text="Profile picture link (for now the Google account photo; uploads come later).",
+        help_text="Profile picture link: the uploaded picture (avatar_media_id) or the Google account photo.",
     )
     avatar_source = models.CharField(
         max_length=16, blank=True,
-        help_text="Where avatar_url came from: 'google' (refreshed at each Google sign-in) or empty.",
+        help_text="Where avatar_url came from: 'google' (refreshed at each Google sign-in), 'upload' or empty.",
+    )
+    avatar_media_id = models.UUIDField(
+        null=True, blank=True, help_text="Uploaded picture (media app) behind avatar_url, when avatar_source is 'upload'.",
     )
     date_of_birth = models.DateField(
         null=True, blank=True, help_text="Private. Asked once after sign-up; bookings need an adult (ACC-11)."

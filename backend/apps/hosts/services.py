@@ -216,6 +216,26 @@ def update_host_account(ctx: HostContext, *, default_approval_mode: str) -> Host
 
 
 @transaction.atomic
+def _logo_changes(ctx: HostContext, actor, org: Organization, media_id) -> dict:
+    """
+    ``logo_url`` and ``logo_media_id`` for a new uploaded logo (purpose ``logo``,
+    ready, uploaded by the caller or for this host account), or empty ones to remove it.
+    The previous uploaded logo is deleted from storage once the change is saved.
+    """
+    from apps.media import services as media
+
+    if media_id is None:
+        values = {"logo_url": "", "logo_media_id": None}
+    else:
+        asset = media.claim_media(actor, media_id, purposes={"logo"}, host_account_id=ctx.host_account.id,
+                                  field="logo_media_id")
+        values = {"logo_url": media.public_url(asset, "card"), "logo_media_id": asset.id}
+    old = org.logo_media_id
+    if old and old != values["logo_media_id"]:
+        transaction.on_commit(lambda: media.discard_media(old))
+    return values
+
+
 def update_organization(ctx: HostContext, actor, changes: dict, *, ip: str | None = None) -> Organization:
     """
     Edit the organisation profile (needs ``org.edit``).
@@ -229,6 +249,9 @@ def update_organization(ctx: HostContext, actor, changes: dict, *, ip: str | Non
     if "business_category" in changes:
         raise DomainError("The business category cannot change.", code="business_category_locked")
     org = Organization.objects.select_for_update().get(pk=require_organization(ctx).pk)
+    changes = dict(changes)
+    if "logo_media_id" in changes:
+        changes.update(_logo_changes(ctx, actor, org, changes.pop("logo_media_id")))
 
     changed = [name for name, value in changes.items() if getattr(org, name) != value]
     for name in changed:
@@ -455,10 +478,34 @@ def accept_invitation(user, token: str, *, ip: str | None = None) -> Membership:
 # ---------------------------------------------------------------------------
 # Verification documents and submission (BR-HST-03, BR-HST-04)
 # ---------------------------------------------------------------------------
-def add_document(ctx: HostContext, *, doc_type: str, file_url: str) -> HostDocument:
-    """Attach a verification document to the active host account (needs ``org.edit``). It starts ``pending``."""
+def _document_media(user, account: HostAccount, media_id):
+    """An uploaded file the caller may use as a verification document of ``account`` (else 422 ``invalid_media``)."""
+    from apps.media import services as media
+
+    return media.claim_media(user, media_id, purposes={"document"}, host_account_id=account.id)
+
+
+def _discard_document_files(documents) -> None:
+    """Delete the uploaded files of withdrawn or replaced documents once the change is saved."""
+    from apps.media import services as media
+
+    for document in documents:
+        if document.media_id:
+            transaction.on_commit(lambda media_id=document.media_id: media.discard_media(media_id))
+
+
+def add_document(ctx: HostContext, *, doc_type: str, media_id=None, file_url: str = "", user=None) -> HostDocument:
+    """
+    Attach a verification document to the active host account (needs ``org.edit``). It starts ``pending``.
+
+    ``media_id`` is an upload (private, purpose ``document``, ready, by the
+    caller or for this host account); ``file_url`` a link from older clients.
+    """
     ctx.require("org.edit")
-    return HostDocument.objects.create(host_account=ctx.host_account, doc_type=doc_type, file_url=file_url)
+    if media_id:
+        media_id = _document_media(user, ctx.host_account, media_id).id
+    return HostDocument.objects.create(host_account=ctx.host_account, doc_type=doc_type, media_id=media_id,
+                                       file_url=file_url or "")
 
 
 def delete_document(ctx: HostContext, document_id) -> None:
@@ -475,6 +522,7 @@ def delete_document(ctx: HostContext, document_id) -> None:
     if document.status == DocumentStatus.APPROVED:
         raise ConflictError("An approved document cannot be deleted.", code="document_approved")
     document.soft_delete()
+    _discard_document_files([document])
 
 
 @transaction.atomic
@@ -840,6 +888,20 @@ def admin_document_view_token(admin, document_id, *, ip: str | None = None) -> t
     record(actor=admin, action="KYC_DOCUMENT_VIEW", obj=document, ip=ip,
            after={"doc_type": document.doc_type, "host_account_id": str(document.host_account_id)})
     return document, token, timezone.now() + DOCUMENT_URL_TTL
+
+
+def document_file_location(document: HostDocument) -> str:
+    """
+    Where the staff link of a document leads: a 5-minute signed link of the uploaded
+    file, or the legacy http(s) link. Empty when there is nothing safe to open
+    (never a relative or protocol-relative address: no open redirect).
+    """
+    if document.media_id:
+        from apps.media import services as media
+
+        return media.signed_file_url(document.media_id, minutes=5)
+    url = document.file_url or ""
+    return url if url.startswith(("https://", "http://")) else ""
 
 
 def document_for_token(document_id, token: str) -> HostDocument:
@@ -1297,10 +1359,12 @@ def save_individual_application(user, data: dict, *, submit: bool, ip: str | Non
 
     The solo host account is created on the first call (status ``applied``,
     verified phone needed: 403 ``phone_not_verified``). ``data`` holds the
-    identity fields (``IDENTITY_FIELDS``), an optional ``id_document_url``
-    (stored as a pending ``HostDocument`` of the chosen ID type) and an
-    optional ``approval_mode``. With ``submit`` every identity field must be
-    filled (422 ``application_incomplete``); the account then moves to
+    identity fields (``IDENTITY_FIELDS``), an optional ``id_document_media_id``
+    (an upload, purpose ``document``) or legacy ``id_document_url``, stored as
+    a pending ``HostDocument`` of the chosen ID type (a replaced one is
+    withdrawn and its file deleted), and an optional ``approval_mode``. With
+    ``submit`` every identity field and an ID document that is not rejected
+    are required (422 ``application_incomplete``); the account then moves to
     ``under_review`` (a rejected one goes through ``applied`` first, table 3b)
     and the last admin note is cleared. An approved, suspended or banned
     account cannot be changed here: 409 ``application_locked``.
@@ -1322,12 +1386,19 @@ def save_individual_application(user, data: dict, *, submit: bool, ip: str | Non
     identity.save()
 
     document_url = (data.get("id_document_url") or "").strip()
-    if document_url and identity.id_document_type:
+    document_media = data.get("id_document_media_id")
+    if (document_url or document_media) and identity.id_document_type:
+        media_id = _document_media(user, account, document_media).id if document_media else None
         current = HostDocument.objects.alive().filter(host_account=account, doc_type__in=ID_DOCUMENT_TYPES)
-        if not current.filter(file_url=document_url, doc_type=identity.id_document_type).exists():
-            for old in current.exclude(status=DocumentStatus.APPROVED):
+        same = current.filter(doc_type=identity.id_document_type)
+        same = same.filter(media_id=media_id) if media_id else same.filter(file_url=document_url, media_id__isnull=True)
+        if not same.exists():
+            replaced = list(current.exclude(status=DocumentStatus.APPROVED))
+            for old in replaced:
                 old.soft_delete()
-            HostDocument.objects.create(host_account=account, doc_type=identity.id_document_type, file_url=document_url)
+            _discard_document_files(replaced)
+            HostDocument.objects.create(host_account=account, doc_type=identity.id_document_type,
+                                        media_id=media_id, file_url="" if media_id else document_url)
 
     update = ["updated_at"]
     if data.get("approval_mode") in ("instant", "request"):
@@ -1336,6 +1407,11 @@ def save_individual_application(user, data: dict, *, submit: bool, ip: str | Non
     before = account.verification_status
     if submit:
         problems = application_problems(identity, bool(user.phone_ok))
+        has_id_document = HostDocument.objects.alive().filter(
+            host_account=account, doc_type__in=ID_DOCUMENT_TYPES,
+        ).exclude(status=DocumentStatus.REJECTED).exists()
+        if not has_id_document:
+            problems["id_document_media_id"] = ["Upload a photo or PDF of your ID document."]
         if problems:
             raise DomainError("Complete your details before sending them.", code="application_incomplete",
                               status_code=422, errors=problems)

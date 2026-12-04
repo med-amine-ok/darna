@@ -10,7 +10,10 @@ import {
   createListing,
   deleteListing,
   getHostListingById,
+  getHostListingPhotos,
+  replaceHostListingPhotos,
   submitListingForReview,
+  type ListingGalleryPhoto,
   updateListing,
 } from "@/lib/data/listings";
 
@@ -136,5 +139,43 @@ export async function deleteMyListingAction(listingId: string): Promise<ActionRe
     return actionOk({ id: listingId });
   } catch (error) {
     return listingFail(error, "deleteMyListingAction");
+  }
+}
+
+/** The gallery of one of my listings (photo manager). */
+export async function getMyListingPhotosAction(listingId: string): Promise<ActionResult<ListingGalleryPhoto[]>> {
+  const ctx = await getHostContext();
+  if (!ctx) return actionFail("UNAUTHENTICATED");
+  if (typeof listingId !== "string") return actionFail("INVALID_INPUT");
+  try {
+    const photos = await getHostListingPhotos(listingId);
+    return photos ? actionOk(photos) : actionFail("NOT_FOUND");
+  } catch (error) {
+    return listingFail(error, "getMyListingPhotosAction");
+  }
+}
+
+/**
+ * Save the gallery of one of my listings: `refs` in order, the first is the
+ * cover; new uploads (their ids) join, photos left out are deleted. A live
+ * listing whose gallery changed goes back to review (BR-LST-02).
+ */
+export async function saveMyListingPhotosAction(
+  listingId: string,
+  refs: string[],
+): Promise<ActionResult<{ photos: ListingGalleryPhoto[]; listing: Listing | null }>> {
+  const ctx = await getHostContext();
+  if (!ctx) return actionFail("UNAUTHENTICATED");
+  if (typeof listingId !== "string" || !Array.isArray(refs) || refs.some((r) => typeof r !== "string")) {
+    return actionFail("INVALID_INPUT");
+  }
+  if (refs.length === 0) return actionFail("INVALID_INPUT");
+  try {
+    const photos = await replaceHostListingPhotos(listingId, refs.slice(0, 30));
+    const listing = await getHostListingById(listingId);
+    revalidatePath("/", "layout");
+    return actionOk({ photos, listing });
+  } catch (error) {
+    return listingFail(error, "saveMyListingPhotosAction");
   }
 }

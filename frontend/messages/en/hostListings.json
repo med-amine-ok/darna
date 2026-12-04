@@ -67,7 +67,8 @@
     "activate": "Activate Listing",
     "manageRoomTypes": "Manage Room Types",
     "viewPublic": "View Public Page",
-    "delete": "Delete Listing"
+    "delete": "Delete Listing",
+    "managePhotos": "Manage photos"
   },
   "table": {
     "property": "Property",
@@ -125,7 +126,8 @@
     "roomTypesSaved": "Room types & inventory updated successfully!",
     "roomTypesFailed": "Failed to update room types.",
     "deleted": "Listing deleted from your fleet.",
-    "deleteFailed": "Failed to delete listing."
+    "deleteFailed": "Failed to delete listing.",
+    "photosSaved": "Photos saved."
   },
   "unit": {
     "night": "/ night",
@@ -142,5 +144,20 @@
   "firstListingTextAgency": "Create your first experience or trip to start receiving bookings.",
   "firstListingTextProperty": "Add your property with its room types to start receiving bookings.",
   "createFirstListing": "Create your first listing",
-  "createFirstExperience": "Create your first experience"
+  "createFirstExperience": "Create your first experience",
+  "photosModal": {
+    "title": "Listing photos",
+    "loading": "Loading photos...",
+    "empty": "No photos yet. Add some from your device.",
+    "cover": "Cover",
+    "makeCover": "Use as cover",
+    "moveEarlier": "Move earlier",
+    "moveLater": "Move later",
+    "photoAlt": "Photo {n}",
+    "needOne": "Keep at least one photo.",
+    "full": "A listing can have up to {max} photos.",
+    "hint": "{count, plural, one {# photo} other {# photos}}. The first one is the cover. At least {min} photos are needed to publish; changing the photos of a live listing sends it back to review.",
+    "cancel": "Cancel",
+    "save": "Save photos"
+  }
 }

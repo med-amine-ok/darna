@@ -1905,7 +1905,10 @@
     "resolveDispute": "حل النزاع",
     "export": "تصدير",
     "refundedSoFar": "المسترد حتى الآن",
-    "paymentStatus": "حالة الدفع"
+    "paymentStatus": "حالة الدفع",
+    "evidenceTitle": "{count, plural, zero {الأدلة} one {الأدلة (ملف واحد)} two {الأدلة (ملفان)} few {الأدلة (# ملفات)} many {الأدلة (# ملفًا)} other {الأدلة (# ملف)}}",
+    "evidenceFile": "الملف {n}",
+    "evidenceFailed": "تعذر فتح الملف. حاول مرة أخرى."
   },
   "hostDetail": {
     "breadcrumb": "المضيفون",

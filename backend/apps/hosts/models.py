@@ -131,6 +131,8 @@ class Organization(UUIDModel, TimeStampedModel, SoftDeleteModel):
     check_in_time = models.TimeField(null=True, blank=True)
     check_out_time = models.TimeField(null=True, blank=True)
     policies = models.JSONField(default=dict, blank=True, help_text="Hostel age limits, curfew and similar.")
+    logo_url = models.URLField(max_length=500, blank=True, help_text="Public address of the uploaded logo.")
+    logo_media_id = models.UUIDField(null=True, blank=True, help_text="Uploaded logo (media app, purpose logo).")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
 
     LEGAL_FIELDS = ("legal_name", "rc_number", "nif", "nis", "tourism_licence_number")
@@ -328,13 +330,15 @@ class HostDocument(UUIDModel, SoftDeleteModel):
     """
     A verification document. Each one is reviewed on its own (BR-HST-03).
 
-    File storage with private buckets is not built yet: this version stores
-    the location given by the client in ``file_url``.
+    The file is an upload of the media app (``media_id``, private, purpose
+    ``document``). Older rows only carry a link given by the client in
+    ``file_url``; staff open either through the audited document URL.
     """
 
     host_account = models.ForeignKey(HostAccount, on_delete=models.CASCADE, related_name="documents")
     doc_type = models.CharField(max_length=32, choices=DocumentType.choices)
-    file_url = models.CharField(max_length=500)
+    media_id = models.UUIDField(null=True, blank=True, help_text="Uploaded file (media app, private bucket).")
+    file_url = models.CharField(max_length=500, blank=True, help_text="Legacy link given by the client (no upload).")
     status = models.CharField(max_length=8, choices=DocumentStatus.choices, default=DocumentStatus.PENDING)
     rejection_reason = models.TextField(blank=True)
     reviewed_by = models.ForeignKey(

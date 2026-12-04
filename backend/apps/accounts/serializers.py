@@ -134,6 +134,10 @@ class MeUpdateSerializer(serializers.Serializer):
         required=False, max_length=30,
         help_text="Public profile link name: 3 to 30 lower-case letters, digits or hyphens (ACC-06).",
     )
+    avatar_media_id = serializers.UUIDField(
+        required=False, allow_null=True,
+        help_text="Profile picture: id of a ready upload with purpose avatar; null removes the picture.",
+    )
 
 
 class OrganizationRefSerializer(serializers.Serializer):

@@ -603,10 +603,35 @@ def delete_room_type(room_type: RoomType) -> None:
 # ---------------------------------------------------------------------------
 # Photos
 # ---------------------------------------------------------------------------
+def _photo_from_media(user, listing: Listing, media_id) -> dict:
+    """``url``, ``media_id``, ``width``, ``height`` of an upload the host may use on this listing (else 422)."""
+    from apps.media import services as media
+
+    asset = media.claim_media(user, media_id, purposes={"listing_photo"}, host_account_id=listing.host_account_id)
+    return {"url": media.public_url(asset, "large"), "media_id": asset.id, "width": asset.width, "height": asset.height}
+
+
+def _discard_photo_files(photos) -> None:
+    """
+    Delete the uploaded files of removed photos from storage, once the change is saved.
+    A file still shown by another photo (a room photo reusing it, by id or address) is kept.
+    """
+    from apps.media import services as media
+
+    for photo in photos:
+        if photo.media_id and not ListingPhoto.objects.filter(Q(media_id=photo.media_id) | Q(url=photo.url)).exists():
+            transaction.on_commit(lambda media_id=photo.media_id: media.discard_media(media_id))
+
+
 @transaction.atomic
-def add_photo(listing: Listing, *, url: str, caption: str = "", is_cover: bool = False, room_type: RoomType | None = None) -> ListingPhoto:
+def add_photo(listing: Listing, *, url: str = "", caption: str = "", is_cover: bool = False,
+              room_type: RoomType | None = None, media_id=None, user=None) -> ListingPhoto:
     """
     Add a photo at the end of the listing's gallery (or to one of its room types).
+
+    ``media_id`` attaches an upload (checked: the host's own, purpose
+    ``listing_photo``, ready; its public address becomes ``url``); otherwise
+    ``url`` is a web link.
 
     The first listing photo becomes the cover. A new cover replaces the old
     one (one cover per listing). Changes the photos of a live listing, so it
@@ -619,16 +644,17 @@ def add_photo(listing: Listing, *, url: str, caption: str = "", is_cover: bool =
     if is_cover or first_listing_photo:
         listing.photos.filter(is_cover=True).update(is_cover=False)
         is_cover = True
+    source = _photo_from_media(user, listing, media_id) if media_id else {"url": url}
     photo = ListingPhoto.objects.create(
-        listing=listing, room_type=room_type, url=url, caption=caption, is_cover=is_cover,
-        sort_order=(last.sort_order + 1) if last else 0,
+        listing=listing, room_type=room_type, caption=caption, is_cover=is_cover,
+        sort_order=(last.sort_order + 1) if last else 0, **source,
     )
     send_back_to_review_if_live(listing)
     return photo
 
 
 @transaction.atomic
-def replace_listing_photos(listing: Listing, photos: list[dict], cover_media_id) -> list[ListingPhoto]:
+def replace_listing_photos(listing: Listing, photos: list[dict], cover_media_id, *, user=None) -> list[ListingPhoto]:
     """
     ``PUT /host/listings/{id}/photos`` (``PhotosReplace``, BR-MED-01, BR-LST-02).
 
@@ -636,10 +662,12 @@ def replace_listing_photos(listing: Listing, photos: list[dict], cover_media_id)
     ``caption``); listing photos left out are removed; room type photos are
     not touched. ``cover_media_id`` must be one of ``photos``. A
     ``media_id`` matches a photo of this listing by its ``media_id``, or by
-    its own id for photos added by URL. Attaching a brand-new media asset
-    needs the media app (not built yet), so unknown ids answer 422
-    ``validation_failed``, as do duplicates. When the gallery changes, a
-    live listing goes back to review (photos are reviewed, BR-LST-02 first version).
+    its own id for photos added by URL. Any other id must be a new upload
+    the host may use (``listing_photo``, ready): it joins the gallery.
+    Duplicates answer 422 ``validation_failed``, unusable uploads 422
+    ``invalid_media``. Uploaded files of removed photos are deleted from
+    storage. When the gallery changes, a live listing goes back to review
+    (photos are reviewed, BR-LST-02 first version).
     """
     existing = list(listing.photos.filter(room_type__isnull=True))
     by_ref = {str(p.media_ref): p for p in existing}
@@ -647,18 +675,20 @@ def replace_listing_photos(listing: Listing, photos: list[dict], cover_media_id)
     errors: dict[str, list[str]] = {}
     if len(set(wanted)) != len(wanted):
         errors["photos"] = ["Send each media_id only once."]
-    unknown = [ref for ref in wanted if ref not in by_ref]
-    if unknown:
-        errors["photos"] = [f"Unknown media_id: {ref}" for ref in unknown]
+    new_sources = {ref: _photo_from_media(user, listing, ref) for ref in dict.fromkeys(wanted) if ref not in by_ref}
     if str(cover_media_id) not in wanted:
         errors["cover_media_id"] = ["Must be one of the photos."]
     if errors:
         raise DomainError("Invalid photo list.", code="validation_failed", status_code=422, errors=errors)
     before = [(str(p.media_ref), p.is_cover) for p in sorted(existing, key=lambda p: p.sort_order)]
     keep = set(wanted)
-    ListingPhoto.objects.filter(id__in=[p.id for ref, p in by_ref.items() if ref not in keep]).delete()
+    removed = [p for ref, p in by_ref.items() if ref not in keep]
+    ListingPhoto.objects.filter(id__in=[p.id for p in removed]).delete()
+    _discard_photo_files(removed)
     # Clear the cover first: the partial unique index allows one cover per listing at any moment.
     listing.photos.filter(is_cover=True).update(is_cover=False)
+    for ref, source in new_sources.items():
+        by_ref[ref] = ListingPhoto.objects.create(listing=listing, sort_order=0, **source)
     result = []
     for position, item in enumerate(photos):
         photo = by_ref[str(item["media_id"])]

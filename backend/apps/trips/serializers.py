@@ -86,7 +86,23 @@ class TripPhotoSerializer(serializers.ModelSerializer):
         """Which model and fields this serializer uses."""
 
         model = TripPhoto
-        fields = ("id", "url", "caption", "sort_order", "is_cover")
+        fields = ("id", "media_id", "url", "caption", "sort_order", "is_cover")
+        read_only_fields = ("media_id",)
+
+
+class TripPhotoWriteSerializer(serializers.Serializer):
+    """Body of ``POST /host/trips/{id}/photos``: an uploaded photo (``media_id``) or a link (``url``)."""
+
+    media_id = serializers.UUIDField(required=False, allow_null=True)
+    url = serializers.RegexField(r"^https?://\S+$", max_length=500, required=False, allow_blank=True)
+    caption = serializers.CharField(required=False, allow_blank=True, max_length=160, default="")
+    is_cover = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        """Exactly one of ``media_id`` and ``url``."""
+        if bool(attrs.get("media_id")) == bool(attrs.get("url")):
+            raise serializers.ValidationError({"media_id": ["Send either media_id or url."]})
+        return attrs
 
 
 class TripCardSerializer(serializers.ModelSerializer):

@@ -263,12 +263,14 @@ export async function guestConfirmStay(id: string): Promise<Reservation> {
 export interface DisputeInput {
   reasonCode: string;
   statement: string;
+  /** Uploaded evidence (purpose message_attachment), checked by the API. */
+  mediaIds?: string[];
 }
 
 export async function openDispute(side: "guest" | "host", id: string, input: DisputeInput): Promise<void> {
   await api(`${side === "guest" ? meBooking(id) : hostBooking(id)}/dispute`, {
     method: "POST",
-    body: { reason_code: input.reasonCode, statement: input.statement },
+    body: { reason_code: input.reasonCode, statement: input.statement, media_ids: input.mediaIds ?? [] },
   });
 }
 

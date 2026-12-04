@@ -469,17 +469,17 @@ class ListingPhoto(UUIDModel):
     """
     A photo of a listing, or of one of its room types.
 
-    File storage is not built yet: this version stores the address given by
-    the client in ``url`` (the design uses a ``media_asset`` row, BR-MED-01).
-    A room photo also carries its listing, so one query loads every photo.
+    An uploaded photo (media app) keeps its id in ``media_id`` and its public
+    address in ``url``; older photos added by link only have ``url``
+    (BR-MED-01). A room photo also carries its listing, so one query loads every photo.
     """
 
     listing = models.ForeignKey(Listing, on_delete=models.CASCADE, related_name="photos")
     room_type = models.ForeignKey(RoomType, on_delete=models.CASCADE, null=True, blank=True, related_name="photos")
     url = models.CharField(max_length=500)
-    # media_asset id (BR-MED-01). No foreign key yet: the media app has no
-    # MediaAsset table in this push. Empty for photos added by URL; the API
-    # then uses the photo id as ``media_id`` (see ``ListingPhoto.media_ref``).
+    # media_asset id (BR-MED-01), a plain id: media is a lower layer app. Empty
+    # for photos added by URL; the API then uses the photo id as ``media_id``
+    # (see ``ListingPhoto.media_ref``).
     media_id = models.UUIDField(null=True, blank=True, db_index=True)
     width = models.PositiveIntegerField(null=True, blank=True)
     height = models.PositiveIntegerField(null=True, blank=True)

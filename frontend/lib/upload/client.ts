@@ -1,0 +1,162 @@
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import { completeUploadAction, startUploadAction } from "@/app/actions/media";
+import { actionFail, type ActionResult } from "@/lib/action-result";
+import { checkFile, maxBytesFor, mimeOf, type UploadPurpose, type UploadedMedia } from "./rules";
+
+/**
+ * Upload one file (BR-MED-01, BR-MED-02):
+ *
+ * 1. quick checks here (type, size; SVG never accepted);
+ * 2. SHA-256 of the file, so the server can tell it arrived intact;
+ * 3. startUploadAction opens a slot (server side, with the session);
+ * 4. the browser sends the raw file to the signed slot address, with progress;
+ * 5. completeUploadAction runs the checks: virus scan, real type, then the
+ *    backend compresses the file (pictures to WebP, PDFs recompressed) and
+ *    stores only the small version (Cloudinary in production).
+ *
+ * Returns the stored file (`url` is the public address of a picture; private
+ * documents have none and are referenced by `id`).
+ */
+export async function uploadFile(
+  file: File,
+  purpose: UploadPurpose,
+  options: { hostAccountId?: string | null; onProgress?: (percent: number) => void; signal?: AbortSignal } = {}
+): Promise<ActionResult<UploadedMedia>> {
+  const problem = checkFile(file, purpose);
+  if (problem === "FILE_TOO_LARGE") {
+    return actionFail("FILE_TOO_LARGE", { max: Math.round(maxBytesFor(purpose) / (1024 * 1024)) });
+  }
+  if (problem) return actionFail(problem);
+
+  let sha256: string;
+  try {
+    sha256 = await sha256Hex(file);
+  } catch {
+    return actionFail("UPLOAD_FAILED");
+  }
+  const mimeType = mimeOf(file);
+  const slot = await startUploadAction({
+    purpose,
+    filename: file.name,
+    mimeType,
+    sizeBytes: file.size,
+    sha256,
+    hostAccountId: options.hostAccountId ?? null,
+  });
+  if (!slot.ok) return slot;
+
+  options.onProgress?.(0);
+  const sent = await sendBytes(slot.data.url, slot.data.method, file, slot.data.headers, options);
+  if (!sent) return actionFail("UPLOAD_FAILED");
+  options.onProgress?.(100);
+  return completeUploadAction(slot.data.mediaId);
+}
+
+async function sha256Hex(file: File): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** PUT the file to the signed address; XMLHttpRequest because fetch reports no upload progress. */
+function sendBytes(
+  url: string,
+  method: "PUT" | "POST",
+  file: File,
+  headers: Record<string, string>,
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal }
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) options.onProgress?.(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+    };
+    xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
+    xhr.onerror = () => resolve(false);
+    xhr.onabort = () => resolve(false);
+    options.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
+    xhr.send(file);
+  });
+}
+
+/** State of one upload in a component: `busy`, `progress` (0 to 100) and the last error. */
+export function useUpload(purpose: UploadPurpose) {
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState<Extract<ActionResult<UploadedMedia>, { ok: false }> | null>(null);
+  const controller = useRef<AbortController | null>(null);
+
+  /** Upload one file; the result says what went wrong (also kept in `error`). */
+  const upload = useCallback(
+    async (file: File, hostAccountId?: string | null): Promise<ActionResult<UploadedMedia>> => {
+      controller.current?.abort();
+      controller.current = new AbortController();
+      setBusy(true);
+      setError(null);
+      setProgress(0);
+      try {
+        const result = await uploadFile(file, purpose, {
+          hostAccountId,
+          onProgress: setProgress,
+          signal: controller.current.signal,
+        });
+        if (!result.ok) setError(result);
+        return result;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [purpose]
+  );
+
+  const cancel = useCallback(() => controller.current?.abort(), []);
+  return { upload, cancel, busy, progress, error, clearError: () => setError(null) };
+}
+
+/**
+ * Photo galleries (listing wizard, trip creation, photo manager): uploads
+ * picked files one after another and remembers which upload is behind each
+ * public address, so saving can attach the uploads by id (`mediaIdsFor`).
+ */
+export function useGalleryUploads(purpose: UploadPurpose = "listing_photo") {
+  const mediaByUrl = useRef<Record<string, string>>({});
+  const [state, setState] = useState<{ index: number; total: number; progress: number } | null>(null);
+
+  const addFiles = useCallback(
+    async (
+      files: File[],
+      onAdded: (media: UploadedMedia) => void,
+      hostAccountId?: string | null
+    ): Promise<Extract<ActionResult<UploadedMedia>, { ok: false }>[]> => {
+      const failures: Extract<ActionResult<UploadedMedia>, { ok: false }>[] = [];
+      for (let i = 0; i < files.length; i++) {
+        setState({ index: i + 1, total: files.length, progress: 0 });
+        const result = await uploadFile(files[i], purpose, {
+          hostAccountId,
+          onProgress: (progress) => setState((s) => (s ? { ...s, progress } : s)),
+        });
+        if (result.ok && result.data.url) {
+          mediaByUrl.current[result.data.url] = result.data.id;
+          onAdded(result.data);
+        } else if (!result.ok) {
+          failures.push(result);
+        }
+      }
+      setState(null);
+      return failures;
+    },
+    [purpose]
+  );
+
+  /** `{url: media_id}` for the gallery entries that are uploads (links and library photos have none). */
+  const mediaIdsFor = useCallback((urls: string[]): Record<string, string> => {
+    const out: Record<string, string> = {};
+    for (const url of urls) if (mediaByUrl.current[url]) out[url] = mediaByUrl.current[url];
+    return out;
+  }, []);
+
+  return { addFiles, mediaIdsFor, state };
+}

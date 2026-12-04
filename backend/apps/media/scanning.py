@@ -30,10 +30,74 @@ class StubScanner:
         return INFECTED if EICAR in data else CLEAN
 
 
+class ClamdScanner:
+    """
+    ClamAV through its daemon (``clamd``) over TCP, with the ``INSTREAM`` command.
+
+    No extra package: the file is sent in chunks on a socket. Settings (or
+    environment): ``MEDIA_CLAMD_HOST`` (default ``127.0.0.1``),
+    ``MEDIA_CLAMD_PORT`` (default 3310), ``MEDIA_CLAMD_TIMEOUT`` seconds
+    (default 30). Any network or protocol problem answers ``error``, so the
+    upload is refused (``scan_failed``) rather than accepted unchecked.
+    """
+
+    CHUNK = 64 * 1024
+
+    def __init__(self, host: str | None = None, port: int | None = None, timeout: float | None = None):
+        self.host = host or setting("MEDIA_CLAMD_HOST", "127.0.0.1")
+        self.port = int(port or setting("MEDIA_CLAMD_PORT", "3310"))
+        self.timeout = float(timeout or setting("MEDIA_CLAMD_TIMEOUT", "30"))
+
+    def scan(self, data: bytes) -> str:
+        """``clean``, ``infected`` or ``error`` for ``data``."""
+        import socket
+        import struct
+
+        try:
+            with socket.create_connection((self.host, self.port), timeout=self.timeout) as conn:
+                conn.sendall(b"zINSTREAM\0")
+                for start in range(0, len(data), self.CHUNK):
+                    chunk = data[start:start + self.CHUNK]
+                    conn.sendall(struct.pack("!L", len(chunk)) + chunk)
+                conn.sendall(struct.pack("!L", 0))
+                answer = b""
+                while not answer.endswith(b"\0"):
+                    part = conn.recv(4096)
+                    if not part:
+                        break
+                    answer += part
+        except OSError:
+            return ERROR
+        reply = answer.rstrip(b"\0").decode("utf-8", "replace").strip()
+        if reply.endswith("OK"):
+            return CLEAN
+        if reply.endswith("FOUND"):
+            return INFECTED
+        return ERROR
+
+    def ping(self) -> bool:
+        """True when the daemon answers ``PONG`` (used by ``check_storage``)."""
+        import socket
+
+        try:
+            with socket.create_connection((self.host, self.port), timeout=self.timeout) as conn:
+                conn.sendall(b"zPING\0")
+                return conn.recv(64).rstrip(b"\0").strip() == b"PONG"
+        except OSError:
+            return False
+
+
+DEFAULT_SCANNER = "apps.media.scanning.StubScanner"
+
+
+def scanner_path() -> str:
+    """Dotted path of the configured scanner class (an empty value means the development stub)."""
+    return setting("MEDIA_SCANNER", DEFAULT_SCANNER) or DEFAULT_SCANNER
+
+
 def get_scanner():
     """Instance of the configured scanner class (default :class:`StubScanner`)."""
-    path = setting("MEDIA_SCANNER", "apps.media.scanning.StubScanner")
-    return import_string(path)()
+    return import_string(scanner_path())()
 
 
 def sniff_mime(head: bytes) -> str | None:

@@ -331,3 +331,24 @@ export async function completeProfileAction(): Promise<ActionResult<null>> {
   }
 }
 
+
+/**
+ * PATCH /me {avatar_media_id}: use an uploaded picture (purpose avatar, ready)
+ * as my profile photo, or remove it with null. The backend checks the upload
+ * is mine and deletes the previous picture from storage.
+ */
+export async function setAvatarAction(mediaId: string | null): Promise<ActionResult<User>> {
+  const user = await getSessionUser();
+  if (!user) return actionFail("UNAUTHENTICATED");
+  if (mediaId !== null && (typeof mediaId !== "string" || !/^[0-9a-f-]{36}$/i.test(mediaId))) {
+    return actionFail("INVALID_INPUT");
+  }
+  try {
+    const updated = await updateMyProfile({ avatar_media_id: mediaId });
+    if (!updated) return actionFail("UNAUTHENTICATED");
+    revalidatePath("/", "layout");
+    return actionOk(updated);
+  } catch (error) {
+    return failFromError(error, "setAvatarAction");
+  }
+}

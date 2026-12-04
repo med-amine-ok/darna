@@ -852,6 +852,25 @@ def admin_refund(*, actor, booking_id, amount_minor: int, reason: str, reason_co
     return booking
 
 
+# Most evidence files one dispute may hold (both sides together).
+DISPUTE_MAX_MEDIA = 40
+
+
+def _checked_evidence(user, media_ids, host_account_id=None) -> list[str]:
+    """
+    Ids of evidence files the caller may attach: ready uploads with purpose
+    ``message_attachment`` (photos or PDF, private), uploaded by the caller or,
+    for a host, for its host account. Anything else is 422 ``invalid_media``.
+    """
+    from apps.media import services as media
+
+    return [
+        str(media.claim_media(user, media_id, purposes={"message_attachment"}, host_account_id=host_account_id,
+                              field="media_ids").id)
+        for media_id in dict.fromkeys(media_ids or [])
+    ]
+
+
 def _open_dispute(booking: Booking, *, user, role: str, reason_code: str, statement: str, media_ids) -> Dispute:
     """
     Open a dispute or add the other side's statement (BR-CAN-05).
@@ -868,17 +887,23 @@ def _open_dispute(booking: Booking, *, user, role: str, reason_code: str, statem
                           status_code=422)
     field = "guest_statement" if role == ActorRole.GUEST else "host_statement"
     statement = statement.strip()
+    host_account_id = booking.host_account_id if role == ActorRole.HOST else None
+    media_ids = _checked_evidence(user, media_ids, host_account_id)
     dispute = Dispute.objects.select_for_update().filter(booking=booking).first()
     if dispute is not None:
         if not dispute.is_open or getattr(dispute, field):
             raise ConflictError("A dispute already exists for this booking.", code="dispute_exists")
         setattr(dispute, field, statement)
-        dispute.media_ids = list(dispute.media_ids) + [str(m) for m in media_ids or []]
+        combined = list(dict.fromkeys([*dispute.media_ids, *media_ids]))
+        if len(combined) > DISPUTE_MAX_MEDIA:
+            raise DomainError("Too many files on this dispute.", code="validation_failed", status_code=422,
+                              errors={"media_ids": [f"At most {DISPUTE_MAX_MEDIA} files per dispute."]})
+        dispute.media_ids = combined
         dispute.save(update_fields=[field, "media_ids"])
         return dispute
     return Dispute.objects.create(
         booking=booking, opened_by=user, opened_by_role=role, reason_code=reason_code[:64],
-        media_ids=[str(m) for m in media_ids or []], **{field: statement},
+        media_ids=media_ids, **{field: statement},
     )
 
 

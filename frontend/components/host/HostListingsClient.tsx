@@ -9,6 +9,7 @@ import { Link, useRouter } from "@/navigation";
 import { Listing, User } from "@/types";
 import { updateMyListingAction, deleteMyListingAction, submitMyListingAction } from "@/app/actions/listings";
 import HostVerificationNotice from "@/components/host/HostVerificationNotice";
+import ListingPhotoManager from "@/components/upload/ListingPhotoManager";
 import {
   BrandSearchIcon,
   BrandPlusIcon,
@@ -21,6 +22,7 @@ import {
   BrandStarIcon,
   BrandMoreIcon,
   BrandBedIcon,
+  BrandCameraIcon,
   BrandEyeOffIcon,
   BrandCheckCircleIcon,
   InstantBookingIcon,
@@ -114,6 +116,7 @@ export default function HostListingsClient({ initialListings, currentUser, verif
 
   // Manage Room Types modal state (Section 2)
   const [managingRoomTypesListing, setManagingRoomTypesListing] = useState<Listing | null>(null);
+  const [managingPhotosListing, setManagingPhotosListing] = useState<Listing | null>(null);
   const [tempRoomTypes, setTempRoomTypes] = useState<NonNullable<Listing["roomTypes"]>>([]);
   const [isSavingRoomTypes, setIsSavingRoomTypes] = useState(false);
 
@@ -339,6 +342,11 @@ export default function HostListingsClient({ initialListings, currentUser, verif
           <BrandCheckCircleIcon size={16} aria-hidden="true" />
         ),
         onSelect: () => (canConfirm(listing) ? handleConfirmSubmit(listing) : handleToggleStatus(listing)),
+      },
+      {
+        label: t("menu.managePhotos"),
+        icon: <BrandCameraIcon size={16} aria-hidden="true" />,
+        onSelect: () => setManagingPhotosListing(listing),
       },
       ...((listing.roomTypes?.length ?? 0) > 0
         ? [
@@ -904,6 +912,15 @@ export default function HostListingsClient({ initialListings, currentUser, verif
           </Button>
         </DialogFooter>
       </Dialog>
+
+      {/* Photos (upload, order, cover, remove) */}
+      <ListingPhotoManager
+        listing={managingPhotosListing}
+        onClose={() => setManagingPhotosListing(null)}
+        onSaved={(updated) => {
+          if (updated) setListings((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+        }}
+      />
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

@@ -9,7 +9,7 @@ def user_ref(user) -> dict | None:
     """``UserRef``: a person as shown to others, never with contact details."""
     if user is None:
         return None
-    return {"id": str(user.id), "display_name": user.display_name, "avatar_url": None}
+    return {"id": str(user.id), "display_name": user.display_name, "avatar_url": user.avatar_url or None}
 
 
 class UserRefSerializer(serializers.Serializer):

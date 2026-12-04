@@ -146,6 +146,8 @@
       "vehicle_registration": "Carte grise",
       "vehicle_insurance": "Assurance du véhicule",
       "other": "Autre document"
-    }
+    },
+    "docWithdraw": "Retirer",
+    "docRejectedReason": "Motif : {reason}"
   }
 }

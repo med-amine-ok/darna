@@ -342,3 +342,22 @@ export async function acceptInvitationAction(token: string): Promise<ActionResul
   revalidatePath("/", "layout");
   return actionOk({ organizationId: workspace.organization_id });
 }
+
+/**
+ * Set (an upload with purpose "logo") or remove (null) the organisation logo:
+ * PATCH /host/organization {logo_media_id}. The old logo file is deleted.
+ */
+export async function setOrganizationLogoAction(mediaId: string | null): Promise<ActionResult<Organization>> {
+  const refused = await requireOrgWorkspace();
+  if (refused) return actionFail(refused);
+  if (mediaId !== null && (typeof mediaId !== "string" || !/^[0-9a-f-]{36}$/i.test(mediaId))) {
+    return actionFail("INVALID_INPUT");
+  }
+  try {
+    const org = await api<ApiOrganization>("/host/organization", { method: "PATCH", body: { logo_media_id: mediaId } });
+    revalidatePath("/", "layout");
+    return actionOk(toOrganization(org));
+  } catch (error) {
+    return failWith(error, "setOrganizationLogoAction", "ORG_ADMIN_REQUIRED");
+  }
+}

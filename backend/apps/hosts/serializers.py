@@ -159,10 +159,15 @@ class OrganizationWriteSerializer(serializers.ModelSerializer):
         required=False, allow_blank=True, max_length=16, validators=[phone_validator]
     )
 
+    logo_media_id = serializers.UUIDField(
+        required=False, allow_null=True,
+        help_text="Logo: id of a ready upload with purpose logo; null removes the logo.",
+    )
+
     class Meta:
         """Model and fields this serializer reads or writes."""
         model = Organization
-        fields = ORGANIZATION_WRITABLE_FIELDS
+        fields = [*ORGANIZATION_WRITABLE_FIELDS, "logo_media_id"]
         extra_kwargs = {"star_rating": {"min_value": 1, "max_value": 5}}
 
     def validate(self, attrs):
@@ -182,7 +187,7 @@ class OrganizationSerializer(serializers.ModelSerializer):
         """Model and fields this serializer reads or writes."""
         model = Organization
         fields = ["id", "host_account_id", "slug", "business_category", "verification_status",
-                  *ORGANIZATION_WRITABLE_FIELDS, "created_at", "updated_at"]
+                  *ORGANIZATION_WRITABLE_FIELDS, "logo_url", "created_at", "updated_at"]
         read_only_fields = fields
 
 
@@ -208,7 +213,7 @@ class PublicOrganizationSerializer(serializers.ModelSerializer):
         fields = [
             "id", "host_account_id", "slug", "display_name", "business_category", "description",
             "source_language", "commune", "star_rating", "check_in_time", "check_out_time", "policies",
-            "verified", "rating_avg", "review_count", "member_since",
+            "logo_url", "verified", "rating_avg", "review_count", "member_since",
         ]
         read_only_fields = fields
 
@@ -317,15 +322,25 @@ class HostDocumentSerializer(serializers.ModelSerializer):
     class Meta:
         """Model and fields this serializer reads or writes."""
         model = HostDocument
-        fields = ["id", "doc_type", "file_url", "status", "rejection_reason", "reviewed_at", "created_at"]
+        fields = ["id", "doc_type", "media_id", "file_url", "status", "rejection_reason", "reviewed_at", "created_at"]
         read_only_fields = fields
 
 
 class HostDocumentCreateSerializer(serializers.Serializer):
-    """Body of ``POST /host/documents``."""
+    """
+    Body of ``POST /host/documents``: an uploaded file (``media_id``, purpose
+    ``document``, private) or, for older clients, a link (``file_url``, https). One of the two.
+    """
 
     doc_type = serializers.ChoiceField(choices=DocumentType.choices)
-    file_url = serializers.CharField(max_length=500)
+    media_id = serializers.UUIDField(required=False, allow_null=True)
+    file_url = serializers.RegexField(r"^https://\S+$", max_length=500, required=False, allow_blank=True)
+
+    def validate(self, attrs):
+        """Exactly one of ``media_id`` and ``file_url``."""
+        if bool(attrs.get("media_id")) == bool(attrs.get("file_url")):
+            raise serializers.ValidationError({"media_id": ["Send either media_id or file_url."]})
+        return attrs
 
 
 class PropertyIntegrationSerializer(serializers.ModelSerializer):
@@ -655,7 +670,8 @@ def application_data(account: HostAccount) -> dict:
         "default_approval_mode": account.default_approval_mode,
         "identity": identity_data(identity) if identity else None,
         "id_document": {
-            "doc_type": document.doc_type, "file_url": document.file_url, "status": document.status,
+            "id": str(document.id), "doc_type": document.doc_type, "media_id": document.media_id,
+            "file_url": document.file_url, "status": document.status,
             "rejection_reason": document.rejection_reason,
         } if document else None,
     }
@@ -675,6 +691,10 @@ class IndividualApplicationSerializer(serializers.Serializer):
     id_document_type = serializers.ChoiceField(choices=IdentityDocumentType.choices, required=False, allow_blank=True)
     id_document_number = serializers.CharField(required=False, allow_blank=True, max_length=40)
     id_document_url = serializers.URLField(required=False, allow_blank=True, max_length=500)
+    id_document_media_id = serializers.UUIDField(
+        required=False, allow_null=True,
+        help_text="Uploaded ID document (photo or PDF, purpose document); replaces the previous one.",
+    )
     commune = serializers.PrimaryKeyRelatedField(queryset=Commune.objects.all(), required=False, allow_null=True)
     address_line = serializers.CharField(required=False, allow_blank=True, max_length=255)
     approval_mode = serializers.ChoiceField(choices=ApprovalMode.choices, required=False)

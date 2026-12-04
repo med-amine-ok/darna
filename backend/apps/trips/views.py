@@ -32,6 +32,7 @@ from .serializers import (
     TripCardSerializer,
     TripDetailSerializer,
     TripPhotoSerializer,
+    TripPhotoWriteSerializer,
     TripWriteSerializer,
 )
 
@@ -180,20 +181,20 @@ class HostTripStatusView(APIView):
 
 class HostTripPhotoView(APIView):
     """
-    ``POST /host/trips/{id}/photos`` ``{url, caption?, is_cover?}``. Kept
-    until the media app exists: the plan sets trip photos with
-    ``TripWrite.photo_media_ids``, which needs media assets (BR-MED-01).
+    ``POST /host/trips/{id}/photos`` ``{media_id | url, caption?, is_cover?}``:
+    an uploaded photo (purpose ``listing_photo``) or a web link (BR-MED-01).
     """
 
-    @extend_schema(request=TripPhotoSerializer, responses={201: TripPhotoSerializer})
+    @extend_schema(request=TripPhotoWriteSerializer, responses={201: TripPhotoSerializer})
     def post(self, request, trip_id):
         """Add a photo."""
         trip = host_trip_for(request, trip_id)
-        data = TripPhotoSerializer(data=request.data)
+        data = TripPhotoWriteSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         values = data.validated_data
-        photo = services.add_photo(trip, url=values["url"], caption=values.get("caption", ""),
-                                   is_cover=values.get("is_cover", False))
+        photo = services.add_photo(trip, url=values.get("url") or "", caption=values.get("caption", ""),
+                                   is_cover=values.get("is_cover", False), media_id=values.get("media_id"),
+                                   user=request.user)
         return Response(TripPhotoSerializer(photo).data, status=status.HTTP_201_CREATED)
 
 

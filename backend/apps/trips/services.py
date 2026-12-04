@@ -224,13 +224,24 @@ def replace_itinerary(trip: Trip, days: list[dict]) -> list[TripItineraryDay]:
 
 
 @transaction.atomic
-def add_photo(trip: Trip, *, url: str, caption: str = "", is_cover: bool = False) -> TripPhoto:
-    """Add a photo at the end of the gallery; the first one (or ``is_cover``) becomes the only cover."""
+def add_photo(trip: Trip, *, url: str = "", caption: str = "", is_cover: bool = False,
+              media_id=None, user=None) -> TripPhoto:
+    """
+    Add a photo at the end of the gallery; the first one (or ``is_cover``) becomes the only cover.
+
+    ``media_id`` attaches an upload (the host's own, purpose ``listing_photo``,
+    ready; its public address becomes ``url``); otherwise ``url`` is a web link.
+    """
+    if media_id:
+        from apps.media import services as media
+
+        asset = media.claim_media(user, media_id, purposes={"listing_photo"}, host_account_id=trip.host_account_id)
+        url, media_id = media.public_url(asset, "large"), asset.id
     last = trip.photos.order_by("-sort_order").first()
     if is_cover or last is None:
         trip.photos.filter(is_cover=True).update(is_cover=False)
         is_cover = True
-    return TripPhoto.objects.create(trip=trip, url=url, caption=caption, is_cover=is_cover,
+    return TripPhoto.objects.create(trip=trip, url=url, media_id=media_id, caption=caption, is_cover=is_cover,
                                     sort_order=(last.sort_order + 1) if last else 0)
 
 

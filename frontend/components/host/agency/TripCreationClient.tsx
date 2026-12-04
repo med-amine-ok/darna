@@ -1,7 +1,7 @@
 "use client";
 
 import { isValidPriceDzd, PRICE_MAX_DZD, PRICE_MIN_DZD } from "@/lib/booking/config";
-import React, { useId, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
@@ -45,6 +45,8 @@ import {
 import { dur, ease } from "@/lib/motion";
 import { imagery } from "@/lib/imagery";
 import { useActionError } from "@/hook/useActionError";
+import { useGalleryUploads } from "@/lib/upload/client";
+import { IMAGE_ACCEPT } from "@/lib/upload/rules";
 import { TRIP_TYPES, isTripType, tripTypeLabel, type TripTypeId } from "@/lib/catalog-types";
 import GeoPlacePicker, { EMPTY_GEO_PLACE } from "@/components/host/onboarding/GeoPlacePicker";
 import ExperienceMeetingFields, { meetingProblem, type MeetingInfo } from "@/components/host/onboarding/ExperienceMeetingFields";
@@ -116,7 +118,34 @@ export default function TripCreationClient({ organization }: TripCreationClientP
   }>({ transport_included: true, accommodation_included: true, meals_included: true, difficulty: "" });
   const [description, setDescription] = useState("");
   const [coverPhoto, setCoverPhoto] = useState<string>(imagery.tassiliArch);
-  const [gallery] = useState<string[]>([imagery.tassiliArch, imagery.tassiliRock, imagery.desertCampNight]);
+  // Only the agency's own photos: uploads (checked and compressed by the API), no stock gallery.
+  const [gallery, setGallery] = useState<string[]>([]);
+  const tUploads = useTranslations("uploads");
+  const photoUploads = useGalleryUploads("listing_photo");
+  const photoInput = useRef<HTMLInputElement>(null);
+  const uploadTripPhotos = async (files: File[]) => {
+    let first = true;
+    const failures = await photoUploads.addFiles(files, (media) => {
+      const url = media.url as string;
+      setGallery((prev) => [...prev, url]);
+      // The first upload becomes the cover unless the agency already uploaded one.
+      if (first) {
+        first = false;
+        setCoverPhoto((current) => (photoUploads.mediaIdsFor([current])[current] ? current : url));
+      }
+    });
+    if (failures.length > 0) {
+      toast.error(
+        failures.length === files.length
+          ? actionErrorText(failures[0])
+          : `${actionErrorText(failures[0])} ${tUploads("someFailed", { count: failures.length })}`
+      );
+    }
+  };
+  const removeTripPhoto = (url: string) => {
+    setGallery((prev) => prev.filter((u) => u !== url));
+    if (coverPhoto === url) setCoverPhoto(imagery.tassiliArch);
+  };
 
   // Step 2: Itinerary Builder (pre-filled example content, in the host's language)
   const [itinerary, setItinerary] = useState<TripItineraryDay[]>(() => [
@@ -295,6 +324,7 @@ export default function TripCreationClient({ organization }: TripCreationClientP
         description,
         coverPhoto,
         gallery,
+        photoMedia: photoUploads.mediaIdsFor([coverPhoto, ...gallery]),
         itinerary,
         durationDays,
         minGroupSize,
@@ -748,6 +778,58 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                           );
                         })}
                       </ul>
+                      <div className="space-y-2 rounded-2xl border-2 border-dashed border-primary-200 bg-darnaBg p-4">
+                        <input
+                          ref={photoInput}
+                          type="file"
+                          accept={IMAGE_ACCEPT}
+                          multiple
+                          className="sr-only"
+                          tabIndex={-1}
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files ?? []);
+                            e.target.value = "";
+                            if (files.length > 0) void uploadTripPhotos(files);
+                          }}
+                        />
+                        <div className="flex flex-wrap items-center gap-3">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="md"
+                            disabled={photoUploads.state !== null}
+                            onClick={() => photoInput.current?.click()}
+                            leadingIcon={<BrandCameraIcon size={16} aria-hidden="true" />}
+                          >
+                            {tUploads("choosePhotos")}
+                          </Button>
+                          <span className="text-meta text-primary-500">
+                            {photoUploads.state
+                              ? `${tUploads("uploading", { progress: photoUploads.state.progress })} (${photoUploads.state.index}/${photoUploads.state.total})`
+                              : tUploads("photoTypes", { max: 15 })}
+                          </span>
+                        </div>
+                        {gallery.length > 0 && (
+                          <ul className="flex flex-wrap gap-2">
+                            {gallery.map((url, i) => (
+                              <li key={url} className="relative h-16 w-16 overflow-hidden rounded-xl bg-tertiary-100">
+                                <Image src={url} alt="" fill sizes="64px" className="object-cover" />
+                                <button
+                                  type="button"
+                                  onClick={() => removeTripPhoto(url)}
+                                  aria-label={`${tUploads("remove")} ${i + 1}`}
+                                  className={cn(
+                                    "absolute end-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-primary-900 shadow-e1",
+                                    focusRing
+                                  )}
+                                >
+                                  <BrandTrashIcon size={12} aria-hidden="true" />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
                       <Input
                         id={fid("cover")}
                         type="url"

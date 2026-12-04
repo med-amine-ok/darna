@@ -49,6 +49,8 @@ export interface ApiHostCard {
 
 export interface ApiPhoto {
   id?: string;
+  /** What PUT /host/listings/{id}/photos takes: the upload id, or the photo id for links. */
+  media_id?: string;
   url: string;
   caption?: string;
   sort_order?: number;

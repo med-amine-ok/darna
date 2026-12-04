@@ -222,15 +222,19 @@ export type DisputeReason = (typeof DISPUTE_REASONS)[number];
 /** Report a problem with a booking to BLADUS support (opens a dispute, as guest or as host). */
 export async function reportBookingProblemAction(
   reservationId: string,
-  input: { side: "guest" | "host"; reasonCode: DisputeReason; statement: string },
+  input: { side: "guest" | "host"; reasonCode: DisputeReason; statement: string; mediaIds?: string[] },
 ): Promise<ActionResult<null>> {
   const statement = cleanText(input?.statement, 4000);
+  const mediaIds = Array.isArray(input?.mediaIds) ? input.mediaIds : [];
+  if (mediaIds.length > 10 || mediaIds.some((id) => typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id))) {
+    return actionFail("INVALID_INPUT");
+  }
   if (!DISPUTE_REASONS.includes(input?.reasonCode)) return actionFail("INVALID_INPUT");
   if (statement.length < 20) return actionFail("INVALID_INPUT");
   const side = input.side === "host" ? "host" : "guest";
   if (side === "host" && !(await getHostContext())) return actionFail("FORBIDDEN");
   const result = await asGuest("reportBookingProblemAction", reservationId, (id) =>
-    openDispute(side, id, { reasonCode: input.reasonCode, statement }),
+    openDispute(side, id, { reasonCode: input.reasonCode, statement, mediaIds }),
   );
   return result.ok ? actionOk(null) : result;
 }

@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useId, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { m } from "framer-motion";
 import {
   BrandTrashIcon,
+  BrandCameraIcon,
   BrandPlusIcon,
   BrandCheckIcon,
   BrandUploadIcon,
@@ -20,6 +21,7 @@ import {
 import { Badge, Button, Chip, Input, Select, cn, focusRing } from "@/components/ui";
 import type { BadgeTone } from "@/components/ui";
 import { spring } from "@/lib/motion";
+import { IMAGE_ACCEPT } from "@/lib/upload/rules";
 import {
   STEP_ERROR_ID,
   WILAYAS,
@@ -519,6 +521,8 @@ export function PhotoGalleryEditor({
   onUrlChange,
   onAddUrl,
   onAddDroppedUrl,
+  onAddFiles,
+  uploadStatus = null,
   presets,
   onAddPreset,
   invalid = false,
@@ -533,29 +537,40 @@ export function PhotoGalleryEditor({
   onAddUrl: () => void;
   /** Adds an image link dropped on the upload area. */
   onAddDroppedUrl?: (url: string) => void;
+  /** Uploads picked or dropped photo files (they join the gallery once checked and compressed). */
+  onAddFiles?: (files: File[]) => void;
+  /** Progress text while files are being uploaded (null when idle). */
+  uploadStatus?: string | null;
   presets: PhotoPreset[];
   onAddPreset: (src: string) => void;
   invalid?: boolean;
 }) {
   const t = useTranslations("hostFlow");
+  const tUploads = useTranslations("uploads");
   const [dragOver, setDragOver] = useState(false);
   const [dropNote, setDropNote] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const noteId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const handleZoneDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setDragOver(false);
     if (dragIndex !== null) return;
+    const files = Array.from(e.dataTransfer.files ?? []);
+    if (files.length > 0 && onAddFiles) {
+      setDropNote(null);
+      onAddFiles(files);
+      return;
+    }
     const url = droppedUrl(e);
     if (url && onAddDroppedUrl) {
       setDropNote(null);
       onAddDroppedUrl(url);
       return;
     }
-    // Files cannot be stored yet (no upload service): explain instead of silently failing.
-    setDropNote(e.dataTransfer.files.length > 0 ? t("photos.dropFilesNote") : t("photos.dropUnknownNote"));
+    setDropNote(files.length > 0 ? t("photos.dropFilesNote") : t("photos.dropUnknownNote"));
   };
 
   const count = photos.length;
@@ -591,6 +606,40 @@ export function PhotoGalleryEditor({
             <p className="text-title text-primary-900">{t("photos.dropTitle")}</p>
             <p className="mt-1 text-meta text-primary-600">{t("photos.dropHint")}</p>
           </div>
+          {onAddFiles && (
+            <div className="flex flex-col items-center gap-1.5">
+              <input
+                ref={fileInput}
+                id={`${idPrefix}-photo-files`}
+                type="file"
+                accept={IMAGE_ACCEPT}
+                multiple
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (files.length > 0) onAddFiles(files);
+                }}
+              />
+              <Button
+                type="button"
+                variant="primary"
+                size="lg"
+                disabled={Boolean(uploadStatus)}
+                onClick={() => fileInput.current?.click()}
+                leadingIcon={<BrandCameraIcon size={18} />}
+              >
+                {tUploads("choosePhotos")}
+              </Button>
+              <p className="text-meta text-primary-500">{tUploads("photoTypes", { max: 15 })}</p>
+              {uploadStatus && (
+                <p role="status" aria-live="polite" className="text-meta font-semibold text-primary-800">
+                  {uploadStatus}
+                </p>
+              )}
+            </div>
+          )}
           <div className="flex w-full max-w-lg flex-col gap-2 sm:flex-row sm:items-start">
             <Input
               id={`${idPrefix}-photo-url`}

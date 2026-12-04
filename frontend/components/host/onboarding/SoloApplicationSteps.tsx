@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { BrandShieldIcon } from "@/components/icons";
-import { Button, RadioGroup } from "@/components/ui";
+import { BrandCheckCircleIcon, BrandShieldIcon, BrandUploadIcon } from "@/components/icons";
+import { Button, RadioGroup, cn } from "@/components/ui";
+import { DOCUMENT_ACCEPT } from "@/lib/upload/rules";
 import GeoPlacePicker, { EMPTY_GEO_PLACE, type GeoPlace } from "./GeoPlacePicker";
 import { Notice, ReviewRow, StepHeader, TextField } from "./ui";
 
@@ -17,7 +18,14 @@ export interface SoloForm {
   phone: string;
   idDocumentType: "national_id" | "passport" | "";
   idDocumentNumber: string;
+  /** Legacy link to the ID document (older applications); new ones upload the file. */
   idDocumentUrl: string;
+  /** The uploaded ID document (photo or PDF, private), or "" when none yet. */
+  idDocumentMediaId: string;
+  /** File name shown after an upload in this visit. */
+  idDocumentName: string;
+  /** Review status of the ID document on file (pending, approved, rejected) or "". */
+  idDocumentStatus: string;
   place: GeoPlace;
   addressLine: string;
 }
@@ -29,12 +37,19 @@ export const EMPTY_SOLO_FORM: SoloForm = {
   idDocumentType: "national_id",
   idDocumentNumber: "",
   idDocumentUrl: "",
+  idDocumentMediaId: "",
+  idDocumentName: "",
+  idDocumentStatus: "",
   place: EMPTY_GEO_PLACE,
   addressLine: "",
 };
 
 const ID_NUMBER_RE = /^[A-Za-z0-9 -]{4,40}$/;
-const URL_RE = /^https?:\/\/\S+$/i;
+
+/** An ID document is on file and usable (not refused by the team). */
+export function soloHasIdDocument(form: SoloForm): boolean {
+  return Boolean(form.idDocumentMediaId || form.idDocumentUrl) && form.idDocumentStatus !== "rejected";
+}
 
 /** Age in full years on today's date, or null for a date that cannot be read. */
 function ageOf(birthDate: string): number | null {
@@ -62,7 +77,7 @@ export function soloStepProblem(step: number, form: SoloForm): { key: string; fi
   if (step === 2) {
     if (!form.idDocumentType) return { key: "idType", fields: ["idDocumentType"] };
     if (!ID_NUMBER_RE.test(form.idDocumentNumber.trim())) return { key: "idNumber", fields: ["idDocumentNumber"] };
-    if (form.idDocumentUrl.trim() && !URL_RE.test(form.idDocumentUrl.trim())) return { key: "idUrl", fields: ["idDocumentUrl"] };
+    if (!soloHasIdDocument(form)) return { key: "idFile", fields: ["idDocumentFile"] };
   }
   if (step === 3) {
     const fields = [!form.place.wilayaCode && "wilaya", !form.place.communeId && "commune", form.addressLine.trim().length < 3 && "addressLine"]
@@ -80,6 +95,7 @@ export const SOLO_FIELD_STEP: Record<string, number> = {
   id_document_type: 2,
   id_document_number: 2,
   id_document_url: 2,
+  id_document_media_id: 2,
   commune: 3,
   address_line: 3,
 };
@@ -96,6 +112,8 @@ export default function SoloApplicationSteps({
   onEdit,
   status,
   note,
+  onIdFile,
+  idUpload,
 }: {
   step: number;
   form: SoloForm;
@@ -106,8 +124,15 @@ export default function SoloApplicationSteps({
   status?: string;
   /** Last reason given by the BLADUS team. */
   note?: string;
+  /** Upload a photo or PDF of the ID document (saves the application first when needed). */
+  onIdFile: (file: File) => void;
+  /** Upload state of the ID document. */
+  idUpload: { busy: boolean; progress: number };
 }) {
   const t = useTranslations("hostOnboarding.solo");
+  const tUploads = useTranslations("uploads");
+  const idFileInput = useRef<HTMLInputElement>(null);
+  const hasId = soloHasIdDocument(form);
   const card = "space-y-5 rounded-3xl bg-white p-5 shadow-e1 sm:p-6";
   const empty = t("review.empty");
   const resubmitting = status === "rejected" || status === "changes_requested";
@@ -186,19 +211,55 @@ export default function SoloApplicationSteps({
               invalid={invalid("idDocumentNumber")}
               helper={t("idNumberHelp")}
             />
-            <TextField
-              id="solo-id-url"
-              type="url"
-              inputMode="url"
-              dir="ltr"
-              label={t("idUrl")}
-              value={form.idDocumentUrl}
-              onValueChange={(idDocumentUrl) => onChange({ idDocumentUrl })}
-              placeholder="https://"
-              autoComplete="off"
-              invalid={invalid("idDocumentUrl")}
-              helper={t("idUrlHelp")}
-            />
+            <div
+              className={cn(
+                "space-y-3 rounded-2xl border-2 border-dashed p-4",
+                invalid("idDocumentFile") ? "border-red-400 bg-red-50/40" : "border-primary-200 bg-darnaBg"
+              )}
+            >
+              <div>
+                <p className="text-body font-semibold text-primary-900">{t("idFile")}</p>
+                <p className="mt-1 text-meta text-primary-600">{t("idFileHelp")}</p>
+              </div>
+              <input
+                ref={idFileInput}
+                id="solo-id-file"
+                type="file"
+                accept={DOCUMENT_ACCEPT}
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (file) onIdFile(file);
+                }}
+              />
+              {hasId && (
+                <p className="flex items-center gap-2 text-meta font-semibold text-olive-700">
+                  <BrandCheckCircleIcon size={16} aria-hidden="true" />
+                  {form.idDocumentName ? t("idFileUploadedName", { name: form.idDocumentName }) : t("idFileUploaded")}
+                </p>
+              )}
+              {form.idDocumentStatus === "rejected" && (
+                <p className="text-meta font-semibold text-red-700">{t("idFileRejected")}</p>
+              )}
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  type="button"
+                  variant={hasId ? "secondary" : "primary"}
+                  loading={idUpload.busy}
+                  onClick={() => idFileInput.current?.click()}
+                  leadingIcon={<BrandUploadIcon size={18} />}
+                >
+                  {hasId ? tUploads("replace") : tUploads("chooseFile")}
+                </Button>
+                <span className="text-meta text-primary-500">
+                  {idUpload.busy
+                    ? tUploads("uploading", { progress: idUpload.progress })
+                    : tUploads("documentTypes", { max: 10 })}
+                </span>
+              </div>
+            </div>
             <Notice icon={<BrandShieldIcon size={18} />} title={t("privacyTitle")} tone="olive">
               {t("privacyBody")}
             </Notice>
@@ -246,7 +307,7 @@ export default function SoloApplicationSteps({
               <ReviewRow label={t("idNumber")}>
                 <span dir="ltr">{form.idDocumentNumber || empty}</span>
               </ReviewRow>
-              <ReviewRow label={t("idUrl")}>{form.idDocumentUrl ? t("review.linkGiven") : t("review.noLink")}</ReviewRow>
+              <ReviewRow label={t("idFile")}>{hasId ? t("review.fileGiven") : t("review.noFile")}</ReviewRow>
               <ReviewRow label={t("review.place")}>
                 {[form.addressLine, form.place.communeName, form.place.wilayaName].filter(Boolean).join(", ") || empty}
               </ReviewRow>

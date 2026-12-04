@@ -348,9 +348,9 @@ def test_documents_and_submit_for_review():
     """Add documents, withdraw a pending one, submit; an approved document cannot be withdrawn."""
     agency = make_org()
     client = client_for(owner_of(agency), agency)
-    doc = client.post("/api/v1/host/documents", {"doc_type": "commercial_register", "file_url": "uploads/rc.pdf"})
+    doc = client.post("/api/v1/host/documents", {"doc_type": "commercial_register", "file_url": "https://files.example.dz/rc.pdf"})
     assert doc.status_code == 201 and doc.data["status"] == "pending"
-    other = client.post("/api/v1/host/documents", {"doc_type": "tax_card_nif", "file_url": "uploads/nif.pdf"}).data
+    other = client.post("/api/v1/host/documents", {"doc_type": "tax_card_nif", "file_url": "https://files.example.dz/nif.pdf"}).data
     assert client.delete(f"/api/v1/host/documents/{other['id']}").status_code == 204
     assert [d["id"] for d in client.get("/api/v1/host/documents").data["results"]] == [doc.data["id"]]
 

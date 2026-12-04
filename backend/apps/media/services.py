@@ -303,3 +303,80 @@ def private_url(user, media_id, *, request=None) -> tuple[str, object]:
     url = get_storage().signed_url(asset.bucket, asset.storage_key, expires_at=expires_at)
     hooks.private_url_issued.send(sender=MediaAsset, media=asset, user=user, request=request)
     return url, expires_at
+
+
+# ---------------------------------------------------------------------------
+# Using an uploaded file elsewhere (avatar, listing photos, host documents, disputes)
+# ---------------------------------------------------------------------------
+def claim_media(user, media_id, *, purposes, host_account_id=None, field: str = "media_id") -> MediaAsset:
+    """
+    A ready file another app may attach, else 422 ``invalid_media`` on ``field``.
+
+    The file must be ``ready`` (checked and compressed), uploaded for one of
+    ``purposes``, and belong to ``user`` or, for workspace files, to
+    ``host_account_id`` (a colleague of the same host account uploaded it).
+    """
+    asset = MediaAsset.objects.alive().filter(pk=media_id).first()
+    owned = asset is not None and (
+        asset.owner_user_id == getattr(user, "id", None)
+        or (host_account_id is not None and asset.host_account_id == host_account_id)
+    )
+    if not owned or asset.purpose not in set(purposes) or asset.status != MediaStatus.READY:
+        raise DomainError(
+            "This file cannot be used here.", code="invalid_media", status_code=422,
+            errors={field: ["Unknown file, not ready yet, or uploaded for another purpose."]},
+        )
+    return asset
+
+
+def public_url(asset: MediaAsset, size: str = "large") -> str:
+    """Stable public address of a ready public picture (``thumb``, ``card`` or ``large``)."""
+    return rendition_urls(asset).get(size, "")
+
+
+def staff_private_url(media_id, *, user, request=None) -> tuple[str, object]:
+    """
+    Signed URL valid 5 minutes of any ready private file, for staff (KYC review,
+    dispute evidence). Announced through :data:`hooks.private_url_issued`, so audited.
+    """
+    asset = MediaAsset.objects.alive().filter(pk=media_id, status=MediaStatus.READY).first()
+    if asset is None:
+        raise NotFoundError("This file is not available.", code="media_not_ready")
+    expires_at = timezone.now() + timedelta(minutes=PRIVATE_URL_MINUTES)
+    url = get_storage().signed_url(asset.bucket, asset.storage_key, expires_at=expires_at)
+    hooks.private_url_issued.send(sender=MediaAsset, media=asset, user=user, request=request)
+    return url, expires_at
+
+
+def discard_media(media_id) -> None:
+    """
+    Delete a file nobody uses any more (replaced avatar, removed listing photo,
+    replaced document) from storage, renditions included, and mark its row deleted.
+    Unknown or already deleted ids are ignored, so callers never fail on it.
+    """
+    if not media_id:
+        return
+    asset = MediaAsset.objects.alive().filter(pk=media_id).first()
+    if asset is None:
+        return
+    storage = get_storage()
+    if asset.status == MediaStatus.READY:
+        for key in {asset.storage_key, *(asset.renditions or {}).values()}:
+            try:
+                storage.delete(asset.bucket, key)
+            except Exception:  # storage hiccup: the row is still marked, a later clean-up can retry
+                pass
+    asset.status = MediaStatus.DELETED
+    asset.deleted_at = timezone.now()
+    asset.save(update_fields=["status", "deleted_at"])
+
+
+def signed_file_url(media_id, *, minutes: int = PRIVATE_URL_MINUTES) -> str:
+    """
+    Short signed link of a ready file for a caller that already checked and audited
+    the access itself (staff KYC view). Empty when the file is missing or not ready.
+    """
+    asset = MediaAsset.objects.alive().filter(pk=media_id, status=MediaStatus.READY).first()
+    if asset is None:
+        return ""
+    return get_storage().signed_url(asset.bucket, asset.storage_key, expires_at=timezone.now() + timedelta(minutes=minutes))

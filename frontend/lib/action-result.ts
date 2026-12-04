@@ -122,6 +122,13 @@ export const ERROR_CODES = [
   "APPLICATION_INCOMPLETE",
   "APPLICATION_LOCKED",
   "INVALID_FIELDS",
+  // File uploads (photos, avatars, logos, documents)
+  "FILE_TYPE_NOT_ALLOWED",
+  "FILE_TOO_LARGE",
+  "UPLOADS_DISABLED",
+  "UPLOAD_FAILED",
+  "UPLOAD_REJECTED",
+  "INVALID_MEDIA",
 ] as const;
 
 export type ActionErrorCode = (typeof ERROR_CODES)[number];

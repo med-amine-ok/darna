@@ -67,7 +67,8 @@
     "activate": "تفعيل الإعلان",
     "manageRoomTypes": "إدارة أنواع الغرف",
     "viewPublic": "عرض الصفحة العامة",
-    "delete": "حذف الإعلان"
+    "delete": "حذف الإعلان",
+    "managePhotos": "إدارة الصور"
   },
   "table": {
     "property": "العقار",
@@ -125,7 +126,8 @@
     "roomTypesSaved": "تم تحديث أنواع الغرف والمخزون بنجاح!",
     "roomTypesFailed": "تعذّر تحديث أنواع الغرف.",
     "deleted": "تم حذف الإعلان من أسطولك.",
-    "deleteFailed": "تعذّر حذف الإعلان."
+    "deleteFailed": "تعذّر حذف الإعلان.",
+    "photosSaved": "تم حفظ الصور."
   },
   "unit": {
     "night": "/ ليلة",
@@ -142,5 +144,20 @@
   "firstListingTextAgency": "أنشئ تجربتك أو رحلتك الأولى لتبدأ في تلقي الحجوزات.",
   "firstListingTextProperty": "أضف منشأتك مع أنواع غرفها لتبدأ في تلقي الحجوزات.",
   "createFirstListing": "أنشئ إعلانك الأول",
-  "createFirstExperience": "أنشئ تجربتك الأولى"
+  "createFirstExperience": "أنشئ تجربتك الأولى",
+  "photosModal": {
+    "title": "صور الإعلان",
+    "loading": "جارٍ تحميل الصور...",
+    "empty": "لا توجد صور بعد. أضف صورًا من جهازك.",
+    "cover": "الغلاف",
+    "makeCover": "استخدامها كغلاف",
+    "moveEarlier": "نقل إلى الأمام",
+    "moveLater": "نقل إلى الخلف",
+    "photoAlt": "الصورة {n}",
+    "needOne": "احتفظ بصورة واحدة على الأقل.",
+    "full": "يمكن أن يحتوي الإعلان على {max} صورة كحد أقصى.",
+    "hint": "{count, plural, zero {لا صور} one {صورة واحدة} two {صورتان} few {# صور} many {# صورة} other {# صورة}}. الأولى هي الغلاف. يلزم {min} صور على الأقل للنشر؛ وتغيير صور إعلان منشور يعيده إلى المراجعة.",
+    "cancel": "إلغاء",
+    "save": "حفظ الصور"
+  }
 }

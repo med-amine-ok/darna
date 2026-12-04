@@ -172,6 +172,8 @@ export type TripInput = Omit<Trip, "id" | "createdAt" | "slug" | "organization" 
   submit?: boolean;
   /** Commune of the departure point picked from /geo (id), preferred over the free-text place. */
   communeId?: number;
+  /** Uploaded photos among the cover and gallery: {url: media_id}; they are attached by id. */
+  photoMedia?: Record<string, string>;
 };
 
 const isHttpUrl = (v: unknown): v is string => typeof v === "string" && /^https?:\/\//i.test(v) && v.length <= 500;
@@ -245,11 +247,18 @@ async function addDepartures(tripId: string, dates: string[] | undefined, durati
   }
 }
 
-async function addPhotos(tripId: string, cover: unknown, gallery: unknown): Promise<void> {
+/**
+ * Add photos (cover first). An address found in `media` ({url: media_id}) is an
+ * upload and is attached by id (the API checks it is the agency's own, ready
+ * listing photo); others are web links.
+ */
+async function addPhotos(tripId: string, cover: unknown, gallery: unknown, media: Record<string, string> = {}): Promise<void> {
   const urls = [cover, ...(Array.isArray(gallery) ? gallery : [])].filter(isHttpUrl);
   const unique = Array.from(new Set(urls)).slice(0, 30);
   for (let i = 0; i < unique.length; i++) {
-    await api(`/host/trips/${tripId}/photos`, { method: "POST", body: { url: unique[i], is_cover: i === 0 && isHttpUrl(cover) } });
+    const mediaId = media[unique[i]];
+    const source = isUuid(mediaId) ? { media_id: mediaId } : { url: unique[i] };
+    await api(`/host/trips/${tripId}/photos`, { method: "POST", body: { ...source, is_cover: i === 0 && isHttpUrl(cover) } });
   }
 }
 
@@ -274,7 +283,7 @@ export async function createTrip(data: TripInput): Promise<{ trip: Trip; submitt
   if (!isTripType(data.tripType)) throw new Error("createTrip: tripType must be one of TRIP_TYPES");
   const body = await tripWriteBody(data);
   const created = await api<ApiHostTrip>("/host/trips", { method: "POST", body });
-  await addPhotos(created.id, data.coverPhoto, data.gallery);
+  await addPhotos(created.id, data.coverPhoto, data.gallery, data.photoMedia);
   await addDepartures(created.id, data.departureDates, data.durationDays, data.maxGroupSize);
   // Drafts by default: the trip goes to review only when the agency confirmed ("submit").
   let submitError: ApiError | undefined;
@@ -296,12 +305,17 @@ export async function updateTrip(id: string, updates: Partial<TripInput>): Promi
   if (updates.tripType !== undefined && !isTripType(updates.tripType)) return null;
   const current = await getHostTripById(id);
   if (!current) return null;
-  const { status, departureDates, coverPhoto, gallery, ...content } = updates;
+  const { status, departureDates, coverPhoto, gallery, photoMedia, ...content } = updates;
   const body = await tripWriteBody(content);
   if (Object.keys(body).length > 0) await api(`/host/trips/${id}`, { method: "PATCH", body });
   if (coverPhoto !== undefined || gallery !== undefined) {
     const known = new Set([current.coverPhoto, ...current.gallery]);
-    await addPhotos(id, known.has(coverPhoto as string) ? undefined : coverPhoto, (gallery ?? []).filter((u) => !known.has(u)));
+    await addPhotos(
+      id,
+      known.has(coverPhoto as string) ? undefined : coverPhoto,
+      (gallery ?? []).filter((u) => !known.has(u)),
+      photoMedia,
+    );
   }
   if (departureDates) {
     await addDepartures(id, departureDates, updates.durationDays ?? current.durationDays, updates.maxGroupSize ?? current.maxGroupSize);

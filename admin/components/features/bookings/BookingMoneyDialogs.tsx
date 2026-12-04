@@ -7,11 +7,13 @@ import { Button } from "@/components/ui/Button";
 import { formatDzd } from "@/lib/utils/format";
 import { MIN_REASON_LENGTH, refundableAmount, refundedSoFar } from "@/lib/domain/transitions";
 import type { Booking, DisputeOutcome } from "@/lib/types";
+import { getEvidenceUrl } from "@/lib/actions/bookings";
 
 type RefundableBooking = Pick<
   Booking,
   "reference" | "status" | "paymentStatus" | "totalAmountDzd" | "refundedAmountDzd"
->;
+> &
+  Partial<Pick<Booking, "disputeReason" | "disputeEvidence">>;
 
 const fieldCls =
   "w-full rounded-xl bg-white border border-primary/[0.12] p-2.5 text-primary-900 focus:outline-none focus:border-primary-600 focus:ring-4 focus:ring-primary/[0.08] aria-[invalid=true]:border-accent-700 hover:border-primary/25";
@@ -157,6 +159,56 @@ export function RefundDialog({
 
 // -------------------------------------------------------------- dispute
 
+/** What the guest or host said, and their evidence files (each opened through an audited 5-minute link). */
+function DisputeEvidence({ statement, evidence }: { statement?: string; evidence: string[] }) {
+  const t = useTranslations("bookingOps");
+  const [opening, setOpening] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  if (!statement && evidence.length === 0) return null;
+
+  const open = async (mediaId: string) => {
+    setOpening(mediaId);
+    setFailed(false);
+    try {
+      const result = await getEvidenceUrl(mediaId);
+      if (result.ok) window.open(result.data.url, "_blank", "noopener,noreferrer");
+      else setFailed(true);
+    } finally {
+      setOpening(null);
+    }
+  };
+
+  return (
+    <div className="space-y-1.5 rounded-xl border border-primary/[0.12] p-2.5">
+      {statement && <p className="text-primary-800 whitespace-pre-line">{statement}</p>}
+      {evidence.length > 0 && (
+        <div>
+          <p className="font-semibold text-primary-900 mb-1">{t("evidenceTitle", { count: evidence.length })}</p>
+          <div className="flex flex-wrap gap-1.5">
+            {evidence.map((mediaId, i) => (
+              <Button
+                key={mediaId}
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={opening !== null}
+                onClick={() => open(mediaId)}
+              >
+                {t("evidenceFile", { n: i + 1 })}
+              </Button>
+            ))}
+          </div>
+          {failed && (
+            <p className="text-accent-700 mt-1" role="alert">
+              {t("evidenceFailed")}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function DisputeDialog({
   booking,
   canRefund,
@@ -219,6 +271,7 @@ export function DisputeDialog({
       {booking && (
         <form onSubmit={submit} className="space-y-3 text-xs text-start">
           <AmountBreakdown booking={booking} />
+          <DisputeEvidence statement={booking.disputeReason} evidence={booking.disputeEvidence ?? []} />
           <fieldset className="space-y-1.5">
             <legend className="font-semibold text-primary-900 mb-1">{t("outcome")}</legend>
             {options.map((o) => (

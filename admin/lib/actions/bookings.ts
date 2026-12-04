@@ -65,3 +65,8 @@ export async function exportBookings(params: ListParams = {}) {
     );
   });
 }
+
+/** Signed 5-minute link to one evidence file of a dispute (opened in a new tab; the view is audited). */
+export async function getEvidenceUrl(mediaId: string) {
+  return runAction("bookings.view", (actor) => data.getEvidenceUrl(id(mediaId), actor));
+}

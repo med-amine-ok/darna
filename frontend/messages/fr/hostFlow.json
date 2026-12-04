@@ -216,9 +216,9 @@
       "saharanOasis": "Oasis saharienne",
       "socialArea": "Espace commun"
     },
-    "dropTitle": "Glissez un lien de photo ici, ou collez-le ci-dessous",
-    "dropHint": "Déposez une image depuis un autre onglet, collez un lien ou choisissez dans la photothèque. La première photo sert de couverture.",
-    "dropFilesNote": "L’envoi de fichiers n’est pas encore disponible. Déposez une image depuis une page web ou collez son lien.",
+    "dropTitle": "Déposez vos photos ici, ou choisissez-les sur votre appareil",
+    "dropHint": "Les photos sont vérifiées et compressées automatiquement. Vous pouvez aussi coller un lien ou choisir dans la photothèque. La première photo sert de couverture.",
+    "dropFilesNote": "Certains fichiers n'ont pas pu être ajoutés. Utilisez des photos (pas de SVG) de 15 Mo au maximum.",
     "dropUnknownNote": "Cela ne ressemble pas à un lien d’image. Essayez de coller l’adresse de la photo.",
     "galleryLabel": "{count, plural, one {# photo} other {# photos}} dans votre galerie",
     "reorderHint": "Glissez pour réordonner, ou utilisez les flèches",

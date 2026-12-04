@@ -26,6 +26,7 @@ import {
 } from "@/components/icons";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
 import MessageButton from "@/components/messages/MessageButton";
+import EvidencePicker, { type EvidenceFile } from "@/components/upload/EvidencePicker";
 import { Badge, Button, Card, Dialog, DialogFooter, KitEmptyState, Pill, Select, Tabs, TabPanel, Textarea, cn } from "@/components/ui";
 import type { BadgeTone } from "@/components/ui";
 import { useLocale, useTranslations } from "next-intl";
@@ -111,6 +112,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
   const [reportingRes, setReportingRes] = useState<Reservation | null>(null);
   const [reportReason, setReportReason] = useState<DisputeReason>("not_as_described");
   const [reportText, setReportText] = useState("");
+  const [reportEvidence, setReportEvidence] = useState<EvidenceFile[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const formId = useId();
 
@@ -215,6 +217,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
         side: "guest",
         reasonCode: reportReason,
         statement: reportText,
+        mediaIds: reportEvidence.map((f) => f.id),
       });
       if (!result.ok) {
         toast.error(errorText(result));
@@ -223,6 +226,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
       toast.success(t("report.success"));
       setReportingRes(null);
       setReportText("");
+      setReportEvidence([]);
     } catch {
       toast.error(errorText({ code: "SERVER_ERROR" }));
     } finally {
@@ -523,6 +527,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
                             onClick={() => {
                               setReportReason("not_as_described");
                               setReportText("");
+                              setReportEvidence([]);
                               setReportingRes(res);
                             }}
                             aria-haspopup="dialog"
@@ -631,6 +636,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
             value={reportText}
             onChange={(e) => setReportText(e.target.value)}
           />
+          <EvidencePicker files={reportEvidence} onChange={setReportEvidence} disabled={busyId === reportingRes?.id} />
         </div>
         <DialogFooter>
           <Button variant="tertiary" onClick={() => setReportingRes(null)}>

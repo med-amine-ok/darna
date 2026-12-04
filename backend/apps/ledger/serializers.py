@@ -70,7 +70,7 @@ def user_ref(user) -> dict | None:
     """``UserRef`` of a user, or ``None``. Never contains email or phone."""
     if user is None:
         return None
-    return {"id": str(user.id), "display_name": user.display_name, "avatar_url": None}
+    return {"id": str(user.id), "display_name": user.display_name, "avatar_url": user.avatar_url or None}
 
 
 def host_summary(host_account: HostAccount) -> dict:
@@ -81,7 +81,7 @@ def host_summary(host_account: HostAccount) -> dict:
         "kind": host_account.kind,
         "host_type": host_account.host_type,
         "display_name": host_account.display_name,
-        "avatar_url": None,
+        "avatar_url": (org.logo_url if org else getattr(host_account.user, "avatar_url", "")) or None,
         "organization_slug": org.slug if org else None,
         "verified": host_account.is_approved,
         "rating_avg": float(host_account.rating_avg) if host_account.rating_avg is not None else None,

@@ -19,7 +19,7 @@ import uuid
 from django.contrib.auth import get_user_model
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -415,3 +415,25 @@ class AdminSearchView(APIView):
         hits = admin_search.search(q, limit)
         return Response({"results": SearchHitSerializer(hits, many=True).data})
 
+
+
+class AdminMediaUrlView(APIView):
+    """
+    ``GET /admin/media/{media_id}/url``: a 5-minute link to any ready uploaded file,
+    for support (dispute evidence, documents). Every call is audited (BR-MED-02, BR-STF-02).
+    """
+
+    permission_classes = [IsAdmin]
+
+    @extend_schema(
+        responses=inline_serializer("AdminMediaUrl", {
+            "url": serializers.URLField(), "expires_at": serializers.DateTimeField(),
+        }),
+        tags=["admin"],
+    )
+    def get(self, request, media_id):
+        """Sign the link and write ``MEDIA_PRIVATE_URL`` to the audit log."""
+        from apps.media import services as media
+
+        url, expires_at = media.staff_private_url(media_id, user=request.user, request=request)
+        return Response({"url": url, "expires_at": expires_at})

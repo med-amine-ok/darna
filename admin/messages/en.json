@@ -1905,7 +1905,10 @@
     "resolveDispute": "Resolve dispute",
     "export": "Export",
     "refundedSoFar": "Refunded so far",
-    "paymentStatus": "Payment status"
+    "paymentStatus": "Payment status",
+    "evidenceTitle": "{count, plural, one {Evidence (# file)} other {Evidence (# files)}}",
+    "evidenceFile": "File {n}",
+    "evidenceFailed": "The file could not be opened. Try again."
   },
   "hostDetail": {
     "breadcrumb": "Hosts",

@@ -251,3 +251,9 @@ export async function resolveDispute(
   return toBooking(raw);
 }
 
+
+/** A 5-minute link to a dispute evidence file (GET /admin/media/{id}/url); every call is audited by the backend. */
+export async function getEvidenceUrl(mediaId: string, _actor: AdminActor): Promise<{ url: string }> {
+  const answer = await write(() => api<{ url: string }>(`/admin/media/${encodeURIComponent(mediaId)}/url`));
+  return { url: answer.url };
+}

@@ -1905,7 +1905,10 @@
     "resolveDispute": "Résoudre le litige",
     "export": "Exporter",
     "refundedSoFar": "Déjà remboursé",
-    "paymentStatus": "Statut du paiement"
+    "paymentStatus": "Statut du paiement",
+    "evidenceTitle": "{count, plural, one {Preuves (# fichier)} other {Preuves (# fichiers)}}",
+    "evidenceFile": "Fichier {n}",
+    "evidenceFailed": "Le fichier n'a pas pu être ouvert. Réessayez."
   },
   "hostDetail": {
     "breadcrumb": "Hôtes",

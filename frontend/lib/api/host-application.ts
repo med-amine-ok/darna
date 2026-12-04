@@ -24,7 +24,14 @@ export interface ApiIndividualApplication {
     commune: { id: number; name: string; wilaya_code: number; wilaya_name: string } | null;
     address_line: string;
   } | null;
-  id_document: { doc_type: string; file_url: string; status: string; rejection_reason: string } | null;
+  id_document: {
+    id?: string;
+    doc_type: string;
+    media_id?: string | null;
+    file_url: string;
+    status: string;
+    rejection_reason: string;
+  } | null;
 }
 
 /** Client-safe shape of the application (what the identity steps and the pending screens read). */
@@ -40,6 +47,8 @@ export interface IndividualApplication {
   idDocumentType: "national_id" | "passport" | "";
   idDocumentNumber: string;
   idDocumentUrl: string;
+  /** The uploaded ID document (private file), or "". */
+  idDocumentMediaId: string;
   idDocumentStatus: string;
   idDocumentRejection: string;
   communeId: number | null;
@@ -62,6 +71,7 @@ export function toIndividualApplication(raw: ApiIndividualApplication): Individu
     idDocumentType: id?.id_document_type ?? "",
     idDocumentNumber: id?.id_document_number ?? "",
     idDocumentUrl: raw.id_document?.file_url ?? "",
+    idDocumentMediaId: raw.id_document?.media_id ?? "",
     idDocumentStatus: raw.id_document?.status ?? "",
     idDocumentRejection: raw.id_document?.rejection_reason ?? "",
     communeId: id?.commune?.id ?? null,

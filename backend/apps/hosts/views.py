@@ -271,7 +271,7 @@ class DocumentListView(APIView):
         """Add a document (``org.edit``); it waits for review as ``pending``."""
         data = HostDocumentCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        document = services.add_document(get_host_context(request), **data.validated_data)
+        document = services.add_document(get_host_context(request), user=request.user, **data.validated_data)
         return Response(HostDocumentSerializer(document).data, status=status.HTTP_201_CREATED)
 
 
@@ -477,8 +477,9 @@ class DocumentFileView(APIView):
 
     The signed token is the permission (a browser opening the link sends no
     session header); it works 5 minutes for this document only (BR-MED-02).
-    File storage is not built yet (media app): the stored location is
-    opened by redirect. Not in openapi.yaml; it is the target of the signed URL.
+    An uploaded document redirects to a 5-minute signed link of the private
+    file; an older document to its https link. Not in openapi.yaml; it is
+    the target of the signed URL (the view itself is audited when the link is made).
     """
 
     permission_classes = [AllowAny]
@@ -491,9 +492,10 @@ class DocumentFileView(APIView):
     def get(self, request, document_id):
         """Redirect to the stored file when the token is valid; 404 ``link_expired`` otherwise."""
         document = services.document_for_token(document_id, request.query_params.get("token", ""))
-        if not document.file_url.startswith(("https://", "http://", "/")):
+        target = services.document_file_location(document)
+        if not target:
             raise NotFoundError("The file is not available.", code="file_not_available")
-        response = HttpResponseRedirect(document.file_url)
+        response = HttpResponseRedirect(target)
         response["Cache-Control"] = "no-store"
         return response
 

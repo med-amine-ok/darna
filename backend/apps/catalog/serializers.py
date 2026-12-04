@@ -317,13 +317,15 @@ class FeaturedUpdateSerializer(serializers.Serializer):
 # Parts of a listing
 # ---------------------------------------------------------------------------
 class PhotoSerializer(serializers.ModelSerializer):
-    """A photo of a listing or of one of its room types."""
+    """A photo of a listing or of one of its room types (``media_id`` is what ``PUT .../photos`` takes)."""
+
+    media_id = serializers.UUIDField(source="media_ref", read_only=True)
 
     class Meta:
         """Which model and fields this serializer uses."""
 
         model = ListingPhoto
-        fields = ("id", "url", "caption", "sort_order", "is_cover", "room_type_id")
+        fields = ("id", "media_id", "url", "caption", "sort_order", "is_cover", "room_type_id", "width", "height")
 
 
 class RoomTypeSerializer(serializers.ModelSerializer):
@@ -463,12 +465,22 @@ class PropertyServiceWriteSerializer(serializers.Serializer):
 
 
 class PhotoWriteSerializer(serializers.Serializer):
-    """Body of ``POST /host/listings/{id}/photos``. ``url`` until file uploads exist (BR-MED-01)."""
+    """
+    Body of ``POST /host/listings/{id}/photos``: an uploaded photo (``media_id``,
+    purpose ``listing_photo``, ready) or a web link (``url``, http or https). One of the two.
+    """
 
-    url = serializers.CharField(max_length=500)
+    media_id = serializers.UUIDField(required=False, allow_null=True)
+    url = serializers.RegexField(r"^https?://\S+$", max_length=500, required=False, allow_blank=True)
     caption = serializers.CharField(required=False, allow_blank=True, max_length=160, default="")
     is_cover = serializers.BooleanField(required=False, default=False)
     room_type_id = serializers.UUIDField(required=False, allow_null=True)
+
+    def validate(self, attrs):
+        """Exactly one of ``media_id`` and ``url``."""
+        if bool(attrs.get("media_id")) == bool(attrs.get("url")):
+            raise serializers.ValidationError({"media_id": ["Send either media_id or url."]})
+        return attrs
 
 
 # ---------------------------------------------------------------------------

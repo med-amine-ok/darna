@@ -94,7 +94,6 @@
     "viewProfile": "View profile",
     "avatarAlt": "Profile photo of {name}",
     "changePhoto": "Change profile photo",
-    "photoChangeSimulated": "Changing your photo is not available in this demo yet.",
     "copyFailed": "We couldn't copy the link. Please copy it from the address bar.",
     "saveFailed": "We couldn't save your profile. Please try again.",
     "nameRequired": "Enter your name.",

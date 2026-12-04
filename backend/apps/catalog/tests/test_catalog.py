@@ -407,9 +407,10 @@ def test_br_med_01_photos_replace_refuses_unknown_and_bad_cover():
         {"photos": [{"media_id": first["id"]}, {"media_id": first["id"]}], "cover_media_id": first["id"]},
         {"photos": [{"media_id": first["id"]}], "cover_media_id": unknown},
     ]
-    for body in bodies:
+    codes = ["invalid_media", "validation_failed", "validation_failed"]  # an unknown id is not a usable upload
+    for body, code in zip(bodies, codes):
         response = client.put(url, body, format="json")
-        assert response.status_code == 422 and response.json()["code"] == "validation_failed"
+        assert response.status_code == 422 and response.json()["code"] == code
 
 
 def test_br_lst_02_photo_change_on_live_listing_goes_to_review():

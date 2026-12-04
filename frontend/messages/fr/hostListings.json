@@ -67,7 +67,8 @@
     "activate": "Activer l'annonce",
     "manageRoomTypes": "Gérer les types de chambre",
     "viewPublic": "Voir la page publique",
-    "delete": "Supprimer l'annonce"
+    "delete": "Supprimer l'annonce",
+    "managePhotos": "Gérer les photos"
   },
   "table": {
     "property": "Logement",
@@ -125,7 +126,8 @@
     "roomTypesSaved": "Types de chambre et inventaire mis à jour !",
     "roomTypesFailed": "Impossible de mettre à jour les types de chambre.",
     "deleted": "Annonce supprimée de votre parc.",
-    "deleteFailed": "Impossible de supprimer l'annonce."
+    "deleteFailed": "Impossible de supprimer l'annonce.",
+    "photosSaved": "Photos enregistrées."
   },
   "unit": {
     "night": "/ nuit",
@@ -142,5 +144,20 @@
   "firstListingTextAgency": "Créez votre première expérience ou votre premier circuit pour recevoir des réservations.",
   "firstListingTextProperty": "Ajoutez votre établissement et ses types de chambres pour recevoir des réservations.",
   "createFirstListing": "Créer votre première annonce",
-  "createFirstExperience": "Créer votre première expérience"
+  "createFirstExperience": "Créer votre première expérience",
+  "photosModal": {
+    "title": "Photos de l'annonce",
+    "loading": "Chargement des photos...",
+    "empty": "Aucune photo pour l'instant. Ajoutez-en depuis votre appareil.",
+    "cover": "Couverture",
+    "makeCover": "Utiliser comme couverture",
+    "moveEarlier": "Déplacer avant",
+    "moveLater": "Déplacer après",
+    "photoAlt": "Photo {n}",
+    "needOne": "Gardez au moins une photo.",
+    "full": "Une annonce peut avoir jusqu'à {max} photos.",
+    "hint": "{count, plural, one {# photo} other {# photos}}. La première sert de couverture. Il faut au moins {min} photos pour publier ; modifier les photos d'une annonce en ligne la renvoie en vérification.",
+    "cancel": "Annuler",
+    "save": "Enregistrer les photos"
+  }
 }

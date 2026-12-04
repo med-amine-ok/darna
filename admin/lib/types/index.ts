@@ -471,6 +471,8 @@ export interface Booking {
   createdAt: string;
   cancelledAt?: string;
   disputeReason?: string;
+  /** Ids of the private evidence files of the dispute (opened through an audited link). */
+  disputeEvidence?: string[];
   disputeResolution?: {
     outcome: DisputeOutcome;
     refundAmountDzd: number;

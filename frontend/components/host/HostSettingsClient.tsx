@@ -18,6 +18,7 @@ import { setBookingApprovalModeAction } from "@/app/actions/host";
 import { Badge, Banner, Button, Card, RadioGroup, TabPanel, Tabs } from "@/components/ui";
 import { formatDate } from "@/lib/i18n/date-locale";
 import { useActionError } from "@/hook/useActionError";
+import HostDocumentsPanel from "@/components/upload/HostDocumentsPanel";
 
 interface HostSettingsClientProps {
   currentUser?: User | null;
@@ -43,13 +44,6 @@ const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "sand"> = {
   rejected: "danger",
   suspended: "danger",
   banned: "danger",
-};
-
-const DOC_TONE: Record<string, "success" | "warning" | "danger" | "sand"> = {
-  approved: "success",
-  pending: "warning",
-  rejected: "danger",
-  missing: "sand",
 };
 
 export default function HostSettingsClient({ organization, account }: HostSettingsClientProps) {
@@ -170,18 +164,12 @@ export default function HostSettingsClient({ organization, account }: HostSettin
           </div>
 
           {account && account.requiredDocuments.length > 0 && (
-            <div>
-              <h3 className="text-title text-primary-900">{t("account.documentsTitle")}</h3>
-              <p className="mt-1 text-meta text-primary-600">{t("account.documentsHelp")}</p>
-              <ul className="mt-3 divide-y divide-primary/[0.08] rounded-2xl bg-darnaBg-300/50 px-4">
-                {account.requiredDocuments.map((doc) => (
-                  <li key={doc.docType} className="flex items-center justify-between gap-3 py-3">
-                    <span className="text-body text-primary-800">{docLabel(doc.docType)}</span>
-                    <Badge tone={DOC_TONE[doc.status] ?? "sand"}>{t(`account.docStatus.${doc.status}`)}</Badge>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <HostDocumentsPanel
+              hostAccountId={account.hostAccountId}
+              required={account.requiredDocuments}
+              canEdit={account.canEdit}
+              docLabel={docLabel}
+            />
           )}
 
           <div className="border-t border-primary/[0.08] pt-5">

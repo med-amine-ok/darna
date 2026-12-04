@@ -472,11 +472,18 @@ async function syncRoomTypes(listingId: string, rooms: unknown): Promise<void> {
   }
 }
 
-/** Add photos by URL (the API keeps URLs until media uploads exist); the first one is the cover. */
-async function addPhotos(listingId: string, urls: unknown, coverFirst: boolean): Promise<void> {
+/**
+ * Add photos at the end of the gallery; the first one is the cover when `coverFirst`.
+ * An address found in `media` ({url: media_id}) is an upload and is attached by id
+ * (the API checks it is the host's own, ready listing photo); others are web links.
+ */
+async function addPhotos(listingId: string, urls: unknown, coverFirst: boolean, media: unknown = {}): Promise<void> {
   const list = (Array.isArray(urls) ? urls : []).filter(isHttpUrl).slice(0, 30);
+  const ids = media && typeof media === "object" ? (media as Record<string, unknown>) : {};
   for (let i = 0; i < list.length; i++) {
-    await api(`/host/listings/${listingId}/photos`, { method: "POST", body: { url: list[i], is_cover: coverFirst && i === 0 } });
+    const mediaId = ids[list[i]];
+    const source = isUuid(mediaId) ? { media_id: mediaId } : { url: list[i] };
+    await api(`/host/listings/${listingId}/photos`, { method: "POST", body: { ...source, is_cover: coverFirst && i === 0 } });
   }
 }
 
@@ -521,7 +528,7 @@ export async function createListing(owner: ListingOwner, input: unknown): Promis
   const ref = await getReference();
   const body = await listingWriteBody(d, ref, { create: true, businessCategory: owner.businessCategory });
   const created = await api<ApiHostListing>("/host/listings", { method: "POST", body });
-  await addPhotos(created.id, d.imageSrc, true);
+  await addPhotos(created.id, d.imageSrc, true, d.imageMedia);
   if (Array.isArray(d.roomTypes) && d.roomTypes.length > 0) await syncRoomTypes(created.id, d.roomTypes);
   let submitted = false;
   let submitError: ApiError | undefined;
@@ -555,7 +562,7 @@ export async function updateListing(id: string, input: unknown): Promise<Listing
   if (!current) return null;
   const d = input && typeof input === "object" ? (input as Record<string, unknown>) : {};
   const ref = await getReference();
-  const { status, roomTypes, imageSrc, ...content } = d;
+  const { status, roomTypes, imageSrc, imageMedia, ...content } = d;
 
   const vertical =
     current.category === "hotel" ? (current.businessCategory === "hostel" ? "hostel" : "hotel") : current.category;
@@ -564,7 +571,7 @@ export async function updateListing(id: string, input: unknown): Promise<Listing
   if (roomTypes !== undefined) await syncRoomTypes(id, roomTypes);
   if (Array.isArray(imageSrc)) {
     const known = new Set(current.imageSrc);
-    await addPhotos(id, imageSrc.filter((u) => !known.has(u as string)), current.imageSrc.length === 0);
+    await addPhotos(id, imageSrc.filter((u) => !known.has(u as string)), current.imageSrc.length === 0, imageMedia);
   }
   if (status === "active" || status === "draft") {
     const fresh = await getHostListingById(id);
@@ -650,4 +657,37 @@ export async function getPublicAvailability(
     if (!(error instanceof ApiError && error.status === 404)) console.error("[listings.availability]", error);
     return empty;
   }
+}
+
+/** One photo of a listing gallery as the host manages it: `ref` is what PUT /photos takes (upload id, or photo id for links). */
+export interface ListingGalleryPhoto {
+  ref: string;
+  url: string;
+  isCover: boolean;
+}
+
+/** The listing's own gallery (room type photos excluded), in order, cover first when set. */
+export async function getHostListingPhotos(id: string): Promise<ListingGalleryPhoto[] | null> {
+  if (!isUuid(id)) return null;
+  const raw = await apiOrNull<{ photos?: { id?: string; media_id?: string; url: string; is_cover?: boolean; room_type_id?: string | null }[] }>(
+    `/host/listings/${id}`
+  );
+  if (!raw) return null;
+  return (raw.photos ?? [])
+    .filter((p) => !p.room_type_id && (p.media_id || p.id))
+    .map((p) => ({ ref: String(p.media_id || p.id), url: p.url, isCover: Boolean(p.is_cover) }))
+    .sort((a, b) => Number(b.isCover) - Number(a.isCover));
+}
+
+/**
+ * Save the gallery (PUT /host/listings/{id}/photos): order, cover (the first
+ * one), new uploads join by id, photos left out are removed (their files too).
+ */
+export async function replaceHostListingPhotos(id: string, refs: string[]): Promise<ListingGalleryPhoto[]> {
+  const body = { photos: refs.map((ref) => ({ media_id: ref })), cover_media_id: refs[0] };
+  const res = await api<{ results: { media_id: string; url: string; is_cover: boolean }[] }>(`/host/listings/${id}/photos`, {
+    method: "PUT",
+    body,
+  });
+  return res.results.map((p) => ({ ref: String(p.media_id), url: p.url, isCover: p.is_cover }));
 }

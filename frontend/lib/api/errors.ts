@@ -63,6 +63,13 @@ const CODE_MAP: Record<string, ActionErrorCode> = {
   invitation_revoked: "INVITATION_INVALID",
   invitation_expired: "INVITATION_EXPIRED",
   invitation_contact_mismatch: "INVITATION_OTHER_PERSON",
+  // file uploads (backend apps/media)
+  file_type_not_allowed: "FILE_TYPE_NOT_ALLOWED",
+  file_too_large: "FILE_TOO_LARGE",
+  uploads_disabled: "UPLOADS_DISABLED",
+  upload_missing: "UPLOAD_FAILED",
+  upload_already_completed: "UPLOAD_FAILED",
+  invalid_media: "INVALID_MEDIA",
 };
 
 /** The action error code for an ApiError (or any thrown value). */

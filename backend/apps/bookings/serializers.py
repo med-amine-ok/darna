@@ -411,7 +411,7 @@ class DisputeSerializer(serializers.ModelSerializer):
 
         model = Dispute
         fields = ["id", "booking_id", "opened_by_role", "reason_code", "guest_statement", "host_statement", "outcome",
-                  "refund", "resolution_note", "resolved_at", "created_at"]
+                  "refund", "resolution_note", "resolved_at", "media_ids", "created_at"]
 
     def get_reason_code(self, obj: Dispute) -> str | None:
         """Reason picked when opening."""

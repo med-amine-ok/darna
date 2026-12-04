@@ -533,6 +533,8 @@ def update_profile(user: User, **fields) -> User:
     if "handle" in fields:
         fields = {**fields, "handle": _checked_handle(user, fields["handle"])}
     changed = []
+    if "avatar_media_id" in fields:
+        changed += _set_avatar(user, fields["avatar_media_id"])
     for name, value in fields.items():
         if name in allowed:
             setattr(user, name, value)
@@ -1465,6 +1467,28 @@ def _google_picture_url(picture: str) -> str:
         return ""
     base = re.sub(r"=s\d+(-c)?$", "", picture)
     return f"{base}=s256-c" if "googleusercontent.com" in base else picture
+
+
+def _set_avatar(user: User, media_id) -> list[str]:
+    """
+    Use an uploaded picture as the profile picture, or remove it (``media_id`` None).
+
+    The upload must be the user's own, purpose ``avatar`` and ready (checked
+    and compressed). The previous uploaded picture is deleted from storage so
+    only one is kept. Returns the changed field names.
+    """
+    from apps.media import services as media
+
+    old = user.avatar_media_id
+    if media_id is None:
+        user.avatar_url, user.avatar_source, user.avatar_media_id = "", "", None
+    else:
+        asset = media.claim_media(user, media_id, purposes={"avatar"}, field="avatar_media_id")
+        user.avatar_url = media.public_url(asset, "card")
+        user.avatar_source, user.avatar_media_id = "upload", asset.id
+    if old and old != user.avatar_media_id:
+        media.discard_media(old)
+    return ["avatar_url", "avatar_source", "avatar_media_id"]
 
 
 def _take_google_picture(user: User, picture: str) -> None:

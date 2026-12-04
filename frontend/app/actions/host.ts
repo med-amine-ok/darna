@@ -197,6 +197,8 @@ export interface SoloApplicationInput {
   idDocumentType?: "national_id" | "passport" | "";
   idDocumentNumber?: string;
   idDocumentUrl?: string;
+  /** An uploaded ID document (upload purpose "document", in the solo host workspace). */
+  idDocumentMediaId?: string;
   communeId?: number | null;
   addressLine?: string;
   approvalMode?: "instant" | "request";
@@ -234,6 +236,12 @@ export async function saveSoloApplicationAction(
   if (idUrl) {
     if (!/^https?:\/\//i.test(idUrl)) return actionFail("INVALID_FIELDS", { fields: "id_document_url" });
     body.id_document_url = idUrl;
+  }
+  if (typeof input.idDocumentMediaId === "string" && input.idDocumentMediaId) {
+    if (!/^[0-9a-f-]{36}$/i.test(input.idDocumentMediaId)) {
+      return actionFail("INVALID_FIELDS", { fields: "id_document_media_id" });
+    }
+    body.id_document_media_id = input.idDocumentMediaId;
   }
   if (input.communeId === null) body.commune = null;
   else if (typeof input.communeId === "number" && Number.isInteger(input.communeId) && input.communeId > 0) {
