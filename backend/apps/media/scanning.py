@@ -40,7 +40,8 @@ def sniff_mime(head: bytes) -> str | None:
     """
     Real type of a file from its first bytes, so a renamed file cannot pass (BR-MED-01, BR-MED-02).
 
-    Returns one of the MIME types we accept, or ``None`` when unknown.
+    Returns one of the MIME types we accept, or ``None`` when unknown. SVG is
+    text (it can carry scripts), so it is never recognised and always refused.
     """
     if head.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
@@ -48,8 +49,16 @@ def sniff_mime(head: bytes) -> str | None:
         return "image/png"
     if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "image/webp"
-    if head[4:8] == b"ftyp" and head[8:12] in (b"heic", b"heix", b"hevc", b"heim", b"heis", b"mif1", b"msf1"):
+    if head[4:8] == b"ftyp" and head[8:12] in (b"avif", b"avis"):
+        return "image/avif"
+    if head[4:8] == b"ftyp" and head[8:12] in (b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1"):
         return "image/heic"
+    if head[:6] in (b"GIF87a", b"GIF89a"):
+        return "image/gif"
+    if head[:2] == b"BM":
+        return "image/bmp"
+    if head[:4] in (b"II*\x00", b"MM\x00*"):
+        return "image/tiff"
     if head.startswith(b"%PDF-"):
         return "application/pdf"
     return None

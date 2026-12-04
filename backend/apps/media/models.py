@@ -64,6 +64,9 @@ class MediaAsset(UUIDModel, SoftDeleteModel):
     size_bytes = models.BigIntegerField()
     width = models.PositiveIntegerField(null=True, blank=True)
     height = models.PositiveIntegerField(null=True, blank=True)
+    original_size_bytes = models.BigIntegerField(
+        null=True, blank=True, help_text="Size as uploaded, before compression (size_bytes is the stored size).",
+    )
     sha256 = models.CharField(max_length=64, help_text="Hash announced by the client, checked against the stored file.")
     phash = models.BigIntegerField(null=True, blank=True, db_index=True, help_text="Perceptual hash for duplicate photos (BR-MED-01).")
     status = models.CharField(max_length=12, choices=MediaStatus.choices, default=MediaStatus.QUARANTINED)
@@ -85,3 +88,23 @@ class MediaAsset(UUIDModel, SoftDeleteModel):
     def __str__(self) -> str:
         """Short readable label used in the Django admin and in logs."""
         return f"{self.purpose}:{self.id} ({self.status})"
+
+
+class QuarantineFile(models.Model):
+    """
+    An upload waiting for its checks, kept in the database.
+
+    Used by storage backends that cannot take a direct upload from the browser
+    (Cloudinary): the browser sends the file to our API, it waits here, then
+    :func:`apps.media.services.complete_upload` scans and compresses it and
+    sends only the result to the store. The row is deleted right after.
+    """
+
+    key = models.CharField(max_length=255, unique=True)
+    data = models.BinaryField()
+    size_bytes = models.BigIntegerField()
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    def __str__(self) -> str:
+        """Key and size, for the Django admin and logs."""
+        return f"{self.key} ({self.size_bytes} bytes)"

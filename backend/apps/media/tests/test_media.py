@@ -70,6 +70,7 @@ def test_photo_upload_happy_path(user_client):
     media = full_upload(user_client, jpeg_with_gps())
     assert media["status"] == "ready"
     assert media["bucket"] == "public"
+    assert media["mime_type"] == "image/webp"
     assert (media["width"], media["height"]) == (1200, 900)
     assert set(media["renditions"]) == {"thumb", "card", "large"}
     assert media["rejection_code"] is None
@@ -87,9 +88,9 @@ def test_br_med_01_gps_and_metadata_removed(user_client, settings):
 
 
 def test_br_med_01_type_and_size_limits(user_client):
-    """GIF is not an allowed photo type; documents above 10 MB are refused (422)."""
-    gif = request_slot(user_client, b"GIF89a....", mime="image/gif", filename="a.gif")
-    assert gif.status_code == 422 and gif.json()["code"] == "file_type_not_allowed"
+    """SVG is never allowed (it can carry scripts); documents above 10 MB are refused (422)."""
+    svg = request_slot(user_client, b"<svg xmlns='http://www.w3.org/2000/svg'/>", mime="image/svg+xml", filename="a.svg")
+    assert svg.status_code == 422 and svg.json()["code"] == "file_type_not_allowed"
     host, owner = individual_host()
     client = client_for(owner, host)
     body = {"purpose": "document", "filename": "id.pdf", "mime_type": "application/pdf",

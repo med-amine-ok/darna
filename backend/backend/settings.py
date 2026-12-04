@@ -436,7 +436,15 @@ HOST_APPROVAL_REQUIRES_DOCUMENTS = env.bool("HOST_APPROVAL_REQUIRES_DOCUMENTS", 
 # Listing kinds switched off for now: hidden from guests (search, map, listing pages, feeds)
 # and refused at creation. Existing rows stay untouched, so setting it back to "" restores them.
 HIDDEN_VERTICALS = [v.strip() for v in env.list("HIDDEN_VERTICALS", default=["hotel", "hostel", "vehicle"]) if v.strip()]
-MEDIA_STORAGE_BACKEND = env.str("MEDIA_STORAGE_BACKEND", default="local")  # local or s3
+MEDIA_STORAGE_BACKEND = env.str("MEDIA_STORAGE_BACKEND", default="local")  # local, cloudinary or s3
+# Cloudinary (production storage of photos and documents, docs/backend/09c-media-storage-cloudinary.md).
+# CLOUDINARY_URL is the "API environment variable" of the Cloudinary console:
+# cloudinary://<api_key>:<api_secret>@<cloud_name>. Secret: environment only, never in git.
+CLOUDINARY_URL = env.str("CLOUDINARY_URL", default="")
+MEDIA_CLOUDINARY_FOLDER = env.str("MEDIA_CLOUDINARY_FOLDER", default="bladus")
+# Public address of this API: browsers send uploads to <it>/api/v1/media/_upload/... so they
+# can be checked and compressed before they reach Cloudinary.
+MEDIA_UPLOAD_BASE_URL = env.str("MEDIA_UPLOAD_BASE_URL", default="")
 MEDIA_LOCAL_ROOT = env.str("MEDIA_LOCAL_ROOT", default=str(BASE_DIR / "var" / "media"))
 MEDIA_SCANNER = env.str("MEDIA_SCANNER", default="")  # dotted path; empty = development stub (BR-MED-02)
 # File uploads (POST /media/uploads...) can be switched off: the first release
@@ -445,8 +453,15 @@ MEDIA_SCANNER = env.str("MEDIA_SCANNER", default="")  # dotted path; empty = dev
 MEDIA_UPLOADS_ENABLED = env.bool("MEDIA_UPLOADS_ENABLED", default=True)
 if not DEBUG and MEDIA_UPLOADS_ENABLED and MEDIA_STORAGE_BACKEND == "local":
     raise RuntimeError(
-        "Set MEDIA_STORAGE_BACKEND=s3 (and the MEDIA_S3_* variables), or MEDIA_UPLOADS_ENABLED=False, "
+        "Set MEDIA_STORAGE_BACKEND=cloudinary (and CLOUDINARY_URL), or MEDIA_UPLOADS_ENABLED=False, "
         "before running with DJANGO_DEBUG=False."
+    )
+if not DEBUG and MEDIA_UPLOADS_ENABLED and MEDIA_STORAGE_BACKEND == "cloudinary" and not (
+    CLOUDINARY_URL and MEDIA_UPLOAD_BASE_URL
+):
+    raise RuntimeError(
+        "MEDIA_STORAGE_BACKEND=cloudinary needs CLOUDINARY_URL and MEDIA_UPLOAD_BASE_URL "
+        "(the public https address of this API)."
     )
 if not DEBUG and MEDIA_UPLOADS_ENABLED and not MEDIA_SCANNER:
     raise RuntimeError(

@@ -54,6 +54,11 @@ def test_br_sec_hash_03_dev_pepper_refused_in_production():
     assert "MEDIA_SCANNER" in run({**keys, "MEDIA_STORAGE_BACKEND": "s3"}).stderr
     ok = run({**keys, "MEDIA_STORAGE_BACKEND": "s3", "MEDIA_SCANNER": "apps.media.scanning.StubScanner"})
     assert ok.returncode == 0, ok.stderr
+    cloud = {**keys, "MEDIA_STORAGE_BACKEND": "cloudinary", "MEDIA_SCANNER": "apps.media.scanning.StubScanner",
+             "CLOUDINARY_URL": "", "MEDIA_UPLOAD_BASE_URL": ""}
+    assert "CLOUDINARY_URL" in run(cloud).stderr
+    cloud_ok = run({**cloud, "CLOUDINARY_URL": "cloudinary://k:s@demo", "MEDIA_UPLOAD_BASE_URL": "https://api.example.dz"})
+    assert cloud_ok.returncode == 0, cloud_ok.stderr
     # First release: uploads switched off, so no storage or scanner is needed to start.
     uploads_off = run({**keys, "MEDIA_UPLOADS_ENABLED": "False"})
     assert uploads_off.returncode == 0, uploads_off.stderr

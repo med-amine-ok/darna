@@ -1,24 +1,33 @@
 """
 Pluggable file storage for uploads (BR-MED-01, BR-MED-02, 07-architecture upload flow).
 
-Two backends share one small interface:
+Three backends share one small interface:
 
 - :class:`LocalStorage` (default, development and tests): files live under
   ``MEDIA_LOCAL_ROOT``; "presigned" URLs point at the dev-only route
   ``/api/v1/media/_local/<token>`` whose token is signed with ``SECRET_KEY``
   and carries its own expiry, so it behaves like a presigned S3 URL.
-- :class:`S3Storage`: any S3 compatible store (AWS, Scaleway, MinIO).
+- :class:`CloudinaryStorage` (production): photos and documents on
+  Cloudinary. To compress before storing, the browser does not upload
+  straight to Cloudinary: the upload URL points at our own API
+  (``/api/v1/media/_upload/<token>``), the raw file waits in the
+  ``QuarantineFile`` table, and only the checked, compressed file is sent
+  to Cloudinary. Public files use ``type=upload`` (CDN URLs, resized on the
+  fly, nothing extra stored); private files use ``type=private`` and are
+  only readable through signed download links that expire.
+- :class:`S3Storage`: any S3 compatible store (AWS, Scaleway, MinIO, R2).
   Presigned PUT for uploads, presigned GET for private reads. Three buckets:
   quarantine (uploads land here), public (photos, served by the CDN) and
   private (documents). Creating the client makes no network call; only
   ``exists``, ``read``, ``write``, ``move`` and ``delete`` talk to the store.
 
-Choose with ``MEDIA_STORAGE_BACKEND`` (``local`` or ``s3``). The keys are
+Choose with ``MEDIA_STORAGE_BACKEND`` (``local``, ``cloudinary`` or ``s3``). The keys are
 read from Django settings first, then from the environment, because the
 settings module belongs to another builder for now.
 # TODO(config): move the MEDIA_* keys to backend/settings.py.
 """
 
+import io
 import os
 import shutil
 from datetime import datetime, timedelta
@@ -47,6 +56,16 @@ def setting(name: str, default: str = "") -> str:
 
 class StorageBackend:
     """Interface every storage backend implements. ``area`` is ``quarantine``, ``public`` or ``private``."""
+
+    # True when the upload URL points at our own API (views.LocalFileView) instead of the store.
+    relay_uploads = False
+
+    def rendition_url(self, area: str, key: str, side: int) -> str | None:
+        """
+        URL of a copy resized by the store when first viewed (longest side ``side`` px), or
+        ``None`` when the store cannot resize: the copies are then written at upload time.
+        """
+        return None
 
     def presign_upload(self, key: str, *, mime_type: str, size_bytes: int, expires_at: datetime) -> dict:
         """Return ``{"method", "url", "headers", "expires_at"}`` for the client's direct upload into quarantine."""
@@ -77,8 +96,16 @@ class StorageBackend:
         raise NotImplementedError
 
 
+def relay_token_url(base_url: str, route: str, payload: dict) -> str:
+    """Absolute URL of one of our media routes carrying ``payload`` signed with ``SECRET_KEY``."""
+    token = signing.dumps(payload, salt=LOCAL_TOKEN_SALT, compress=True)
+    return f"{base_url.rstrip('/')}/api/v1/media/{route}/{quote(token)}"
+
+
 class LocalStorage(StorageBackend):
     """Files on the local disk, for development and tests (no network)."""
+
+    relay_uploads = True
 
     def __init__(self, root: str | None = None, base_url: str | None = None):
         """``root`` defaults to ``MEDIA_LOCAL_ROOT`` or ``<BASE_DIR>/var/media``."""
@@ -95,8 +122,7 @@ class LocalStorage(StorageBackend):
 
     def _token_url(self, payload: dict) -> str:
         """Absolute URL of the dev route carrying a signed ``payload``."""
-        token = signing.dumps(payload, salt=LOCAL_TOKEN_SALT, compress=True)
-        return f"{self.base_url}/api/v1/media/_local/{quote(token)}"
+        return relay_token_url(self.base_url, "_local", payload)
 
     def presign_upload(self, key, *, mime_type, size_bytes, expires_at):
         """Signed PUT URL valid until ``expires_at`` that accepts at most ``size_bytes`` bytes."""
@@ -222,7 +248,163 @@ class S3Storage(StorageBackend):
         self.client.delete_object(Bucket=self.buckets[area], Key=key)
 
 
-_BACKENDS = {"local": LocalStorage, "s3": S3Storage}
+class DatabaseQuarantine:
+    """Uploads waiting for their checks, kept in the ``QuarantineFile`` table (shared by every server)."""
+
+    def exists(self, key: str) -> int | None:
+        """Size of the waiting file, or ``None``."""
+        from .models import QuarantineFile
+
+        return QuarantineFile.objects.filter(key=key).values_list("size_bytes", flat=True).first()
+
+    def read(self, key: str) -> bytes:
+        """Content of the waiting file."""
+        from .models import QuarantineFile
+
+        return bytes(QuarantineFile.objects.get(key=key).data)
+
+    def write(self, key: str, data: bytes) -> None:
+        """Store (or replace) the waiting file."""
+        from .models import QuarantineFile
+
+        QuarantineFile.objects.update_or_create(key=key, defaults={"data": data, "size_bytes": len(data)})
+
+    def delete(self, key: str) -> None:
+        """Forget the waiting file; missing keys are ignored."""
+        from .models import QuarantineFile
+
+        QuarantineFile.objects.filter(key=key).delete()
+
+
+# Extensions Cloudinary stores as images (resizable on the fly); anything else (PDF) is a raw file.
+CLOUDINARY_IMAGE_FORMATS = {"webp", "jpg", "jpeg", "png", "gif", "avif", "heic", "bmp", "tiff"}
+
+
+def parse_cloudinary_url(url: str) -> dict:
+    """``cloudinary://<api_key>:<api_secret>@<cloud_name>`` to the keys of ``cloudinary.config``."""
+    from urllib.parse import unquote, urlparse
+
+    parts = urlparse(url)
+    if parts.scheme != "cloudinary" or not (parts.username and parts.password and parts.hostname):
+        raise ValueError("CLOUDINARY_URL must look like cloudinary://<api_key>:<api_secret>@<cloud_name>.")
+    return {"cloud_name": parts.hostname, "api_key": unquote(parts.username), "api_secret": unquote(parts.password)}
+
+
+class CloudinaryStorage(StorageBackend):
+    """Cloudinary for public and private files; quarantine in the database (see the module docstring)."""
+
+    relay_uploads = True
+
+    def __init__(self, quarantine: DatabaseQuarantine | None = None):
+        """Configure the SDK from ``CLOUDINARY_URL`` (no network call happens here)."""
+        import cloudinary
+
+        url = setting("CLOUDINARY_URL")
+        if url:
+            cloudinary.config(secure=True, **parse_cloudinary_url(url))
+        self.quarantine = quarantine or DatabaseQuarantine()
+        self.folder = setting("MEDIA_CLOUDINARY_FOLDER", "bladus").strip("/")
+        self.upload_base_url = setting("MEDIA_UPLOAD_BASE_URL") or setting("MEDIA_LOCAL_BASE_URL", "http://localhost:8000")
+
+    def target(self, area: str, key: str) -> dict:
+        """Cloudinary address of a stored file: ``public_id``, ``resource_type``, ``type`` and ``format``."""
+        stem, _, ext = key.rpartition(".")
+        ext = ext.lower()
+        delivery = "upload" if area == MediaBucket.PUBLIC else "private"
+        if stem and ext in CLOUDINARY_IMAGE_FORMATS:
+            return {"public_id": f"{self.folder}/{area}/{stem}", "resource_type": "image", "type": delivery, "format": ext}
+        return {"public_id": f"{self.folder}/{area}/{key}", "resource_type": "raw", "type": delivery, "format": ""}
+
+    def presign_upload(self, key, *, mime_type, size_bytes, expires_at):
+        """Signed PUT URL to our own API (``views.LocalFileView``), valid until ``expires_at``."""
+        payload = {"op": "put", "a": QUARANTINE, "k": key, "n": size_bytes, "e": int(expires_at.timestamp())}
+        url = relay_token_url(self.upload_base_url, "_upload", payload)
+        return {"method": "PUT", "url": url, "headers": {"Content-Type": mime_type}, "expires_at": expires_at}
+
+    def signed_url(self, area, key, *, expires_at):
+        """CDN URL of a public file, or a signed download link of a private one that ends at ``expires_at``."""
+        import cloudinary.utils
+
+        t = self.target(area, key)
+        if area == MediaBucket.PUBLIC and expires_at is None:
+            url, _ = cloudinary.utils.cloudinary_url(
+                t["public_id"], resource_type=t["resource_type"], type="upload", format=t["format"] or None, secure=True,
+            )
+            return url
+        ends = expires_at or (timezone.now() + timedelta(days=7))
+        return cloudinary.utils.private_download_url(
+            t["public_id"], t["format"], resource_type=t["resource_type"], type=t["type"],
+            expires_at=int(ends.timestamp()),
+        )
+
+    def rendition_url(self, area, key, side):
+        """Public photo resized by Cloudinary when first viewed, in the best format for the browser."""
+        import cloudinary.utils
+
+        t = self.target(area, key)
+        if area != MediaBucket.PUBLIC or t["resource_type"] != "image":
+            return None
+        url, _ = cloudinary.utils.cloudinary_url(
+            t["public_id"], resource_type="image", type="upload", secure=True,
+            transformation=[{"width": side, "height": side, "crop": "limit"}],
+            fetch_format="auto", quality="auto",
+        )
+        return url
+
+    def exists(self, area, key):
+        """Size of the file, or ``None`` when missing (Admin API for stored files)."""
+        if area == QUARANTINE:
+            return self.quarantine.exists(key)
+        import cloudinary.api
+        from cloudinary.exceptions import NotFound
+
+        t = self.target(area, key)
+        try:
+            return int(cloudinary.api.resource(t["public_id"], resource_type=t["resource_type"], type=t["type"])["bytes"])
+        except NotFound:
+            return None
+
+    def read(self, area, key):
+        """Whole content; stored files are downloaded through a short signed link."""
+        if area == QUARANTINE:
+            return self.quarantine.read(key)
+        import requests
+
+        expires_at = None if area == MediaBucket.PUBLIC else timezone.now() + timedelta(minutes=5)
+        response = requests.get(self.signed_url(area, key, expires_at=expires_at), timeout=30)
+        response.raise_for_status()
+        return response.content
+
+    def write(self, area, key, data, *, mime_type):
+        """Upload ``data`` (already checked and compressed) to Cloudinary, or keep it in quarantine."""
+        if area == QUARANTINE:
+            self.quarantine.write(key, data)
+            return
+        import cloudinary.uploader
+
+        t = self.target(area, key)
+        cloudinary.uploader.upload(
+            io.BytesIO(data), public_id=t["public_id"], resource_type=t["resource_type"], type=t["type"],
+            overwrite=True, invalidate=True, unique_filename=False, use_filename=False,
+        )
+
+    def move(self, from_area, from_key, to_area, to_key):
+        """Read, upload to the final area, then forget the source."""
+        self.write(to_area, to_key, self.read(from_area, from_key), mime_type="")
+        self.delete(from_area, from_key)
+
+    def delete(self, area, key):
+        """Remove the file and its CDN cache; missing files are ignored."""
+        if area == QUARANTINE:
+            self.quarantine.delete(key)
+            return
+        import cloudinary.uploader
+
+        t = self.target(area, key)
+        cloudinary.uploader.destroy(t["public_id"], resource_type=t["resource_type"], type=t["type"], invalidate=True)
+
+
+_BACKENDS = {"local": LocalStorage, "s3": S3Storage, "cloudinary": CloudinaryStorage}
 
 
 def get_storage() -> StorageBackend:

@@ -136,12 +136,20 @@ class LocalFileView(View):
         return storage
 
     def put(self, request, token):
-        """Store the request body when the token allows it and the size is within the slot."""
-        storage = self._storage()
+        """
+        Store the request body in quarantine when the token allows it and the size is within the slot.
+
+        Serves the local backend and every backend whose uploads go through our API
+        (``relay_uploads``, Cloudinary). The body is read from the stream with a cap,
+        not ``request.body``, so files above Django's 2.5 MB form limit still pass.
+        """
+        storage = get_storage()
+        if not storage.relay_uploads:
+            raise Http404
         payload = LocalStorage.read_token(token, "put")
         if payload is None:
             return HttpResponse(status=403)
-        body = request.body
+        body = request.read(payload["n"] + 1)
         if len(body) > payload["n"]:
             return HttpResponse(status=413)
         storage.write(payload["a"], payload["k"], body, mime_type=request.content_type or "")

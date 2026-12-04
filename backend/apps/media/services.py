@@ -7,10 +7,11 @@ Flow (06-api-design section 3.10):
    ``quarantined`` row and returns a presigned upload URL valid 10 minutes.
 2. The client sends the file straight to storage (quarantine area).
 3. :func:`complete_upload` checks the stored file: size, SHA-256, real type
-   (magic bytes), virus scan, then for photos re-encodes without metadata
-   (GPS removed), measures it, computes a perceptual hash and writes the
-   renditions. The file then moves to the public or private area and the
-   row becomes ``ready``, or ``rejected`` with a ``rejection_code``.
+   (magic bytes), virus scan, then compresses it (:mod:`apps.media.compress`):
+   pictures become WebP without metadata (GPS removed), measured, with a
+   perceptual hash; PDFs are recompressed. Only the compressed file is
+   stored in the public or private area and the row becomes ``ready``, or
+   ``rejected`` with a ``rejection_code``.
 4. :func:`private_url` hands out a 5-minute signed URL to the owner and
    announces it through :data:`apps.media.hooks.private_url_issued` so it is
    audited (BR-MED-02).
@@ -20,7 +21,6 @@ them to the ``media`` Celery queue later without changing this API.
 """
 
 import hashlib
-import io
 import re
 from datetime import timedelta
 
@@ -30,16 +30,23 @@ from django.utils import timezone
 from apps.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 
 from . import hooks
+from .compress import ImageProfile, InvalidImage, compress_image, compress_pdf, encode_webp
 from .models import MediaAsset, MediaBucket, MediaPurpose, MediaStatus
 from .scanning import CLEAN, get_scanner, sniff_mime
 from .storage import QUARANTINE, get_storage
 
 MB = 1024 * 1024
-# BR-MED-01: photos JPEG, PNG, WebP, HEIC up to 15 MB.
-PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp", "image/heic"}
+# Every common picture format; SVG is refused on purpose (text that can carry scripts).
+# All of them are stored as WebP after compression (apps.media.compress).
+IMAGE_TYPES = {
+    "image/jpeg", "image/png", "image/webp", "image/heic", "image/avif",
+    "image/gif", "image/bmp", "image/tiff",
+}
+# BR-MED-01: photos up to 15 MB as sent (much smaller once stored).
+PHOTO_TYPES = IMAGE_TYPES
 PHOTO_MAX_BYTES = 15 * MB
-# BR-MED-02: documents PDF, JPEG, PNG up to 10 MB, private.
-DOCUMENT_TYPES = {"application/pdf", "image/jpeg", "image/png"}
+# BR-MED-02: documents (identity papers, host documents) as PDF or a picture, up to 10 MB, private.
+DOCUMENT_TYPES = IMAGE_TYPES | {"application/pdf"}
 DOCUMENT_MAX_BYTES = 10 * MB
 
 # purpose -> (allowed MIME types, max size, bucket)
@@ -48,11 +55,26 @@ PURPOSE_RULES: dict[str, tuple[set[str], int, str]] = {
     MediaPurpose.AVATAR: (PHOTO_TYPES, PHOTO_MAX_BYTES, MediaBucket.PUBLIC),
     MediaPurpose.LOGO: (PHOTO_TYPES, PHOTO_MAX_BYTES, MediaBucket.PUBLIC),
     MediaPurpose.DOCUMENT: (DOCUMENT_TYPES, DOCUMENT_MAX_BYTES, MediaBucket.PRIVATE),
-    MediaPurpose.MESSAGE_ATTACHMENT: (DOCUMENT_TYPES | {"image/webp"}, DOCUMENT_MAX_BYTES, MediaBucket.PRIVATE),
+    MediaPurpose.MESSAGE_ATTACHMENT: (DOCUMENT_TYPES, DOCUMENT_MAX_BYTES, MediaBucket.PRIVATE),
+}
+# How far each kind of picture is shrunk before storage: longest side (px) and WebP quality.
+# Documents keep more pixels and quality so identity papers stay readable.
+IMAGE_PROFILES = {
+    MediaPurpose.LISTING_PHOTO: ImageProfile(max_side=2048, quality=80),
+    MediaPurpose.AVATAR: ImageProfile(max_side=800, quality=80),
+    MediaPurpose.LOGO: ImageProfile(max_side=1024, quality=85),
+    MediaPurpose.DOCUMENT: ImageProfile(max_side=2400, quality=85),
+    MediaPurpose.MESSAGE_ATTACHMENT: ImageProfile(max_side=2048, quality=80),
 }
 # Spellings some clients send for the same type.
-MIME_ALIASES = {"image/jpg": "image/jpeg", "image/heif": "image/heic"}
-EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf"}
+MIME_ALIASES = {
+    "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg", "image/x-png": "image/png",
+    "image/heif": "image/heic", "image/heic-sequence": "image/heic", "image/heif-sequence": "image/heic",
+    "image/x-ms-bmp": "image/bmp", "image/x-bmp": "image/bmp", "image/tif": "image/tiff",
+}
+# HEIC and AVIF share a container and some phones label one as the other: accept either.
+SAME_CONTAINER = {"image/heic", "image/avif"}
+EXTENSIONS = {"image/webp": "webp", "application/pdf": "pdf"}  # stored formats after compression
 
 # 06-api-design 3.10: the presigned upload URL is valid 10 minutes.
 UPLOAD_SLOT_MINUTES = 10
@@ -60,8 +82,6 @@ UPLOAD_SLOT_MINUTES = 10
 PRIVATE_URL_MINUTES = 5
 # Longest side of each rendition of a public photo, in pixels.
 RENDITIONS = {"thumb": 320, "card": 800, "large": 1600}
-# Refuse images bigger than this many pixels (decompression bombs).
-MAX_IMAGE_PIXELS = 60_000_000
 
 
 def _safe_filename(filename: str) -> str:
@@ -152,47 +172,43 @@ def _average_hash(image) -> int:
     return value - (1 << 64) if value >= (1 << 63) else value
 
 
-def _process_photo(asset: MediaAsset, data: bytes, storage, final_key: str) -> tuple[bytes, dict] | None:
+def _compress(asset: MediaAsset, data: bytes):
     """
-    Re-encode a photo without metadata and build its renditions (BR-MED-01).
+    Shrink a checked file before it is stored (apps.media.compress).
 
-    Returns ``(clean_bytes, renditions)``, or ``None`` when the image cannot
-    be decoded (``invalid_image``). HEIC files are kept as sent (no decoder
-    in the base image) and get no renditions.
+    Pictures become WebP (measured, perceptual hash, metadata and GPS gone,
+    BR-MED-01); PDFs are recompressed. Returns ``(bytes, picture or None)``,
+    or ``None`` when a picture cannot be decoded (``invalid_image``).
     """
-    from PIL import Image, ImageOps, UnidentifiedImageError
-
-    if asset.mime_type == "image/heic":
-        return data, {}
-    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    if asset.mime_type == "application/pdf":
+        return compress_pdf(data), None
     try:
-        image = Image.open(io.BytesIO(data))
-        image.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError):
+        result = compress_image(data, IMAGE_PROFILES[asset.purpose])
+    except InvalidImage:
         return None
-    fmt = image.format or "JPEG"
-    image = ImageOps.exif_transpose(image)
-    if fmt == "JPEG" and image.mode not in ("RGB", "L"):
-        image = image.convert("RGB")
-    asset.width, asset.height = image.size
-    asset.phash = _average_hash(image)
+    asset.mime_type = "image/webp"
+    asset.width, asset.height = result.width, result.height
+    asset.phash = _average_hash(result.image)
+    return result.data, result.image
 
-    def encode(img) -> bytes:
-        """Save without EXIF or text chunks: metadata, GPS included, is gone."""
-        out = io.BytesIO()
-        img.save(out, format=fmt, **({"quality": 85} if fmt in ("JPEG", "WEBP") else {}))
-        return out.getvalue()
 
-    clean = encode(image)
+def _write_renditions(asset: MediaAsset, image, storage, final_key: str) -> dict:
+    """
+    Resized copies of a public photo for stores that cannot resize on the fly (local, S3).
+
+    Cloudinary resizes when the photo is first viewed, so nothing extra is stored there.
+    """
+    if image is None or storage.rendition_url(asset.bucket, final_key, 1) is not None:
+        return {}
     renditions = {}
     base = final_key.rsplit(".", 1)[0]
     for name, side in RENDITIONS.items():
         copy = image.copy()
         copy.thumbnail((side, side))
-        key = f"{base}-{name}.{EXTENSIONS[asset.mime_type]}"
-        storage.write(asset.bucket, key, encode(copy), mime_type=asset.mime_type)
+        key = f"{base}-{name}.webp"
+        storage.write(asset.bucket, key, encode_webp(copy, 80), mime_type="image/webp")
         renditions[name] = key
-    return clean, renditions
+    return renditions
 
 
 @transaction.atomic
@@ -222,7 +238,7 @@ def complete_upload(user, media_id) -> MediaAsset:
     data = storage.read(QUARANTINE, asset.storage_key)
     if hashlib.sha256(data).hexdigest() != asset.sha256:
         _reject(asset, "hash_mismatch", storage)
-    elif sniff_mime(data[:32]) != asset.mime_type:
+    elif not _same_type(sniff_mime(data[:32]), asset.mime_type):
         _reject(asset, "file_type_mismatch", storage)
     else:
         asset.scan_result = get_scanner().scan(data)
@@ -234,20 +250,27 @@ def complete_upload(user, media_id) -> MediaAsset:
     return asset
 
 
+def _same_type(sniffed: str | None, announced: str) -> bool:
+    """The real type matches the announced one (HEIC and AVIF count as one container)."""
+    if sniffed in SAME_CONTAINER and announced in SAME_CONTAINER:
+        return True
+    return sniffed is not None and sniffed == announced
+
+
 def _accept(asset: MediaAsset, data: bytes, storage) -> None:
-    """Move a clean file to its final area; photos are re-encoded and get renditions first."""
+    """Compress a clean file, store it in its final area, then drop the quarantined copy."""
+    compressed = _compress(asset, data)
+    if compressed is None:
+        _reject(asset, "invalid_image", storage)
+        return
+    clean, image = compressed
     final_key = f"{asset.purpose}/{asset.id}.{EXTENSIONS[asset.mime_type]}"
+    storage.write(asset.bucket, final_key, clean, mime_type=asset.mime_type)
     if asset.bucket == MediaBucket.PUBLIC:
-        processed = _process_photo(asset, data, storage, final_key)
-        if processed is None:
-            _reject(asset, "invalid_image", storage)
-            return
-        clean, asset.renditions = processed
-        storage.write(asset.bucket, final_key, clean, mime_type=asset.mime_type)
-        storage.delete(QUARANTINE, asset.storage_key)
-        asset.size_bytes = len(clean)
-    else:
-        storage.move(QUARANTINE, asset.storage_key, asset.bucket, final_key)
+        asset.renditions = _write_renditions(asset, image, storage, final_key)
+    storage.delete(QUARANTINE, asset.storage_key)
+    asset.original_size_bytes = asset.size_bytes
+    asset.size_bytes = len(clean)
     asset.storage_key = final_key
     asset.status = MediaStatus.READY
 
@@ -257,6 +280,9 @@ def rendition_urls(asset: MediaAsset) -> dict[str, str]:
     if asset.bucket != MediaBucket.PUBLIC or asset.status != MediaStatus.READY:
         return {}
     storage = get_storage()
+    on_the_fly = {name: storage.rendition_url(asset.bucket, asset.storage_key, side) for name, side in RENDITIONS.items()}
+    if all(on_the_fly.values()):
+        return on_the_fly
     keys = asset.renditions or {name: asset.storage_key for name in RENDITIONS}
     return {name: storage.signed_url(asset.bucket, key, expires_at=None) for name, key in keys.items()}
 
