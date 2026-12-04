@@ -32,12 +32,13 @@ def check_scanner_setting(app_configs=None, **kwargs):
     try:
         scanner = import_string(path)
     except ImportError:
-        return [checks.Error(
-            f"MEDIA_SCANNER '{path}' cannot be loaded.",
-            hint="Use apps.media.scanning.ClamdScanner (with MEDIA_CLAMD_HOST and MEDIA_CLAMD_PORT), "
-                 "or leave it empty in development for the stub.",
-            id="media.E001",
-        )]
+        hint = ("Use apps.media.scanning.ClamdScanner (with MEDIA_CLAMD_HOST and MEDIA_CLAMD_PORT), "
+                "or leave it empty in development for the stub.")
+        if settings.DEBUG:
+            # Development keeps running (login, browsing...) and scans with the stub.
+            return [checks.Warning(f"MEDIA_SCANNER '{path}' cannot be loaded; the development stub is used.",
+                                   hint=hint, id="media.W001")]
+        return [checks.Error(f"MEDIA_SCANNER '{path}' cannot be loaded.", hint=hint, id="media.E001")]
     if not callable(getattr(scanner, "scan", None)):
         return [checks.Error(f"MEDIA_SCANNER '{path}' has no scan() method.", id="media.E002")]
     if (not settings.DEBUG and getattr(settings, "MEDIA_UPLOADS_ENABLED", True) and path == DEFAULT_SCANNER):

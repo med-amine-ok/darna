@@ -96,8 +96,20 @@ def scanner_path() -> str:
 
 
 def get_scanner():
-    """Instance of the configured scanner class (default :class:`StubScanner`)."""
-    return import_string(scanner_path())()
+    """
+    Instance of the configured scanner class (default :class:`StubScanner`).
+
+    In development (DEBUG) a path that cannot be loaded falls back to the stub
+    (the start-up check warns about it); in production it raises.
+    """
+    from django.conf import settings
+
+    try:
+        return import_string(scanner_path())()
+    except ImportError:
+        if not settings.DEBUG:
+            raise
+        return StubScanner()
 
 
 def sniff_mime(head: bytes) -> str | None:

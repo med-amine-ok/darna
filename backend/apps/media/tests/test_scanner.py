@@ -90,7 +90,11 @@ def test_scanner_setting_check(settings, monkeypatch):
     monkeypatch.delenv("MEDIA_SCANNER", raising=False)
     settings.DEBUG = True
     settings.MEDIA_SCANNER = "dotted.path.to.ClamAvScanner"
-    assert [e.id for e in check_scanner_setting()] == ["media.E001"]
+    assert [e.id for e in check_scanner_setting()] == ["media.W001"]  # development keeps running
+    assert type(get_scanner()).__name__ == "StubScanner"
+    settings.DEBUG = False
+    assert [e.id for e in check_scanner_setting()] == ["media.E001"]  # production refuses to start
+    settings.DEBUG = True
     settings.MEDIA_SCANNER = ""
     assert check_scanner_setting() == []
     assert type(get_scanner()).__name__ == "StubScanner"
