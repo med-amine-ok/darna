@@ -70,7 +70,9 @@ export function HostDocumentsList({ documents }: { documents: HostDocument[] }) 
             <div className="flex items-center gap-2.5">
               <FileCheck className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
               <div>
-                <span className="font-semibold text-primary block">{doc.title}</span>
+                <span className="font-semibold text-primary block">
+                  {doc.docType && t.has(`docTypes.${doc.docType}`) ? t(`docTypes.${doc.docType}`) : doc.title}
+                </span>
                 <span className="text-[11px] text-primary-600">
                   {t("uploaded", { date: formatDate(doc.uploadedAt, locale) })} ·{" "}
                   {tStatus.has(doc.status) ? tStatus(doc.status) : doc.status}

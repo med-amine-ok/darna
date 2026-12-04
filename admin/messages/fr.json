@@ -258,7 +258,16 @@
     "processed": "Traité",
     "invited": "Invité",
     "failed": "Échoué",
-    "pending_review": "En attente de validation"
+    "pending_review": "En attente de validation",
+    "open": "Ouvert",
+    "in_progress": "En cours",
+    "resolved": "Résolu",
+    "declined": "Refusé",
+    "expired": "Expiré",
+    "submitted": "Envoyé",
+    "removed": "Retiré",
+    "paused": "En pause",
+    "missing": "Manquant"
   },
   "roles": {
     "super_admin": "Super Administrateur",
@@ -1524,7 +1533,8 @@
       "after": "Après",
       "noBefore": "Aucun état antérieur enregistré",
       "noAfter": "Aucun état ultérieur enregistré"
-    }
+    },
+    "systemActor": "Système"
   },
   "team": {
     "title": "Équipe & Permissions Administratives",
@@ -1970,6 +1980,20 @@
       "rejected": "Refusé",
       "suspended": "Suspendu",
       "banned": "Banni"
+    },
+    "docTypes": {
+      "national_id": "Carte d'identité nationale",
+      "passport": "Passeport",
+      "property_proof": "Justificatif de propriété ou bail",
+      "commercial_register": "Registre du commerce (RC)",
+      "tax_card_nif": "Carte fiscale (NIF)",
+      "statistics_nis": "Numéro statistique (NIS)",
+      "tourism_licence": "Licence de tourisme",
+      "hotel_classification": "Classement hôtelier",
+      "operating_authorisation": "Autorisation d'exploitation",
+      "vehicle_registration": "Carte grise",
+      "vehicle_insurance": "Assurance du véhicule",
+      "other": "Autre document"
     }
   },
   "search": {
@@ -2605,6 +2629,35 @@
         "rejected": "Hébergement refusé. Notification transmise à l'hôte.",
         "changesRequested": "Demande de compléments envoyée au propriétaire."
       }
+    },
+    "propertyTypeLabels": {
+      "apartment": "Appartement",
+      "house": "Maison",
+      "villa": "Villa",
+      "studio": "Studio",
+      "traditional_house": "Maison traditionnelle",
+      "hotel": "Hôtel",
+      "resort": "Complexe touristique",
+      "guest_house": "Maison d'hôtes",
+      "hostel": "Auberge de jeunesse",
+      "car": "Voiture",
+      "suv_4x4": "4x4",
+      "van": "Fourgon",
+      "activity": "Activité",
+      "beach": "Plage",
+      "mountain": "Montagne",
+      "city": "Ville",
+      "desert": "Désert",
+      "business": "Affaires",
+      "seaside": "Bord de mer",
+      "backpackers": "Routards",
+      "city_driving": "Conduite en ville",
+      "off_road": "Tout-terrain",
+      "outdoor": "Plein air",
+      "indoor": "En intérieur",
+      "home": "Logement",
+      "experience": "Expérience",
+      "vehicle": "Véhicule"
     }
   },
   "stayWizard": {
@@ -4128,7 +4181,8 @@
       "ccp_transfer": "Virement CCP",
       "bank_transfer": "Virement bancaire",
       "baridimob": "BaridiMob",
-      "cash_office": "Espèces au bureau"
+      "cash_office": "Espèces au bureau",
+      "gateway": "Paiement en ligne"
     },
     "cols": {
       "receipt": "Reçu",
@@ -4314,6 +4368,32 @@
       "reactivated": "{name} est de nouveau actif",
       "restored": "{name} a été restauré",
       "actionFailed": "L'action a échoué"
+    },
+    "listingKinds": {
+      "home": "Logement",
+      "hotel": "Hôtel",
+      "hostel": "Auberge",
+      "experience": "Expérience",
+      "vehicle": "Véhicule"
+    },
+    "memberRoles": {
+      "owner": "Propriétaire",
+      "admin": "Administrateur",
+      "manager": "Gestionnaire",
+      "agent": "Agent",
+      "guide": "Guide"
+    },
+    "caseKinds": {
+      "host_verification": "Vérification d'hôte",
+      "listing_review": "Examen d'annonce",
+      "listing_revision": "Modification d'annonce",
+      "trip_review": "Examen de circuit",
+      "document": "Document",
+      "review_report": "Avis signalé",
+      "dispute": "Litige",
+      "risk_flag": "Alerte de risque",
+      "legal_change": "Changement d'informations légales",
+      "host_cancellations": "Annulations par l'hôte"
     }
   }
 }

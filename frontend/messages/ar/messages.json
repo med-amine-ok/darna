@@ -61,11 +61,6 @@
   "inboxErrorBody": "الخدمة لا تستجيب حاليا. أعد المحاولة بعد قليل.",
   "retry": "إعادة المحاولة",
   "hostEmptySubtitle": "عندما يراسلك الضيوف بخصوص إعلاناتك أو حجوزاتك، ستظهر رسائلهم هنا.",
-  "contact": {
-    "messageHost": "راسل المضيف",
-    "messageGuest": "راسل الضيف",
-    "failed": "تعذر فتح المحادثة. حاول مرة أخرى."
-  },
   "viewProfileOf": "عرض الملف الشخصي لـ {name}",
   "viewHostProfile": "ملف المضيف",
   "viewGuestProfile": "ملف الضيف"

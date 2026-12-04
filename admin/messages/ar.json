@@ -258,7 +258,16 @@
     "processed": "تمت المعالجة",
     "invited": "مدعو",
     "failed": "فشل",
-    "pending_review": "بانتظار المراجعة"
+    "pending_review": "بانتظار المراجعة",
+    "open": "مفتوح",
+    "in_progress": "قيد المعالجة",
+    "resolved": "تمت المعالجة",
+    "declined": "مرفوض",
+    "expired": "منتهي الصلاحية",
+    "submitted": "مُرسل",
+    "removed": "محذوف",
+    "paused": "متوقف مؤقتا",
+    "missing": "ناقص"
   },
   "roles": {
     "super_admin": "مدير عام",
@@ -1524,7 +1533,8 @@
       "after": "بعد",
       "noBefore": "لا توجد حالة سابقة مسجلة",
       "noAfter": "لا توجد حالة لاحقة مسجلة"
-    }
+    },
+    "systemActor": "النظام"
   },
   "team": {
     "title": "فريق العمل وصلاحيات الإدارة",
@@ -1970,6 +1980,20 @@
       "rejected": "مرفوض",
       "suspended": "موقوف",
       "banned": "محظور"
+    },
+    "docTypes": {
+      "national_id": "بطاقة التعريف الوطنية",
+      "passport": "جواز السفر",
+      "property_proof": "إثبات الملكية أو عقد الإيجار",
+      "commercial_register": "السجل التجاري",
+      "tax_card_nif": "البطاقة الجبائية (NIF)",
+      "statistics_nis": "الرقم الإحصائي (NIS)",
+      "tourism_licence": "رخصة السياحة",
+      "hotel_classification": "تصنيف الفندق",
+      "operating_authorisation": "رخصة الاستغلال",
+      "vehicle_registration": "البطاقة الرمادية",
+      "vehicle_insurance": "تأمين المركبة",
+      "other": "وثيقة أخرى"
     }
   },
   "search": {
@@ -2605,6 +2629,35 @@
         "rejected": "تم رفض الإقامة. تم إشعار المضيف.",
         "changesRequested": "تم إرسال طلب استكمال المعلومات إلى المالك."
       }
+    },
+    "propertyTypeLabels": {
+      "apartment": "شقة",
+      "house": "منزل",
+      "villa": "فيلا",
+      "studio": "استوديو",
+      "traditional_house": "دار تقليدية",
+      "hotel": "فندق",
+      "resort": "منتجع",
+      "guest_house": "دار ضيافة",
+      "hostel": "نزل شبابي",
+      "car": "سيارة",
+      "suv_4x4": "رباعية الدفع",
+      "van": "شاحنة صغيرة",
+      "activity": "نشاط",
+      "beach": "شاطئ",
+      "mountain": "جبل",
+      "city": "مدينة",
+      "desert": "صحراء",
+      "business": "أعمال",
+      "seaside": "على البحر",
+      "backpackers": "رحالة",
+      "city_driving": "القيادة في المدينة",
+      "off_road": "الطرق الوعرة",
+      "outdoor": "في الهواء الطلق",
+      "indoor": "داخلي",
+      "home": "مسكن",
+      "experience": "تجربة",
+      "vehicle": "مركبة"
     }
   },
   "stayWizard": {
@@ -4128,7 +4181,8 @@
       "ccp_transfer": "تحويل CCP",
       "bank_transfer": "تحويل بنكي",
       "baridimob": "BaridiMob",
-      "cash_office": "نقدًا في المكتب"
+      "cash_office": "نقدًا في المكتب",
+      "gateway": "دفع إلكتروني"
     },
     "cols": {
       "receipt": "الإيصال",
@@ -4314,6 +4368,32 @@
       "reactivated": "{name} نشط من جديد",
       "restored": "تمت استعادة {name}",
       "actionFailed": "فشل الإجراء"
+    },
+    "listingKinds": {
+      "home": "مسكن",
+      "hotel": "فندق",
+      "hostel": "نزل شبابي",
+      "experience": "تجربة",
+      "vehicle": "مركبة"
+    },
+    "memberRoles": {
+      "owner": "المالك",
+      "admin": "مسؤول",
+      "manager": "مدير",
+      "agent": "موظف",
+      "guide": "مرشد"
+    },
+    "caseKinds": {
+      "host_verification": "التحقق من المضيف",
+      "listing_review": "مراجعة إعلان",
+      "listing_revision": "تعديل إعلان",
+      "trip_review": "مراجعة رحلة",
+      "document": "وثيقة",
+      "review_report": "تقييم مُبلّغ عنه",
+      "dispute": "نزاع",
+      "risk_flag": "تنبيه خطر",
+      "legal_change": "تغيير قانوني",
+      "host_cancellations": "إلغاءات المضيف"
     }
   }
 }

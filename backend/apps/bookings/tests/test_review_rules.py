@@ -239,7 +239,9 @@ def test_br_sys_03_booking_pushes_rooms_through_outbox(user):
     services.create_booking(guest=user, quote_id=quote.id)
     message = OutboxMessage.objects.get(topic="inventory.push")
     assert message.payload["nights"] == [f.future(10).isoformat(), f.future(11).isoformat()]
-    assert outbox.run_due() == (1, 0)
+    # The push plus the booking notices of both sides (``notification.send``), none failing.
+    pending = OutboxMessage.objects.count()
+    assert outbox.run_due() == (pending, 0)
     assert calls == [(integration.id, room.id, [f.future(10), f.future(11)])]
 
 

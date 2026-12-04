@@ -40,6 +40,9 @@ export default async function UserProfilePage({
   const t = await getTranslations({ locale, namespace: "userProfile" });
   const tStatus = await getTranslations({ locale, namespace: "status" });
   const tHostTypes = await getTranslations({ locale, namespace: "hostTypes" });
+  /** Label of a backend code (role, listing kind, case kind); the code itself if a new one has no text yet. */
+  const code = (group: "memberRoles" | "listingKinds" | "caseKinds", value: string) =>
+    t.has(`${group}.${value}`) ? t(`${group}.${value}`) : value;
   const { identity, contact, account, roles } = profile;
   const label = (key: string) => (tStatus.has(key) ? tStatus(key) : key);
   const date = (value: string | null) => (value ? formatDate(value, locale) : t("none"));
@@ -224,7 +227,7 @@ export default async function UserProfilePage({
                 </div>
                 <p className="text-primary-700">
                   {tHostTypes.has(a.host_type) ? tHostTypes(a.host_type) : a.host_type}
-                  {a.membership && <> · {t("hosting.memberRole", { role: a.membership.role })}</>}
+                  {a.membership && <> · {t("hosting.memberRole", { role: code("memberRoles", a.membership.role) })}</>}
                   {a.membership && !a.membership.is_active && <> · {t("hosting.memberRemoved")}</>}
                   {a.deleted_at && <> · {t("hosting.deleted")}</>}
                 </p>
@@ -260,7 +263,7 @@ export default async function UserProfilePage({
                     {l.title}
                   </Link>
                   <span className="flex items-center gap-2 text-primary-600">
-                    {l.vertical} · {date(l.created_at)}
+                    {code("listingKinds", l.vertical)} · {date(l.created_at)}
                     <StatusPill status={l.status} size="sm" />
                   </span>
                 </li>
@@ -346,7 +349,7 @@ export default async function UserProfilePage({
                 <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                   <span className="min-w-0">
                     <span className="font-semibold text-primary">{c.subject_title || c.subject_type}</span>
-                    <span className="text-primary-600"> · {c.kind} · {date(c.submitted_at)}</span>
+                    <span className="text-primary-600"> · {code("caseKinds", c.kind)} · {date(c.submitted_at)}</span>
                   </span>
                   <StatusPill status={c.status} size="sm" />
                 </li>

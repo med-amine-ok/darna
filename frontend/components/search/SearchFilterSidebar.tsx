@@ -661,7 +661,7 @@ export default function SearchFilterSidebar({ isTrips, vertical, categoryCounts,
     <>
       {listSection("vehicleClasses", t("vehicleClass"), VEHICLE_CLASSES, (id) => t(`vehicleClasses.${id}`), (id) => by(L("vehicleClasses"), (f) => f.vehicleClass === id))}
       {listSection("transmissions", t("transmission"), ["automatic", "manual"], (id) => t(`transmissionTypes.${id}`), (id) => by(L("transmissions"), (f) => f.transmission === id))}
-      {listSection("fuels", t("fuel"), ["petrol", "diesel", "hybrid", "electric"], (id) => t(`fuelTypes.${id}`), (id) => by(L("fuels"), (f) => f.fuel === id))}
+      {listSection("fuels", t("fuel"), ["petrol", "diesel", "hybrid", "electric", "lpg"], (id) => t(`fuelTypes.${id}`), (id) => by(L("fuels"), (f) => f.fuel === id))}
       <Section title={t("seats")} active={filters.minSeats ? 1 : 0} onReset={clear("seats")}>
         <MinPills
           label={t("seats")}

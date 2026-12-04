@@ -230,7 +230,7 @@ export interface Listing {
   year?: number;
   transmission?: "automatic" | "manual";
   seats?: number;
-  fuelType?: "petrol" | "diesel" | "electric" | "hybrid";
+  fuelType?: "petrol" | "diesel" | "electric" | "hybrid" | "lpg";
   pickupLocation?: string;
   mileagePolicy?: string;
   insuranceNotes?: string;

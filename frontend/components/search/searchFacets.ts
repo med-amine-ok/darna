@@ -538,7 +538,7 @@ export function parseSideFilters(get: (key: string) => unknown): SideFilters {
     minGroup: num(p("group")),
     vehicleClasses: list(p("vehicleClasses")).filter(oneOf(VEHICLE_CLASSES)),
     transmissions: list(p("transmissions")).filter(oneOf(["manual", "automatic"] as const)),
-    fuels: list(p("fuels")),
+    fuels: list(p("fuels")).filter(oneOf(["petrol", "diesel", "hybrid", "electric", "lpg"] as const)),
     minSeats: num(p("seats")),
     drivers: list(p("drivers")).filter(oneOf(DRIVER_OPTIONS)),
     unlimitedKm: flag(p("unlimitedKm")),

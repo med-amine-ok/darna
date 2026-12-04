@@ -287,7 +287,7 @@ export default function AuditLogClient({ locale }: Props) {
                     </td>
                     <td className="py-3 px-4">
                       <div className="font-semibold text-primary-900 whitespace-nowrap">
-                        {log.actorName}
+                        {log.actorIsSystem ? t("systemActor") : log.actorName}
                       </div>
                       <span className="inline-block mt-0.5 text-[11px] px-1.5 py-0.5 rounded-md font-semibold bg-primary/[0.06] text-primary-700 whitespace-nowrap">
                         {roleLabel(log.actorRole)}

@@ -38,40 +38,55 @@ def _k(title_en, title_fr, title_ar, body_en, body_fr, body_ar, *, critical=Fals
 
 
 KINDS: dict[str, Kind] = {
-    # Bookings (BR-NTF-01, BR-NTF-02: confirmed, declined, expired, cancelled are critical)
+    # Bookings (BR-NTF-01, BR-NTF-02: confirmed, declined, expired, cancelled are critical).
+    # Each side gets its own wording: ``booking.request_sent`` goes to the guest,
+    # ``booking.requested`` and ``booking.received`` to the host team.
+    "booking.request_sent": _k(
+        "Request sent", "Demande envoyée", "تم إرسال الطلب",
+        "Your request {reference} for {title} was sent. It is waiting for the host; we will tell you as soon as they answer.",
+        "Votre demande {reference} pour {title} a bien été envoyée. Elle attend la réponse de l'hôte ; nous vous prévenons dès qu'il répond.",
+        "تم إرسال طلبك {reference} لحجز {title}. الطلب بانتظار رد المضيف، وسنُعلمك فور رده.",
+    ),
     "booking.requested": _k(
-        "New booking request", "Nouvelle demande de reservation", "طلب حجز جديد",
-        "{guest_name} asks to book {title}.", "{guest_name} demande a reserver {title}.", "{guest_name} يطلب حجز {title}.",
+        "A guest is waiting for your answer", "Un voyageur attend votre réponse", "ضيف ينتظر ردك",
+        "{guest_name} asks to book {title} ({reference}). Accept or decline the request before it expires.",
+        "{guest_name} souhaite réserver {title} ({reference}). Acceptez ou refusez la demande avant son expiration.",
+        "{guest_name} يطلب حجز {title} ({reference}). اقبل الطلب أو ارفضه قبل انتهاء صلاحيته.",
+    ),
+    "booking.received": _k(
+        "New booking", "Nouvelle réservation", "حجز جديد",
+        "{guest_name} booked {title} ({reference}).", "{guest_name} a réservé {title} ({reference}).",
+        "حجز {guest_name} {title} ({reference}).",
     ),
     "booking.confirmed": _k(
-        "Booking confirmed", "Reservation confirmee", "تم تأكيد الحجز",
-        "Your booking {reference} for {title} is confirmed.", "Votre reservation {reference} pour {title} est confirmee.",
+        "Booking confirmed", "Réservation confirmée", "تم تأكيد الحجز",
+        "Your booking {reference} for {title} is confirmed.", "Votre réservation {reference} pour {title} est confirmée.",
         "تم تأكيد حجزك {reference} في {title}.", critical=True,
     ),
     "booking.declined": _k(
-        "Booking declined", "Reservation refusee", "تم رفض الحجز",
-        "The host declined your request {reference}.", "L'hote a refuse votre demande {reference}.",
+        "Booking declined", "Réservation refusée", "تم رفض الحجز",
+        "The host declined your request {reference}.", "L'hôte a refusé votre demande {reference}.",
         "رفض المضيف طلبك {reference}.", critical=True,
     ),
     "booking.expired": _k(
-        "Request expired", "Demande expiree", "انتهت صلاحية الطلب",
-        "Your request {reference} expired without an answer.", "Votre demande {reference} a expire sans reponse.",
+        "Request expired", "Demande expirée", "انتهت صلاحية الطلب",
+        "Your request {reference} expired without an answer.", "Votre demande {reference} a expiré sans réponse.",
         "انتهت صلاحية طلبك {reference} دون رد.", critical=True,
     ),
     "booking.cancelled": _k(
-        "Booking cancelled", "Reservation annulee", "تم إلغاء الحجز",
-        "Booking {reference} was cancelled.", "La reservation {reference} a ete annulee.", "تم إلغاء الحجز {reference}.",
+        "Booking cancelled", "Réservation annulée", "تم إلغاء الحجز",
+        "Booking {reference} was cancelled.", "La réservation {reference} a été annulée.", "تم إلغاء الحجز {reference}.",
         critical=True,
     ),
     "booking.completed": _k(
-        "How was your stay?", "Comment s'est passe votre sejour ?", "كيف كانت إقامتك؟",
-        "You can review {title} for 14 days.", "Vous pouvez evaluer {title} pendant 14 jours.",
+        "How was your stay?", "Comment s'est passé votre séjour ?", "كيف كانت إقامتك؟",
+        "You can review {title} for 14 days.", "Vous pouvez évaluer {title} pendant 14 jours.",
         "يمكنك تقييم {title} خلال 14 يوما.",
     ),
     # Refunds (BR-CAN-06, BR-CAN-07)
     "refund.opened": _k(
-        "Refund owed", "Remboursement du", "استرداد مستحق",
-        "A refund of {amount} is owed for {reference}.", "Un remboursement de {amount} est du pour {reference}.",
+        "Refund owed", "Remboursement dû", "استرداد مستحق",
+        "A refund of {amount} is owed for {reference}.", "Un remboursement de {amount} est dû pour {reference}.",
         "استرداد بقيمة {amount} مستحق للحجز {reference}.",
     ),
     "refund.overdue": _k(
@@ -80,66 +95,66 @@ KINDS: dict[str, Kind] = {
         "استرداد الحجز {reference} متأخر.",
     ),
     "refund.settled": _k(
-        "Refund settled", "Remboursement regle", "تمت تسوية الاسترداد",
-        "The refund for {reference} is settled.", "Le remboursement de {reference} est regle.",
+        "Refund settled", "Remboursement réglé", "تمت تسوية الاسترداد",
+        "The refund for {reference} is settled.", "Le remboursement de {reference} est réglé.",
         "تمت تسوية استرداد الحجز {reference}.",
     ),
     # Reviews (BR-REV-02, BR-NTF-01)
     "review.received": _k(
         "New review", "Nouvel avis", "تقييم جديد",
         "A review about {reference} was submitted. It is published when both sides have reviewed or after 14 days.",
-        "Un avis sur {reference} a ete envoye. Il sera publie quand les deux parties auront donne leur avis ou apres 14 jours.",
+        "Un avis sur {reference} a été envoyé. Il sera publié quand les deux parties auront donné leur avis ou après 14 jours.",
         "تم إرسال تقييم عن {reference}. سينشر عندما يقيم الطرفان أو بعد 14 يوما.",
     ),
     "review.published": _k(
-        "Review published", "Avis publie", "تم نشر التقييم",
+        "Review published", "Avis publié", "تم نشر التقييم",
         "The reviews for {reference} are now public.", "Les avis de {reference} sont maintenant publics.",
         "أصبحت تقييمات {reference} منشورة.",
     ),
     # Messages (MSG-01)
     "message.received": _k(
         "New message", "Nouveau message", "رسالة جديدة",
-        "{sender_name} sent you a message about {title}.", "{sender_name} vous a envoye un message a propos de {title}.",
+        "{sender_name} sent you a message about {title}.", "{sender_name} vous a envoyé un message à propos de {title}.",
         "أرسل لك {sender_name} رسالة بخصوص {title}.", email=False,
     ),
     # Host verification and listings (BR-HST-02, BR-LST-02)
     "verification.approved": _k(
-        "Host account approved", "Compte hote approuve", "تمت الموافقة على حساب المضيف",
+        "Host account approved", "Compte hôte approuvé", "تمت الموافقة على حساب المضيف",
         "You can now publish your offers.", "Vous pouvez maintenant publier vos offres.", "يمكنك الآن نشر عروضك.",
         critical=True,
     ),
     "verification.changes_requested": _k(
-        "Changes requested", "Modifications demandees", "مطلوب تعديلات",
-        "Please update your host file: {reason}", "Merci de completer votre dossier hote : {reason}",
+        "Changes requested", "Modifications demandées", "مطلوب تعديلات",
+        "Please update your host file: {reason}", "Merci de compléter votre dossier hôte : {reason}",
         "يرجى تحديث ملف المضيف: {reason}", critical=True,
     ),
     "verification.rejected": _k(
-        "Host account rejected", "Compte hote refuse", "تم رفض حساب المضيف",
-        "Your host application was rejected: {reason}", "Votre demande d'hote a ete refusee : {reason}",
+        "Host account rejected", "Compte hôte refusé", "تم رفض حساب المضيف",
+        "Your host application was rejected: {reason}", "Votre demande d'hôte a été refusée : {reason}",
         "تم رفض طلبك كمضيف: {reason}", critical=True,
     ),
     "listing.published": _k(
-        "Listing published", "Annonce publiee", "تم نشر الإعلان",
+        "Listing published", "Annonce publiée", "تم نشر الإعلان",
         "{title} is now visible to guests.", "{title} est maintenant visible.", "{title} أصبح مرئيا للضيوف.",
     ),
     "listing.changes_requested": _k(
-        "Listing needs changes", "Annonce a corriger", "الإعلان يحتاج تعديلات",
+        "Listing needs changes", "Annonce à corriger", "الإعلان يحتاج تعديلات",
         "{title}: {reason}", "{title} : {reason}", "{title}: {reason}",
     ),
     "listing.rejected": _k(
-        "Listing rejected", "Annonce refusee", "تم رفض الإعلان",
+        "Listing rejected", "Annonce refusée", "تم رفض الإعلان",
         "{title}: {reason}", "{title} : {reason}", "{title}: {reason}", critical=True,
     ),
     # Wallet (BR-PAY-10, BR-NTF-01)
     "wallet.below_zero": _k(
-        "Wallet below zero", "Portefeuille negatif", "الرصيد سالب",
+        "Wallet below zero", "Portefeuille négatif", "الرصيد سالب",
         "Your commission wallet is at {balance}. Top it up to keep receiving bookings.",
-        "Votre portefeuille de commission est a {balance}. Rechargez-le pour continuer a recevoir des reservations.",
+        "Votre portefeuille de commission est à {balance}. Rechargez-le pour continuer à recevoir des réservations.",
         "رصيد العمولة لديك {balance}. اشحنه لمواصلة تلقي الحجوزات.", sms=True,
     ),
     "wallet.topup_posted": _k(
-        "Top-up received", "Recharge recue", "تم استلام الشحن",
-        "{amount} was added to your wallet.", "{amount} a ete ajoute a votre portefeuille.", "تمت إضافة {amount} إلى رصيدك.",
+        "Top-up received", "Recharge reçue", "تم استلام الشحن",
+        "{amount} was added to your wallet.", "{amount} a été ajouté à votre portefeuille.", "تمت إضافة {amount} إلى رصيدك.",
     ),
 }
 

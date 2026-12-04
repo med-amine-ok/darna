@@ -69,5 +69,10 @@
     "body": "Notre serveur était en veille. Les annonces s'afficheront ici d'elles-mêmes dans quelques secondes.",
     "slowTitle": "Toujours en cours de réveil",
     "slowBody": "Cela prend plus de temps que d'habitude. Rechargez la page dans un instant."
+  },
+  "contact": {
+    "messageHost": "Écrire à l'hôte",
+    "messageGuest": "Écrire au voyageur",
+    "failed": "Impossible d'ouvrir la conversation. Réessayez."
   }
 }

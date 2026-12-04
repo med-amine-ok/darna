@@ -111,7 +111,8 @@ function toAuditEntry(raw: ApiAuditEvent): AuditEntry {
     id: String(raw.id),
     timestamp: raw.occurred_at,
     actorId: raw.actor?.id ?? "",
-    actorName: raw.actor?.display_name ?? (raw.actor_kind === "system" ? "System" : "-"),
+    actorName: raw.actor?.display_name ?? (raw.actor_kind === "system" ? "" : "-"),
+    actorIsSystem: !raw.actor && raw.actor_kind === "system",
     // The backend has one staff role; non-staff actors and the system show as anonymous.
     actorRole: raw.actor_kind === "admin" ? "super_admin" : "anonymous",
     action: raw.action,

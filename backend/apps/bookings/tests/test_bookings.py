@@ -21,6 +21,7 @@ from apps.core.money import dzd
 from apps.hosts.models import Membership
 from apps.inventory.selectors import rooms_available
 from apps.ledger import services as ledger
+from apps.notifications.models import Notification
 from apps.pricing import services as pricing
 from apps.trips import services as trip_services
 from apps.trips.models import Trip
@@ -243,6 +244,86 @@ def test_br_bkg_04_request_expires_at_check_in_if_sooner(user):
     booking = services.create_booking(guest=user, quote_id=quote_stay(listing, 0, 2).id)
     assert booking.request_expires_at == min(booking.created_at + timedelta(hours=24), services.check_in_at(booking)) \
         or booking.request_expires_at <= services.check_in_at(booking)
+
+
+# ---------------------------------------------------------------------------
+# Notices to each side (BR-NTF-01)
+# ---------------------------------------------------------------------------
+def kinds_of(person) -> list[str]:
+    """Notification kinds of one person, oldest first."""
+    return list(Notification.objects.filter(user=person).order_by("created_at", "id").values_list("kind", flat=True))
+
+
+def test_br_ntf_01_request_guest_and_host_get_their_own_notice(user, user_client):
+    """
+    A request to book: the guest is told it was sent and waits for the host,
+    the host is told a guest waits for an answer. Neither gets the other's text.
+    """
+    listing = villa(approval_mode="request")
+    host = listing.host_account.user
+    response = book(user_client, quote_stay(listing, 10, 13))
+    assert response.status_code == 201, response.data
+    assert kinds_of(user) == ["booking.request_sent"]
+    assert kinds_of(host) == ["booking.requested"]
+
+    guest_rows = user_client.get("/api/v1/me/notifications", HTTP_ACCEPT_LANGUAGE="en").data["results"]
+    assert [r["title"] for r in guest_rows] == ["Request sent"]
+    assert "waiting for the host" in guest_rows[0]["body"]
+    assert guest_rows[0]["link"] == f"/trips/{response.data['id']}"
+    host_rows = host_client(listing).get("/api/v1/me/notifications", HTTP_ACCEPT_LANGUAGE="en").data["results"]
+    assert [r["title"] for r in host_rows] == ["A guest is waiting for your answer"]
+    assert host_rows[0]["link"] == "/host/bookings"
+    assert "Villa Tipaza" in host_rows[0]["body"]
+
+    fr_guest = user_client.get("/api/v1/me/notifications", HTTP_ACCEPT_LANGUAGE="fr").data["results"]
+    assert fr_guest[0]["title"] == "Demande envoyée"
+    ar_host = host_client(listing).get("/api/v1/me/notifications", HTTP_ACCEPT_LANGUAGE="ar").data["results"]
+    assert ar_host[0]["title"] == "ضيف ينتظر ردك"
+
+
+def test_br_ntf_01_request_answers_reach_the_guest_only(user, user_client):
+    """Accepting or declining a request tells the guest; the host gets nothing new."""
+    listing = villa(approval_mode="request")
+    host = listing.host_account.user
+    first = book(user_client, quote_stay(listing, 10, 13)).data["id"]
+    second = book(user_client, quote_stay(listing, 20, 22)).data["id"]
+    host_api = host_client(listing)
+    assert host_api.post(f"/api/v1/host/bookings/{first}/accept").status_code == 200
+    assert host_api.post(f"/api/v1/host/bookings/{second}/decline", {"reason": "Busy"}, format="json").status_code == 200
+    assert kinds_of(user) == ["booking.request_sent", "booking.request_sent", "booking.confirmed", "booking.declined"]
+    assert kinds_of(host) == ["booking.requested", "booking.requested"]
+
+
+def test_br_ntf_01_instant_booking_notices(user, user_client):
+    """Instant booking: the guest gets the confirmation, the host a new booking notice (no request texts)."""
+    listing = villa()
+    host = listing.host_account.user
+    assert book(user_client, quote_stay(listing, 10, 13)).data["status"] == "confirmed"
+    assert kinds_of(user) == ["booking.confirmed"]
+    assert kinds_of(host) == ["booking.received"]
+
+
+def test_br_ntf_01_expired_request_tells_the_guest(user):
+    """The expiry job tells the guest their request ran out."""
+    listing = villa(approval_mode="request")
+    services.create_booking(guest=user, quote_id=quote_stay(listing, 10, 13).id)
+    services.expire_pending_requests(timezone.now() + timedelta(hours=25))
+    assert kinds_of(user) == ["booking.request_sent", "booking.expired"]
+    assert kinds_of(listing.host_account.user) == ["booking.requested"]
+
+
+def test_br_ntf_01_team_request_notice_goes_to_members_who_can_answer(user):
+    """For a hotel, members allowed to answer requests are told; an agent (view only) is not, nor the guest."""
+    account, owner = f.approved_hotel()
+    agent = make_user(email="agent@example.dz")
+    Membership.objects.create(organization=account.organization, user=agent, role="agent")
+    listing, room = f.published_hotel(account, approval_mode="request")
+    quote = pricing.build_quote(listing_id=listing.id, check_in=f.future(10), check_out=f.future(12), guests=2,
+                                room_type_id=room.id)
+    services.create_booking(guest=user, quote_id=quote.id)
+    assert kinds_of(owner) == ["booking.requested"]
+    assert kinds_of(agent) == []
+    assert kinds_of(user) == ["booking.request_sent"]
 
 
 def test_br_pay_10_below_floor_instant_becomes_request_and_accept_refused(user):

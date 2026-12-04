@@ -222,6 +222,8 @@ export type VerificationStatus = "verified" | "pending" | "missing" | "expired";
 export interface HostDocument {
   id: string;
   type: "id_card" | "commercial_register" | "tax_card" | "tourism_licence" | "property_deed";
+  /** Backend document type (``national_id``...), the key of its translated name. */
+  docType?: string;
   title: string;
   fileUrl: string;
   status: "pending" | "approved" | "rejected";
@@ -609,6 +611,8 @@ export interface AuditEntry {
   timestamp: string;
   actorId: string;
   actorName: string;
+  /** No person: the platform itself acted (jobs, automatic rules). Shown with the translated "System" label. */
+  actorIsSystem?: boolean;
   /** "anonymous" is used for failed sign-in attempts on unknown accounts. */
   actorRole: AdminRole | "anonymous";
   action: string;

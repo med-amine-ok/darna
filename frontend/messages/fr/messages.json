@@ -61,11 +61,6 @@
   "inboxErrorBody": "Le service ne répond pas pour le moment. Réessayez dans un instant.",
   "retry": "Réessayer",
   "hostEmptySubtitle": "Quand des voyageurs vous écriront au sujet de vos annonces ou réservations, leurs messages apparaîtront ici.",
-  "contact": {
-    "messageHost": "Écrire à l'hôte",
-    "messageGuest": "Écrire au voyageur",
-    "failed": "Impossible d'ouvrir la conversation. Réessayez."
-  },
   "viewProfileOf": "Voir le profil de {name}",
   "viewHostProfile": "Profil de l'hôte",
   "viewGuestProfile": "Profil du voyageur"

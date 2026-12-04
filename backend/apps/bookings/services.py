@@ -59,10 +59,11 @@ from apps.core.money import apply_bp
 from apps.core.timeutils import business_datetime, business_today, business_tz
 from apps.hosts.models import ApprovalMode
 from apps.hosts.models import PropertyIntegration
-from apps.hosts.selectors import host_accounts_for
+from apps.hosts.selectors import host_accounts_for, members_of
 from apps.inventory import services as inventory
 from apps.inventory.selectors import blocked_days
 from apps.ledger import services as ledger
+from apps.notifications.services import notify, notify_many
 from apps.pricing import services as pricing
 from apps.pricing.models import Quote
 from apps.pricing.services import PriceResult
@@ -182,6 +183,50 @@ def _announce_room_change(booking: Booking) -> None:
             "integration_id": str(integration.id), "room_type_id": str(booking.room_type_id),
             "nights": [n.isoformat() for n in nights], "booking": booking.reference,
         })
+
+
+# ---------------------------------------------------------------------------
+# Notifications (BR-NTF-01)
+# ---------------------------------------------------------------------------
+RESPOND_PERMISSION = "bookings.respond"
+
+
+def _host_people(host_account) -> list:
+    """People who answer booking requests: the solo host, or team members allowed to respond."""
+    if host_account.user_id:
+        return [host_account.user]
+    if host_account.organization_id:
+        return [m.user for m in members_of(host_account.organization) if RESPOND_PERMISSION in m.permissions]
+    return []
+
+
+def _notice_params(booking: Booking) -> dict:
+    """Values of the booking templates (no secret: never the check-in code)."""
+    guest = booking.guest
+    return {"reference": booking.reference, "title": booking.title,
+            "guest_name": guest.display_name if guest else ""}
+
+
+def _tell_guest(booking: Booking, kind: str) -> None:
+    """Notify the guest about their own booking; the link opens it in their trips."""
+    if booking.guest_id:
+        notify(booking.guest, kind, params=_notice_params(booking), link=f"/trips/{booking.id}")
+
+
+def _announce_new_booking(booking: Booking) -> None:
+    """
+    Tell each side about a new booking, each in its own words (BR-NTF-01).
+
+    A request: the guest hears it was sent and waits for the host
+    (``booking.request_sent``); the host team hears a guest is waiting for
+    an answer (``booking.requested``). An instant booking: the guest gets
+    ``booking.confirmed`` and the host team ``booking.received``.
+    """
+    pending = booking.status == BookingStatus.PENDING
+    _tell_guest(booking, "booking.request_sent" if pending else "booking.confirmed")
+    hosts = [p for p in _host_people(booking.host_account) if p.pk != booking.guest_id]
+    notify_many(hosts, "booking.requested" if pending else "booking.received",
+                params=_notice_params(booking), link="/host/bookings")
 
 
 def _time_text(value: time) -> str:
@@ -417,6 +462,7 @@ def create_booking(*, guest, quote_id) -> Booking:
     booking.save()
     _record_event(booking, "", actor=guest, role=ActorRole.GUEST)
     _announce_room_change(booking)
+    _announce_new_booking(booking)
     if instant:
         ledger.post_commission(host_account=host_account, booking_id=booking.id,
                                amount_minor=booking.commission_minor, reference=booking.reference)
@@ -451,6 +497,7 @@ def accept_booking(*, ctx, booking_id, actor) -> Booking:
     _transition(booking, BookingStatus.CONFIRMED, actor=actor, role=ActorRole.HOST, fields=("check_in_code",))
     ledger.post_commission(host_account=booking.host_account, booking_id=booking.id,
                            amount_minor=booking.commission_minor, reference=booking.reference)
+    _tell_guest(booking, "booking.confirmed")
     return booking
 
 
@@ -470,6 +517,7 @@ def decline_booking(*, ctx, booking_id, actor, reason: str) -> Booking:
     _transition(booking, BookingStatus.DECLINED, actor=actor, role=ActorRole.HOST, note=reason,
                 fields=("decline_reason",))
     _announce_room_change(booking)
+    _tell_guest(booking, "booking.declined")
     return booking
 
 
@@ -1015,6 +1063,7 @@ def expire_pending_requests(now: datetime | None = None) -> int:
             _release(booking)
             _transition(booking, BookingStatus.EXPIRED, actor=None, role=ActorRole.SYSTEM)
             _announce_room_change(booking)
+            _tell_guest(booking, "booking.expired")
             count += 1
     return count
 

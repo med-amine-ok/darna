@@ -61,11 +61,6 @@
   "inboxErrorBody": "The service is not answering right now. Please try again in a moment.",
   "retry": "Try again",
   "hostEmptySubtitle": "When guests write to you about your listings or bookings, their messages will appear here.",
-  "contact": {
-    "messageHost": "Message host",
-    "messageGuest": "Message guest",
-    "failed": "We couldn't open the conversation. Try again."
-  },
   "viewProfileOf": "View the profile of {name}",
   "viewHostProfile": "Host profile",
   "viewGuestProfile": "Guest profile"

@@ -279,7 +279,9 @@ export default function StaysListClient() {
             <div className="text-xs text-primary-600 flex items-center gap-1.5 mt-0.5 min-w-0 whitespace-nowrap">
               <span dir="ltr">{row.formattedId || `#H${row.id.replace("lst_", "").padStart(5, "0")}`}</span>
               <span aria-hidden="true">•</span>
-              <span className="capitalize truncate">{row.propertyType}</span>
+              <span className="capitalize truncate">
+                {t.has(`propertyTypeLabels.${row.propertyType}`) ? t(`propertyTypeLabels.${row.propertyType}`) : row.propertyType}
+              </span>
             </div>
           </div>
         </div>

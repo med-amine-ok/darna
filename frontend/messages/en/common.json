@@ -69,5 +69,10 @@
     "body": "Our server was resting. Listings will appear here by themselves in a few seconds.",
     "slowTitle": "Still waking up",
     "slowBody": "This is taking longer than usual. Reload the page in a moment."
+  },
+  "contact": {
+    "messageHost": "Message host",
+    "messageGuest": "Message guest",
+    "failed": "We couldn't open the conversation. Try again."
   }
 }

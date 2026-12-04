@@ -311,7 +311,7 @@ export function apiVerticalsFor(category: ListingVertical | undefined): string |
   return category;
 }
 
-const FUELS = ["petrol", "diesel", "electric", "hybrid"] as const;
+const FUELS = ["petrol", "diesel", "electric", "hybrid", "lpg"] as const;
 const fuelOf = (fuel: string | undefined): Listing["fuelType"] =>
   FUELS.includes(fuel as (typeof FUELS)[number]) ? (fuel as Listing["fuelType"]) : undefined;
 

@@ -28,6 +28,7 @@ export default async function HostDetailPage({
 
   const t = await getTranslations({ locale, namespace: "hostDetail" });
   const tHostTypes = await getTranslations({ locale, namespace: "hostTypes" });
+  const tStatus = await getTranslations({ locale, namespace: "status" });
   const tHostStatus = await getTranslations({ locale, namespace: "hostDetail.verificationStatuses" });
   const tProfile = await getTranslations({ locale, namespace: "userProfile" });
   const hostTypeLabel = tHostTypes.has(host.hostType) ? tHostTypes(host.hostType) : host.hostType;
@@ -189,7 +190,8 @@ export default async function HostDetailPage({
               <ul className="flex flex-wrap gap-2 text-[11px]">
                 {extras.requiredDocuments.map((d) => (
                   <li key={d.docType} className="px-2.5 py-1 rounded-full bg-darnaBg-100 text-primary-700">
-                    {d.label}: <strong>{d.status}</strong>
+                    {t.has(`docTypes.${d.docType}`) ? t(`docTypes.${d.docType}`) : d.label}:{" "}
+                    <strong>{tStatus.has(d.status) ? tStatus(d.status) : d.status}</strong>
                   </li>
                 ))}
               </ul>

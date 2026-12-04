@@ -40,7 +40,7 @@ export default function MessageButton({
   size = "md",
   ...rest
 }: MessageButtonProps) {
-  const t = useTranslations("messages.contact");
+  const t = useTranslations("common.contact");
   const router = useRouter();
   const errorText = useActionError();
   const openLogin = useLoginModal((s) => s.onOpen);

@@ -289,7 +289,7 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
                     {stay.title}
                   </h2>
                   <span className="px-2 py-0.5 text-xs bg-darnaBg-100 text-primary border border-primary/[0.12] rounded">
-                    {stay.propertyType}
+                    {t.has(`propertyTypeLabels.${stay.propertyType}`) ? t(`propertyTypeLabels.${stay.propertyType}`) : stay.propertyType}
                   </span>
                   <StatusPill status={stay.status} />
                 </div>

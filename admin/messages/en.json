@@ -258,7 +258,16 @@
     "processed": "Processed",
     "invited": "Invited",
     "failed": "Failed",
-    "pending_review": "Pending review"
+    "pending_review": "Pending review",
+    "open": "Open",
+    "in_progress": "In progress",
+    "resolved": "Resolved",
+    "declined": "Declined",
+    "expired": "Expired",
+    "submitted": "Submitted",
+    "removed": "Removed",
+    "paused": "Paused",
+    "missing": "Missing"
   },
   "roles": {
     "super_admin": "Super Admin",
@@ -1524,7 +1533,8 @@
       "after": "After",
       "noBefore": "No previous snapshot recorded",
       "noAfter": "No later state recorded"
-    }
+    },
+    "systemActor": "System"
   },
   "team": {
     "title": "Staff Team & Permissions",
@@ -1970,6 +1980,20 @@
       "rejected": "Rejected",
       "suspended": "Suspended",
       "banned": "Banned"
+    },
+    "docTypes": {
+      "national_id": "National ID card",
+      "passport": "Passport",
+      "property_proof": "Proof of ownership or lease",
+      "commercial_register": "Commerce register (RC)",
+      "tax_card_nif": "Tax card (NIF)",
+      "statistics_nis": "Statistics number (NIS)",
+      "tourism_licence": "Tourism licence",
+      "hotel_classification": "Hotel classification",
+      "operating_authorisation": "Operating authorisation",
+      "vehicle_registration": "Vehicle registration",
+      "vehicle_insurance": "Vehicle insurance",
+      "other": "Other document"
     }
   },
   "search": {
@@ -2605,6 +2629,35 @@
         "rejected": "Stay rejected. The host has been notified.",
         "changesRequested": "Request for more information sent to the owner."
       }
+    },
+    "propertyTypeLabels": {
+      "apartment": "Apartment",
+      "house": "House",
+      "villa": "Villa",
+      "studio": "Studio",
+      "traditional_house": "Traditional house",
+      "hotel": "Hotel",
+      "resort": "Resort",
+      "guest_house": "Guest house",
+      "hostel": "Hostel",
+      "car": "Car",
+      "suv_4x4": "4x4",
+      "van": "Van",
+      "activity": "Activity",
+      "beach": "Beach",
+      "mountain": "Mountain",
+      "city": "City",
+      "desert": "Desert",
+      "business": "Business",
+      "seaside": "Seaside",
+      "backpackers": "Backpackers",
+      "city_driving": "City driving",
+      "off_road": "Off-road",
+      "outdoor": "Outdoor",
+      "indoor": "Indoor",
+      "home": "Home",
+      "experience": "Experience",
+      "vehicle": "Vehicle"
     }
   },
   "stayWizard": {
@@ -4128,7 +4181,8 @@
       "ccp_transfer": "CCP transfer",
       "bank_transfer": "Bank transfer",
       "baridimob": "BaridiMob",
-      "cash_office": "Cash at the office"
+      "cash_office": "Cash at the office",
+      "gateway": "Online payment"
     },
     "cols": {
       "receipt": "Receipt",
@@ -4314,6 +4368,32 @@
       "reactivated": "{name} is active again",
       "restored": "{name} was restored",
       "actionFailed": "The action failed"
+    },
+    "listingKinds": {
+      "home": "Home",
+      "hotel": "Hotel",
+      "hostel": "Hostel",
+      "experience": "Experience",
+      "vehicle": "Vehicle"
+    },
+    "memberRoles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "manager": "Manager",
+      "agent": "Agent",
+      "guide": "Guide"
+    },
+    "caseKinds": {
+      "host_verification": "Host verification",
+      "listing_review": "Listing review",
+      "listing_revision": "Listing revision",
+      "trip_review": "Trip review",
+      "document": "Document",
+      "review_report": "Reported review",
+      "dispute": "Dispute",
+      "risk_flag": "Risk flag",
+      "legal_change": "Legal change",
+      "host_cancellations": "Host cancellations"
     }
   }
 }
