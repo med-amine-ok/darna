@@ -1,11 +1,15 @@
 """
 Shrink uploads before they are stored (keeps Cloudinary storage to the minimum).
 
-- Images (any accepted format: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF, BMP, TIFF)
-  are turned upright, reduced so the longest side is at most ``max_side``
-  pixels and re-encoded as WebP. Re-encoding drops every metadata block, GPS
-  included (BR-MED-01). Transparency is kept (logos). Animated GIFs keep
-  their first frame only.
+- Images (any accepted format: JPEG, PNG, WebP, HEIC/HEIF, AVIF, GIF, BMP,
+  TIFF, and SVG once made safe and rendered by :mod:`apps.media.svg`) are
+  turned upright, reduced (Lanczos) so the longest side is at most
+  ``max_side`` pixels and re-encoded as WebP without visible loss:
+  photos (JPEG, HEIC, AVIF, WebP) at a high quality, graphics (PNG, GIF,
+  BMP, TIFF, SVG) losslessly, unless lossless is far bigger than the high
+  quality version (then the "graphic" is really a photo). Re-encoding drops
+  every metadata block, GPS included (BR-MED-01). Transparency is kept
+  (logos). Animated GIFs keep their first frame only.
 - PDFs keep their pages and text: content streams are deflated, duplicate
   objects merged, embedded photos re-encoded at a lower JPEG quality and the
   document information (author, software) removed. When this does not make
@@ -24,7 +28,11 @@ logger = logging.getLogger(__name__)
 # Refuse images bigger than this many pixels (decompression bombs).
 MAX_IMAGE_PIXELS = 60_000_000
 # JPEG quality of the photos embedded in a PDF after compression.
-PDF_IMAGE_QUALITY = 70
+PDF_IMAGE_QUALITY = 80
+# Graphics (flat colours, text, transparency) are kept lossless...
+GRAPHIC_TYPES = {"image/png", "image/gif", "image/bmp", "image/tiff", "image/svg+xml"}
+# ...unless lossless is more than this many times the high quality lossy version.
+LOSSLESS_MAX_RATIO = 3.0
 
 
 @dataclass(frozen=True)
@@ -75,18 +83,40 @@ def open_image(data: bytes):
     return image.convert("RGBA" if has_alpha else "RGB")
 
 
-def encode_webp(image, quality: int) -> bytes:
+def encode_webp(image, quality: int, lossless: bool = False) -> bytes:
     """WebP bytes of ``image`` with no metadata (EXIF, XMP, ICC text chunks are not written)."""
     out = io.BytesIO()
-    image.save(out, format="WEBP", quality=quality, method=6)
+    if lossless:
+        image.save(out, format="WEBP", lossless=True, quality=100, method=6)
+    else:
+        image.save(out, format="WEBP", quality=quality, method=6)
     return out.getvalue()
 
 
-def compress_image(data: bytes, profile: ImageProfile) -> CompressedImage:
-    """Upright, resized to ``profile.max_side`` at most, WebP at ``profile.quality``."""
+def compress_image(data: bytes, profile: ImageProfile, source_mime: str | None = None) -> CompressedImage:
+    """
+    Upright, resized to ``profile.max_side`` at most, WebP without visible loss.
+
+    ``source_mime`` is the checked type of the upload: SVG is first made safe
+    and rendered at the final size; graphics are kept lossless when that is
+    reasonable (see the module notes).
+    """
+    from PIL import Image
+
+    if source_mime == "image/svg+xml":
+        from .svg import InvalidSvg, render_png
+
+        try:
+            data = render_png(data, profile.max_side)
+        except InvalidSvg as exc:
+            raise InvalidImage(str(exc)) from exc
     image = open_image(data)
-    image.thumbnail((profile.max_side, profile.max_side))
+    image.thumbnail((profile.max_side, profile.max_side), Image.Resampling.LANCZOS)
     encoded = encode_webp(image, profile.quality)
+    if source_mime in GRAPHIC_TYPES:
+        lossless = encode_webp(image, profile.quality, lossless=True)
+        if len(lossless) <= len(encoded) * LOSSLESS_MAX_RATIO:
+            encoded = lossless
     return CompressedImage(data=encoded, width=image.width, height=image.height, image=image)
 
 

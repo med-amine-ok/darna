@@ -36,18 +36,21 @@ from .scanning import CLEAN, get_scanner, sniff_mime
 from .storage import QUARANTINE, get_storage
 
 MB = 1024 * 1024
-# Every common picture format; SVG is refused on purpose (text that can carry scripts).
-# All of them are stored as WebP after compression (apps.media.compress).
+# Every common picture format, SVG included: an SVG is cleaned and rendered to
+# pixels (apps.media.svg), never stored or served as SVG. All of them are
+# stored as WebP after compression (apps.media.compress).
 IMAGE_TYPES = {
     "image/jpeg", "image/png", "image/webp", "image/heic", "image/avif",
-    "image/gif", "image/bmp", "image/tiff",
+    "image/gif", "image/bmp", "image/tiff", "image/svg+xml",
 }
 # BR-MED-01: photos up to 15 MB as sent (much smaller once stored).
 PHOTO_TYPES = IMAGE_TYPES
 PHOTO_MAX_BYTES = 15 * MB
-# BR-MED-02: documents (identity papers, host documents) as PDF or a picture, up to 10 MB, private.
-DOCUMENT_TYPES = IMAGE_TYPES | {"application/pdf"}
+# BR-MED-02: documents (identity papers, host documents) as PDF only, up to 10 MB, private.
+DOCUMENT_TYPES = {"application/pdf"}
 DOCUMENT_MAX_BYTES = 10 * MB
+# Evidence and message attachments: pictures or PDF, up to 10 MB, private.
+ATTACHMENT_TYPES = IMAGE_TYPES | {"application/pdf"}
 
 # purpose -> (allowed MIME types, max size, bucket)
 PURPOSE_RULES: dict[str, tuple[set[str], int, str]] = {
@@ -55,22 +58,23 @@ PURPOSE_RULES: dict[str, tuple[set[str], int, str]] = {
     MediaPurpose.AVATAR: (PHOTO_TYPES, PHOTO_MAX_BYTES, MediaBucket.PUBLIC),
     MediaPurpose.LOGO: (PHOTO_TYPES, PHOTO_MAX_BYTES, MediaBucket.PUBLIC),
     MediaPurpose.DOCUMENT: (DOCUMENT_TYPES, DOCUMENT_MAX_BYTES, MediaBucket.PRIVATE),
-    MediaPurpose.MESSAGE_ATTACHMENT: (DOCUMENT_TYPES, DOCUMENT_MAX_BYTES, MediaBucket.PRIVATE),
+    MediaPurpose.MESSAGE_ATTACHMENT: (ATTACHMENT_TYPES, DOCUMENT_MAX_BYTES, MediaBucket.PRIVATE),
 }
-# How far each kind of picture is shrunk before storage: longest side (px) and WebP quality.
-# Documents keep more pixels and quality so identity papers stay readable.
+# Longest side (px) and WebP quality of each kind of picture. Quality 90 looks
+# the same as the original; graphics are stored losslessly (apps.media.compress).
 IMAGE_PROFILES = {
-    MediaPurpose.LISTING_PHOTO: ImageProfile(max_side=2048, quality=80),
-    MediaPurpose.AVATAR: ImageProfile(max_side=800, quality=80),
-    MediaPurpose.LOGO: ImageProfile(max_side=1024, quality=85),
-    MediaPurpose.DOCUMENT: ImageProfile(max_side=2400, quality=85),
-    MediaPurpose.MESSAGE_ATTACHMENT: ImageProfile(max_side=2048, quality=80),
+    MediaPurpose.LISTING_PHOTO: ImageProfile(max_side=2560, quality=90),
+    MediaPurpose.AVATAR: ImageProfile(max_side=1024, quality=90),
+    MediaPurpose.LOGO: ImageProfile(max_side=1024, quality=92),
+    MediaPurpose.DOCUMENT: ImageProfile(max_side=3000, quality=90),
+    MediaPurpose.MESSAGE_ATTACHMENT: ImageProfile(max_side=2048, quality=90),
 }
 # Spellings some clients send for the same type.
 MIME_ALIASES = {
     "image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg", "image/x-png": "image/png",
     "image/heif": "image/heic", "image/heic-sequence": "image/heic", "image/heif-sequence": "image/heic",
     "image/x-ms-bmp": "image/bmp", "image/x-bmp": "image/bmp", "image/tif": "image/tiff",
+    "image/svg": "image/svg+xml", "text/svg+xml": "image/svg+xml",
 }
 # HEIC and AVIF share a container and some phones label one as the other: accept either.
 SAME_CONTAINER = {"image/heic", "image/avif"}
@@ -183,7 +187,7 @@ def _compress(asset: MediaAsset, data: bytes):
     if asset.mime_type == "application/pdf":
         return compress_pdf(data), None
     try:
-        result = compress_image(data, IMAGE_PROFILES[asset.purpose])
+        result = compress_image(data, IMAGE_PROFILES[asset.purpose], source_mime=asset.mime_type)
     except InvalidImage:
         return None
     asset.mime_type = "image/webp"
@@ -238,7 +242,7 @@ def complete_upload(user, media_id) -> MediaAsset:
     data = storage.read(QUARANTINE, asset.storage_key)
     if hashlib.sha256(data).hexdigest() != asset.sha256:
         _reject(asset, "hash_mismatch", storage)
-    elif not _same_type(sniff_mime(data[:32]), asset.mime_type):
+    elif not _same_type(sniff_mime(data[:4096]), asset.mime_type):
         _reject(asset, "file_type_mismatch", storage)
     else:
         asset.scan_result = get_scanner().scan(data)

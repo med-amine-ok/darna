@@ -218,7 +218,7 @@
     },
     "dropTitle": "Déposez vos photos ici, ou choisissez-les sur votre appareil",
     "dropHint": "Les photos sont vérifiées et compressées automatiquement. Vous pouvez aussi coller un lien ou choisir dans la photothèque. La première photo sert de couverture.",
-    "dropFilesNote": "Certains fichiers n'ont pas pu être ajoutés. Utilisez des photos (pas de SVG) de 15 Mo au maximum.",
+    "dropFilesNote": "Certains fichiers n'ont pas pu être ajoutés. Utilisez des images (JPEG, PNG, WebP, HEIC, SVG...) de 15 Mo au maximum.",
     "dropUnknownNote": "Cela ne ressemble pas à un lien d’image. Essayez de coller l’adresse de la photo.",
     "galleryLabel": "{count, plural, one {# photo} other {# photos}} dans votre galerie",
     "reorderHint": "Glissez pour réordonner, ou utilisez les flèches",

@@ -114,7 +114,7 @@
     "APPLICATION_INCOMPLETE": "Complete every required detail before sending your application.",
     "APPLICATION_LOCKED": "Your host account is already approved: this application can no longer be changed.",
     "INVALID_FIELDS": "Some details are not valid.",
-    "FILE_TYPE_NOT_ALLOWED": "This file type is not accepted. Use a photo (JPEG, PNG, WebP, HEIC...) or a PDF where documents are allowed. SVG files are not accepted.",
+    "FILE_TYPE_NOT_ALLOWED": "This file type is not accepted. Use a picture (JPEG, PNG, WebP, HEIC, SVG...) for photos, and a PDF for documents.",
     "FILE_TOO_LARGE": "This file is too large (at most {max} MB).",
     "UPLOADS_DISABLED": "File uploads are not available yet. Please try again later.",
     "UPLOAD_FAILED": "The file could not be sent. Check your connection and try again.",

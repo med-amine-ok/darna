@@ -88,11 +88,12 @@ def test_br_med_01_gps_and_metadata_removed(user_client, settings):
 
 
 def test_br_med_01_type_and_size_limits(user_client):
-    """SVG is never allowed (it can carry scripts); documents above 10 MB are refused (422)."""
-    svg = request_slot(user_client, b"<svg xmlns='http://www.w3.org/2000/svg'/>", mime="image/svg+xml", filename="a.svg")
-    assert svg.status_code == 422 and svg.json()["code"] == "file_type_not_allowed"
+    """Documents are PDF only; documents above 10 MB are refused (422)."""
     host, owner = individual_host()
     client = client_for(owner, host)
+    picture = client.post("/api/v1/media/uploads", {"purpose": "document", "filename": "id.jpg", "mime_type": "image/jpeg",
+                                                    "size_bytes": 1000, "sha256": "a" * 64}, format="json")
+    assert picture.status_code == 422 and picture.json()["code"] == "file_type_not_allowed"
     body = {"purpose": "document", "filename": "id.pdf", "mime_type": "application/pdf",
             "size_bytes": 11 * 1024 * 1024, "sha256": "a" * 64}
     big = client.post("/api/v1/media/uploads", body, format="json")

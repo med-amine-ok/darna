@@ -1688,6 +1688,16 @@ export default function BecomeHostFlow({
   const stepLabel = t("step", { current: currentStepNumber, total: flowTotal });
 
   const stepKey = isChoosingHostType ? "choose" : `${activeFlow}-${currentStepNumber}`;
+  // A new step starts at the top: after a long step (photos) the next, shorter one
+  // would otherwise sit above the screen, with only the sticky preview visible.
+  const firstStepRender = useRef(true);
+  useEffect(() => {
+    if (firstStepRender.current) {
+      firstStepRender.current = false;
+      return;
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [stepKey]);
   const mirror = isRtl ? -1 : 1;
   const stepVariants: Variants = {
     enter: (d: number) => ({ opacity: 0, x: d * mirror * 36 }),

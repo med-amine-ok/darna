@@ -22,7 +22,7 @@
     },
     "s2": {
       "title": "Your identity document",
-      "subtitle": "Give the number of your national ID card or passport, and upload a clear photo or scan of it."
+      "subtitle": "Give the number of your national ID card or passport, and upload a PDF of it."
     },
     "s3": {
       "title": "Where do you live?",
@@ -72,14 +72,14 @@
       "idType": "Choose the type of document.",
       "idNumber": "Enter the document number (at least 4 letters or digits).",
       "address": "Choose your wilaya and commune and enter your street address.",
-      "idFile": "Upload a photo or PDF of your ID document."
+      "idFile": "Upload a PDF of your ID document."
     },
     "send": "Send my application",
     "sending": "Sending...",
     "sentTitle": "Application sent",
     "sentNote": "Your account is pending review. We will notify you when it is approved; you can then create your first listing from your host space.",
-    "idFile": "Photo or scan of the document",
-    "idFileHelp": "Both sides of an ID card, or the photo page of a passport, in one photo or PDF. Only the BLADUS team can open it.",
+    "idFile": "PDF of the document",
+    "idFileHelp": "Both sides of an ID card, or the photo page of a passport, in one PDF. Only the BLADUS team can open it.",
     "idFileUploaded": "Document received",
     "idFileUploadedName": "Document received: {name}",
     "idFileRejected": "The team could not accept this document. Please upload a new one."

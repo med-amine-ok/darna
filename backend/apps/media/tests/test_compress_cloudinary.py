@@ -1,4 +1,4 @@
-"""Compression before storage, every picture format but SVG, and the Cloudinary backend (no network)."""
+"""Compression before storage, every picture format, and the Cloudinary backend (no network)."""
 
 import io
 import os
@@ -51,7 +51,7 @@ def stored(media: dict) -> tuple[MediaAsset, bytes]:
     ("TIFF", "image/tiff"), ("WEBP", "image/webp"), ("AVIF", "image/avif"),
 ])
 def test_every_picture_format_is_accepted_and_stored_as_webp(user_client, fmt, mime):
-    """Any common picture format (SVG aside) is accepted and stored as WebP."""
+    """Any common picture format is accepted and stored as WebP (SVG: see test_svg.py)."""
     data = picture(fmt, size=(640, 480))
     media = full_upload(user_client, data, mime=mime, filename=f"p.{fmt.lower()}")
     assert media["status"] == "ready", media
@@ -71,21 +71,21 @@ def test_heic_from_phones_is_accepted(user_client):
 
 
 def test_large_photo_is_resized_and_compressed_before_storage(user_client):
-    """A 3 MB+ photo (above Django's 2.5 MB body limit) passes, shrinks to 2048 px and far fewer bytes."""
+    """A 3 MB+ photo (above Django's 2.5 MB body limit) passes, shrinks to 2560 px and far fewer bytes."""
     data = picture("PNG", size=(3000, 1500), noise=True)
     assert len(data) > 3 * 1024 * 1024
     media = full_upload(user_client, data, mime="image/png", filename="big.png")
     asset, content = stored(media)
-    assert (asset.width, asset.height) == (2048, 1024)
+    assert (asset.width, asset.height) == (2560, 1280)
     assert asset.original_size_bytes == len(data)
     assert asset.size_bytes == len(content) < len(data) / 3
 
 
 def test_avatar_is_smaller_than_listing_photo(user_client):
-    """Profile pictures are capped at 800 px."""
+    """Profile pictures are capped at 1024 px."""
     media = full_upload(user_client, picture("JPEG"), purpose="avatar", filename="me.jpg")
     asset, _ = stored(media)
-    assert max(asset.width, asset.height) == 800
+    assert max(asset.width, asset.height) == 1024
 
 
 def test_logo_keeps_transparency(user_client):
@@ -96,14 +96,10 @@ def test_logo_keeps_transparency(user_client):
     assert Image.open(io.BytesIO(content)).mode == "RGBA"
 
 
-def test_identity_document_picture_and_pdf_are_private_and_compressed():
-    """A host's identity photo and PDF are private; the photo keeps enough pixels to stay readable."""
+def test_identity_document_pdf_is_private_and_compressed():
+    """A host's identity PDF is private and recompressed (documents are PDF only)."""
     host, owner = individual_host()
     client = client_for(owner, host)
-    photo = full_upload(client, picture("JPEG", size=(4000, 3000)), purpose="document", filename="id.jpg")
-    asset, _ = stored(photo)
-    assert asset.bucket == "private" and max(asset.width, asset.height) == 2400
-
     pdf_bytes = picture("PDF", size=(1500, 1000), noise=True)
     pdf = full_upload(client, pdf_bytes, purpose="document", mime="application/pdf", filename="id.pdf")
     asset, content = stored(pdf)

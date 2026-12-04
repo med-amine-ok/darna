@@ -218,7 +218,7 @@
     },
     "dropTitle": "Drop your photos here, or choose them from your device",
     "dropHint": "Photos are checked and compressed automatically. You can also paste a link or pick from the library. The first photo is your cover.",
-    "dropFilesNote": "Some files could not be added. Use photos (not SVG) of at most 15 MB.",
+    "dropFilesNote": "Some files could not be added. Use pictures (JPEG, PNG, WebP, HEIC, SVG...) of at most 15 MB.",
     "dropUnknownNote": "That did not look like an image link. Try pasting the photo address instead.",
     "galleryLabel": "{count, plural, one {# photo} other {# photos}} in your gallery",
     "reorderHint": "Drag to reorder, or use the arrows",

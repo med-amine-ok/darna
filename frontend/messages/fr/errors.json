@@ -114,7 +114,7 @@
     "APPLICATION_INCOMPLETE": "Complétez toutes les informations obligatoires avant d'envoyer votre candidature.",
     "APPLICATION_LOCKED": "Votre compte hôte est déjà approuvé : cette candidature ne peut plus être modifiée.",
     "INVALID_FIELDS": "Certaines informations ne sont pas valides.",
-    "FILE_TYPE_NOT_ALLOWED": "Ce type de fichier n'est pas accepté. Utilisez une photo (JPEG, PNG, WebP, HEIC...) ou un PDF là où les documents sont acceptés. Les fichiers SVG ne sont pas acceptés.",
+    "FILE_TYPE_NOT_ALLOWED": "Ce type de fichier n'est pas accepté. Utilisez une image (JPEG, PNG, WebP, HEIC, SVG...) pour les photos, et un PDF pour les documents.",
     "FILE_TOO_LARGE": "Ce fichier est trop lourd ({max} Mo au maximum).",
     "UPLOADS_DISABLED": "L'envoi de fichiers n'est pas encore disponible. Réessayez plus tard.",
     "UPLOAD_FAILED": "Le fichier n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.",

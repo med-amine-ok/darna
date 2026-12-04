@@ -22,7 +22,7 @@
     },
     "s2": {
       "title": "Votre pièce d'identité",
-      "subtitle": "Indiquez le numéro de votre carte nationale ou de votre passeport, et envoyez-en une photo ou un scan net."
+      "subtitle": "Indiquez le numéro de votre carte d'identité nationale ou de votre passeport, et envoyez-en un PDF."
     },
     "s3": {
       "title": "Où habitez-vous ?",
@@ -72,14 +72,14 @@
       "idType": "Choisissez le type de pièce.",
       "idNumber": "Saisissez le numéro de la pièce (au moins 4 lettres ou chiffres).",
       "address": "Choisissez votre wilaya et votre commune et saisissez votre adresse.",
-      "idFile": "Envoyez une photo ou un PDF de votre pièce d'identité."
+      "idFile": "Envoyez un PDF de votre pièce d'identité."
     },
     "send": "Envoyer ma candidature",
     "sending": "Envoi...",
     "sentTitle": "Candidature envoyée",
     "sentNote": "Votre compte est en attente de validation. Nous vous préviendrons dès son approbation ; vous pourrez alors créer votre première annonce depuis votre espace hôte.",
-    "idFile": "Photo ou scan du document",
-    "idFileHelp": "Les deux faces de la carte d'identité, ou la page photo du passeport, en une photo ou un PDF. Seule l'équipe BLADUS peut l'ouvrir.",
+    "idFile": "PDF du document",
+    "idFileHelp": "Les deux faces de la carte d'identité, ou la page photo du passeport, en un seul PDF. Seule l'équipe BLADUS peut l'ouvrir.",
     "idFileUploaded": "Document reçu",
     "idFileUploadedName": "Document reçu : {name}",
     "idFileRejected": "L'équipe n'a pas pu accepter ce document. Merci d'en envoyer un nouveau."

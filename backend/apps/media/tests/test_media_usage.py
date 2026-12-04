@@ -150,8 +150,8 @@ def test_solo_application_needs_an_uploaded_id_document(django_capture_on_commit
     missing = client.put(url, {**body, "submit": True}, format="json")
     assert missing.status_code == 422 and "id_document_media_id" in missing.json()["errors"]
 
-    first = full_upload(client, jpeg((2000, 1300)), purpose="document", filename="id.jpg",
-                        HTTP_X_HOST_ACCOUNT=host_account_id)
+    first = full_upload(client, PDF + b"\n% first scan\n", purpose="document", mime="application/pdf",
+                        filename="id-old.pdf", HTTP_X_HOST_ACCOUNT=host_account_id)
     second = full_upload(client, PDF, purpose="document", mime="application/pdf", filename="id.pdf",
                          HTTP_X_HOST_ACCOUNT=host_account_id)
     client.put(url, {**body, "id_document_media_id": first["id"]}, format="json")

@@ -12,7 +12,10 @@ export const WORKSPACE_PURPOSES: readonly UploadPurpose[] = ["listing_photo", "l
 
 const MB = 1024 * 1024;
 
-/** Every common picture format; SVG is never accepted (it can carry scripts). */
+/**
+ * Every common picture format, SVG included: the server cleans an SVG and
+ * turns it into a normal picture, it is never stored or shown as SVG.
+ */
 export const IMAGE_TYPES = [
   "image/jpeg",
   "image/png",
@@ -23,15 +26,28 @@ export const IMAGE_TYPES = [
   "image/gif",
   "image/bmp",
   "image/tiff",
+  "image/svg+xml",
 ];
-const DOCUMENT_TYPES = [...IMAGE_TYPES, "application/pdf"];
+/** Identity papers and host documents: PDF only. */
+const DOCUMENT_TYPES = ["application/pdf"];
+/** Dispute evidence and message attachments: pictures or PDF. */
+const ATTACHMENT_TYPES = [...IMAGE_TYPES, "application/pdf"];
 
 /** `accept` attribute of file inputs. */
-export const IMAGE_ACCEPT = [...IMAGE_TYPES, ".heic", ".heif", ".avif"].join(",");
-export const DOCUMENT_ACCEPT = [...DOCUMENT_TYPES, ".heic", ".heif", ".avif", ".pdf"].join(",");
+export const IMAGE_ACCEPT = [...IMAGE_TYPES, ".heic", ".heif", ".avif", ".svg"].join(",");
+export const DOCUMENT_ACCEPT = [...DOCUMENT_TYPES, ".pdf"].join(",");
+export const ATTACHMENT_ACCEPT = [...ATTACHMENT_TYPES, ".heic", ".heif", ".avif", ".svg", ".pdf"].join(",");
+
+function typesFor(purpose: UploadPurpose): string[] {
+  if (purpose === "document") return DOCUMENT_TYPES;
+  if (purpose === "message_attachment") return ATTACHMENT_TYPES;
+  return IMAGE_TYPES;
+}
 
 export function acceptFor(purpose: UploadPurpose): string {
-  return purpose === "document" || purpose === "message_attachment" ? DOCUMENT_ACCEPT : IMAGE_ACCEPT;
+  if (purpose === "document") return DOCUMENT_ACCEPT;
+  if (purpose === "message_attachment") return ATTACHMENT_ACCEPT;
+  return IMAGE_ACCEPT;
 }
 
 export function maxBytesFor(purpose: UploadPurpose): number {
@@ -51,6 +67,7 @@ const EXTENSION_TYPES: Record<string, string> = {
   bmp: "image/bmp",
   tif: "image/tiff",
   tiff: "image/tiff",
+  svg: "image/svg+xml",
   pdf: "application/pdf",
 };
 
@@ -58,6 +75,7 @@ const EXTENSION_TYPES: Record<string, string> = {
 export function mimeOf(file: { name: string; type: string }): string {
   const type = (file.type || "").toLowerCase();
   if (type === "image/heif") return "image/heic";
+  if (type === "image/svg" || type === "text/svg+xml") return "image/svg+xml";
   if (type && type !== "application/octet-stream") return type;
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   return EXTENSION_TYPES[ext] ?? type;
@@ -69,8 +87,7 @@ export function checkFile(
   purpose: UploadPurpose
 ): "FILE_TYPE_NOT_ALLOWED" | "FILE_TOO_LARGE" | null {
   const mime = mimeOf(file);
-  const allowed = purpose === "document" || purpose === "message_attachment" ? DOCUMENT_TYPES : IMAGE_TYPES;
-  if (!allowed.includes(mime) || mime.includes("svg")) return "FILE_TYPE_NOT_ALLOWED";
+  if (!typesFor(purpose).includes(mime)) return "FILE_TYPE_NOT_ALLOWED";
   if (file.size > maxBytesFor(purpose)) return "FILE_TOO_LARGE";
   return null;
 }

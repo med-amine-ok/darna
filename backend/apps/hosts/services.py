@@ -1411,7 +1411,7 @@ def save_individual_application(user, data: dict, *, submit: bool, ip: str | Non
             host_account=account, doc_type__in=ID_DOCUMENT_TYPES,
         ).exclude(status=DocumentStatus.REJECTED).exists()
         if not has_id_document:
-            problems["id_document_media_id"] = ["Upload a photo or PDF of your ID document."]
+            problems["id_document_media_id"] = ["Upload a PDF of your ID document."]
         if problems:
             raise DomainError("Complete your details before sending them.", code="application_incomplete",
                               status_code=422, errors=problems)

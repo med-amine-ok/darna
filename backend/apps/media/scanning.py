@@ -117,7 +117,8 @@ def sniff_mime(head: bytes) -> str | None:
     Real type of a file from its first bytes, so a renamed file cannot pass (BR-MED-01, BR-MED-02).
 
     Returns one of the MIME types we accept, or ``None`` when unknown. SVG is
-    text (it can carry scripts), so it is never recognised and always refused.
+    recognised from its markup (give the first few KB); it is cleaned and
+    rendered to pixels before storage (apps.media.svg), never kept as SVG.
     """
     if head.startswith(b"\xff\xd8\xff"):
         return "image/jpeg"
@@ -137,4 +138,8 @@ def sniff_mime(head: bytes) -> str | None:
         return "image/tiff"
     if head.startswith(b"%PDF-"):
         return "application/pdf"
+    from .svg import looks_like_svg
+
+    if looks_like_svg(head):
+        return "image/svg+xml"
     return None
