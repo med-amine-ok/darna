@@ -35,7 +35,10 @@ export function HostDocumentsList({ documents }: { documents: HostDocument[] }) 
   const [rejecting, setRejecting] = useState<string | null>(null);
 
   const open = async (doc: HostDocument) => {
-    const win = window.open("", "_blank", "noopener,noreferrer");
+    // The tab opens during the click (later, popup blockers stop it). Not "noopener": with it
+    // window.open returns null, the tab stays blank and the second open is blocked.
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
     try {
       const res = unwrap(await getDocumentUrl(doc.id));
       if (win) win.location.href = res.url;

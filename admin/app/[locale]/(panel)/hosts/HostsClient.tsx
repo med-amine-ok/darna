@@ -55,6 +55,7 @@ import {
   getDocumentUrl,
   approveDocument,
   rejectDocument,
+  getHostById,
 } from "@/lib/actions/hosts";
 import { Link } from "@/navigation";
 import { rechargeWallet } from "@/lib/actions/finance";
@@ -305,6 +306,12 @@ export default function HostsClient({
   const openDetail = (h: Host) => {
     setDetailHost(h);
     setOverrideRateInput(h.commissionRate);
+    // The list has no documents: load the full host (documents, checklist) for the drawer.
+    void getHostById(h.id).then((res) => {
+      if (!res.ok || !res.data) return;
+      const full = res.data;
+      setDetailHost((current) => (current?.id === h.id ? { ...current, documents: full.documents } : current));
+    });
   };
 
   // Actions
@@ -419,7 +426,10 @@ export default function HostsClient({
 
   // KYC documents open through a 5-minute signed link (each view is audited by the backend).
   const openDocument = async (documentId: string) => {
-    const win = window.open("", "_blank", "noopener,noreferrer");
+    // The tab opens during the click (later, popup blockers stop it). Not "noopener": with it
+    // window.open returns null, the tab stays blank and the second open is blocked.
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
     try {
       const res = unwrap(await getDocumentUrl(documentId));
       if (win) win.location.href = res.url;

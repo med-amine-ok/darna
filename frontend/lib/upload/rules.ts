@@ -74,14 +74,55 @@ const EXTENSION_TYPES: Record<string, string> = {
   pdf: "application/pdf",
 };
 
-/** MIME type of a picked file; some phones send HEIC with an empty type, so the extension decides then. */
+/** Other names browsers and phones give to the accepted types (mirrors backend MIME_ALIASES). */
+const MIME_ALIASES: Record<string, string> = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/x-png": "image/png",
+  "image/heif": "image/heic",
+  "image/heic-sequence": "image/heic",
+  "image/heif-sequence": "image/heic",
+  "image/x-ms-bmp": "image/bmp",
+  "image/x-bmp": "image/bmp",
+  "image/tif": "image/tiff",
+  "image/svg": "image/svg+xml",
+  "text/svg+xml": "image/svg+xml",
+  "application/x-pdf": "application/pdf",
+};
+
+/** MIME type of a picked file from its label; some phones send an empty type, so the extension decides then. */
 export function mimeOf(file: { name: string; type: string }): string {
-  const type = (file.type || "").toLowerCase();
-  if (type === "image/heif") return "image/heic";
-  if (type === "image/svg" || type === "text/svg+xml") return "image/svg+xml";
+  const raw = (file.type || "").split(";")[0].trim().toLowerCase();
+  const type = MIME_ALIASES[raw] ?? raw;
   if (type && type !== "application/octet-stream") return type;
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   return EXTENSION_TYPES[ext] ?? type;
+}
+
+/**
+ * Real type of a file from its first bytes (mirrors backend scanning.sniff_mime),
+ * or null when unknown. Phones often label photos wrongly (`image/jpg`, no type
+ * at all from a gallery app, a HEIC photo named .jpg), and the server compares
+ * the label with the content, so the content decides.
+ */
+export function sniffMime(head: Uint8Array): string | null {
+  const ascii = (from: number, to: number) => String.fromCharCode.apply(null, Array.from(head.subarray(from, to)));
+  const starts = (...bytes: number[]) => bytes.every((b, i) => head[i] === b);
+  if (starts(0xff, 0xd8, 0xff)) return "image/jpeg";
+  if (starts(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "image/webp";
+  if (ascii(4, 8) === "ftyp") {
+    const brand = ascii(8, 12);
+    if (brand === "avif" || brand === "avis") return "image/avif";
+    if (["heic", "heix", "hevc", "hevx", "heim", "heis", "mif1", "msf1"].includes(brand)) return "image/heic";
+  }
+  if (ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a") return "image/gif";
+  if (ascii(0, 2) === "BM") return "image/bmp";
+  if (starts(0x49, 0x49, 0x2a, 0x00) || starts(0x4d, 0x4d, 0x00, 0x2a)) return "image/tiff";
+  if (ascii(0, 5) === "%PDF-") return "application/pdf";
+  const text = new TextDecoder("utf-8", { fatal: false }).decode(head).replace(/^\uFEFF/, "");
+  if (/^\s*(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(text)) return "image/svg+xml";
+  return null;
 }
 
 /** null when the file may be sent for `purpose`, else the error code to show. */

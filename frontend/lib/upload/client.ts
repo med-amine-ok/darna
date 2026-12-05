@@ -3,12 +3,12 @@
 import { useCallback, useRef, useState } from "react";
 import { completeUploadAction, startUploadAction } from "@/app/actions/media";
 import { actionFail, type ActionResult } from "@/lib/action-result";
-import { checkFile, maxBytesFor, mimeOf, type UploadPurpose, type UploadedMedia } from "./rules";
+import { checkFile, maxBytesFor, mimeOf, sniffMime, type UploadPurpose, type UploadedMedia } from "./rules";
 
 /**
  * Upload one file (BR-MED-01, BR-MED-02):
  *
- * 1. quick checks here (type, size; SVG never accepted);
+ * 1. quick checks here (real type read from the first bytes, size);
  * 2. SHA-256 of the file, so the server can tell it arrived intact;
  * 3. startUploadAction opens a slot (server side, with the session);
  * 4. the browser sends the raw file to the signed slot address, with progress;
@@ -24,7 +24,14 @@ export async function uploadFile(
   purpose: UploadPurpose,
   options: { hostAccountId?: string | null; onProgress?: (percent: number) => void; signal?: AbortSignal } = {}
 ): Promise<ActionResult<UploadedMedia>> {
-  const problem = checkFile(file, purpose);
+  // The content decides the type: phones often send a wrong or empty label.
+  let mimeType = mimeOf(file);
+  try {
+    mimeType = sniffMime(new Uint8Array(await file.slice(0, 4096).arrayBuffer())) ?? mimeType;
+  } catch {
+    // unreadable here: keep the label, the server checks the content anyway
+  }
+  const problem = checkFile({ name: file.name, type: mimeType, size: file.size }, purpose);
   if (problem === "FILE_TOO_LARGE") {
     return actionFail("FILE_TOO_LARGE", { max: Math.round(maxBytesFor(purpose) / (1024 * 1024)) });
   }
@@ -36,7 +43,6 @@ export async function uploadFile(
   } catch {
     return actionFail("UPLOAD_FAILED");
   }
-  const mimeType = mimeOf(file);
   const slot = await startUploadAction({
     purpose,
     filename: file.name,
