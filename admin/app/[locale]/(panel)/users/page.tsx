@@ -16,8 +16,8 @@ export default async function UsersPage({
   if (denied) return denied;
 
   const status = typeof searchParams.status === "string" ? searchParams.status : "all";
-  // Users = travelers only; hosts (individuals, agencies) are on the Hosts page.
-  const role = "guest";
+  // Every person: travelers and hosts alike (the role filter narrows it down).
+  const role = typeof searchParams.role === "string" ? searchParams.role : "all";
   const search = typeof searchParams.search === "string" ? searchParams.search : undefined;
 
   const admin = await getCurrentAdmin();
@@ -30,7 +30,7 @@ export default async function UsersPage({
 
   return (
     <div className="space-y-6">
-      <UsersClient initialData={data} initialStatus={status} initialRole={role} travelersOnly />
+      <UsersClient initialData={data} initialStatus={status} initialRole={role} />
       {requests && <DataRequestsPanel initialRows={requests.rows} />}
     </div>
   );

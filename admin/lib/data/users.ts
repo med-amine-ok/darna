@@ -68,12 +68,23 @@ async function statusFacets(isHost?: boolean): Promise<Record<string, number>> {
   }
 }
 
+/** How many travelers (people without a host account), for the "Travelers" card of the full list. */
+async function guestCount(): Promise<number | undefined> {
+  try {
+    const res = await api<{ count: number }>("/admin/users", { query: { is_host: false, page_size: 1 } });
+    return res.count;
+  } catch (error) {
+    logReadError("admin users guest count", error);
+    return undefined;
+  }
+}
+
 export async function listUsers(params: UserFilterParams = {}): Promise<PaginatedResult<GuestUser>> {
   const page = params.page || 1;
   const pageSize = params.pageSize || 12;
   const ordering = `${params.sortOrder === "asc" ? "" : "-"}${params.sortBy || "joined"}`;
   try {
-    const [result, status] = await Promise.all([
+    const [result, status, guests] = await Promise.all([
       fetchPage<ApiAdminUser, GuestUser>("/admin/users", toGuestUser, {
         page,
         pageSize,
@@ -91,8 +102,9 @@ export async function listUsers(params: UserFilterParams = {}): Promise<Paginate
         },
       }),
       statusFacets(roleQuery(params.role)),
+      guestCount(),
     ]);
-    return { ...result, facets: { status } };
+    return { ...result, facets: guests === undefined ? { status } : { status, role: { guest: guests } } };
   } catch (error) {
     logReadError("admin users", error);
     return { ...emptyPage<GuestUser>(page, pageSize), facets: {} };
