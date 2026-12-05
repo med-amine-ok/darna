@@ -42,8 +42,21 @@
     "name": "Nom de l’agence",
     "license": "Numéro d’agrément",
     "email": "E-mail professionnel",
-    "category": "Catégorie"
+    "category": "Catégorie",
+    "documents": "Documents",
+    "documentsCount": "{count} sur {total} prêts à envoyer"
   },
   "verificationTitle": "Avis de vérification",
-  "success": "Agence enregistrée ! Elle est en attente de vérification, vous pouvez commencer à configurer votre espace."
+  "success": "Agence enregistrée ! Elle est en attente de vérification, vous pouvez commencer à configurer votre espace.",
+  "docs": {
+    "title": "Les documents de votre agence",
+    "subtitle": "Ajoutez les trois documents que l'équipe BLADUS vérifie avant d'approuver une agence. Chacun en PDF.",
+    "picked": "Prêt à envoyer : {name}",
+    "missing": "Ajoutez ces documents (PDF) pour continuer : {list}.",
+    "privateTitle": "Gardés privés",
+    "privateBody": "Seule l'équipe BLADUS peut ouvrir ces fichiers. Ils sont envoyés quand vous enregistrez votre agence, à la dernière étape.",
+    "sent": "Vos documents ont été envoyés. Notre équipe va les vérifier.",
+    "sendFailed": "{count, plural, one {# document n'a pas pu être envoyé} other {# documents n'ont pas pu être envoyés}}. Renvoyez-le ci-dessous.",
+    "sending": "Envoi de vos documents..."
+  }
 }

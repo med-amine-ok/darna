@@ -55,11 +55,13 @@ import type { HostType, OnboardingStepConfig } from "@/types";
 import DynamicStepFields from "./DynamicStepFields";
 import {
   BrandAlertCircleIcon,
+  BrandCheckCircleIcon,
   BrandChevronLeftIcon,
   BrandChevronRightIcon,
   BrandPinIcon,
   BrandShieldIcon,
   BrandSparklesIcon,
+  BrandUploadIcon,
   BrandUsersIcon,
 } from "@/components/icons";
 import {
@@ -114,7 +116,9 @@ import {
   labelClass,
 } from "./onboarding/ui";
 import { useActionError } from "@/hook/useActionError";
-import { useGalleryUploads, useUpload } from "@/lib/upload/client";
+import { uploadFile, useGalleryUploads, useUpload } from "@/lib/upload/client";
+import { checkFile, DOCUMENT_ACCEPT } from "@/lib/upload/rules";
+import { addHostDocumentAction } from "@/app/actions/host-documents";
 import HostDocumentsPanel from "@/components/upload/HostDocumentsPanel";
 
 /** Documents the BLADUS team checks before an agency is approved (backend REQUIRED_DOCUMENTS). */
@@ -188,7 +192,7 @@ type StepError = { message: string; fields: string[] };
 
 const HOTEL_STEPS = 7;
 const HOSTEL_STEPS = 7;
-const AGENCY_STEPS = 5;
+const AGENCY_STEPS = 6;
 
 const cardClass = "rounded-3xl bg-white p-5 shadow-e1 sm:p-6";
 
@@ -782,6 +786,11 @@ export default function BecomeHostFlow({
   const [agencyNextSteps, setAgencyNextSteps] = useState(false);
   // Workspace of the agency just registered: its documents are sent from the success screen.
   const [agencyAccountId, setAgencyAccountId] = useState<string | null>(null);
+  // PDFs picked in the documents step; they are sent once the agency exists (uploads need its workspace).
+  const [agencyDocFiles, setAgencyDocFiles] = useState<Record<string, File>>({});
+  const agencyDocInput = useRef<HTMLInputElement>(null);
+  const agencyDocTarget = useRef<string | null>(null);
+  const [sendingAgencyDocs, setSendingAgencyDocs] = useState(false);
 
   /** Runs a server action, then shows the celebration and continues to the workspace. */
   const submitWith = async (
@@ -1104,6 +1113,39 @@ export default function BecomeHostFlow({
     await submitListing(listing, confirmRef.current);
   };
 
+  /** Picked agency PDFs: upload each into the new workspace and attach it as a document to check. */
+  const sendAgencyDocuments = async (hostAccountId: string) => {
+    const picked = AGENCY_DOCUMENTS.filter((docType) => agencyDocFiles[docType]);
+    if (!picked.length) return;
+    setSendingAgencyDocs(true);
+    let failed = 0;
+    try {
+      for (const docType of picked) {
+        const uploaded = await uploadFile(agencyDocFiles[docType], "document", { hostAccountId });
+        const added = uploaded.ok ? await addHostDocumentAction(docType, uploaded.data.id) : uploaded;
+        if (!added.ok) failed += 1;
+      }
+    } finally {
+      setSendingAgencyDocs(false);
+    }
+    if (failed) toast.error(tAgency("docs.sendFailed", { count: failed }));
+    else toast.success(tAgency("docs.sent"));
+  };
+
+  /** A PDF chosen for one agency document (checked here, sent after registration). */
+  const pickAgencyDoc = (file: File) => {
+    const docType = agencyDocTarget.current;
+    agencyDocTarget.current = null;
+    if (!docType) return;
+    const problem = checkFile(file, "document");
+    if (problem) {
+      toast.error(errorText({ code: problem, params: problem === "FILE_TOO_LARGE" ? { max: 10 } : undefined }));
+      return;
+    }
+    setAgencyDocFiles((prev) => ({ ...prev, [docType]: file }));
+    setStepError(null);
+  };
+
   const handleRegisterAgency = async () => {
     const error = validateOrgFields({
       name: businessName,
@@ -1132,8 +1174,10 @@ export default function BecomeHostFlow({
       { autoRedirect: false },
     );
     if (ok) {
-      setAgencyAccountId(accountId);
       setAgencyNextSteps(true);
+      // The documents panel appears once the picked files are sent, so it lists them.
+      if (accountId) await sendAgencyDocuments(accountId);
+      setAgencyAccountId(accountId);
     }
   };
 
@@ -1445,6 +1489,15 @@ export default function BecomeHostFlow({
         });
         if (error) return setStepError(error);
       }
+      if (agencyStep === 3) {
+        const missing = AGENCY_DOCUMENTS.filter((docType) => !agencyDocFiles[docType]);
+        if (missing.length) {
+          return setStepError({
+            message: tAgency("docs.missing", { list: missing.map((d) => tSettings(`account.docs.${d}`)).join(", ") }),
+            fields: missing.map((d) => `doc_${d}`),
+          });
+        }
+      }
       setAgencyStep((prev) => prev + 1);
       return;
     }
@@ -1558,7 +1611,7 @@ export default function BecomeHostFlow({
 
   const progressPercent = isChoosingHostType
     ? 0
-    : Math.min(100, Math.round((currentStepNumber / (isSoloFlow ? SOLO_STEPS : activeStepsCount)) * 100));
+    : Math.min(100, Math.round((currentStepNumber / (isSoloFlow ? SOLO_STEPS : isAgencyFlow ? AGENCY_STEPS : activeStepsCount)) * 100));
 
   // Direction-aware step transitions: forward slides in from the reading end, back from the start.
   const position = isChoosingHostType ? 0 : currentStepNumber;
@@ -1922,6 +1975,11 @@ export default function BecomeHostFlow({
                     <Button type="button" variant="ghost" size="md" onClick={goToWorkspace}>
                       {t("complete.cta")}
                     </Button>
+                    {sendingAgencyDocs && (
+                      <p role="status" aria-live="polite" className="mt-4 text-body font-semibold text-primary-800">
+                        {tAgency("docs.sending")}
+                      </p>
+                    )}
                     {agencyAccountId && (
                       <div className="mt-6 w-full rounded-3xl border border-primary/[0.08] bg-white p-5 text-start shadow-e1 sm:p-6">
                         <HostDocumentsPanel
@@ -2583,6 +2641,73 @@ export default function BecomeHostFlow({
                         <>
                           <StepHeader
                             eyebrow={tAgency("eyebrow", { current: 3, total: AGENCY_STEPS })}
+                            title={tAgency("docs.title")}
+                            subtitle={tAgency("docs.subtitle")}
+                          />
+                          <div className={`space-y-4 ${cardClass}`}>
+                            <input
+                              ref={agencyDocInput}
+                              type="file"
+                              accept={DOCUMENT_ACCEPT}
+                              className="sr-only"
+                              tabIndex={-1}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = "";
+                                if (file) pickAgencyDoc(file);
+                                else agencyDocTarget.current = null;
+                              }}
+                            />
+                            <ul className="divide-y divide-primary/[0.08]">
+                              {AGENCY_DOCUMENTS.map((docType) => {
+                                const file = agencyDocFiles[docType];
+                                return (
+                                  <li
+                                    key={docType}
+                                    className={cn(
+                                      "flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between",
+                                      invalid(`doc_${docType}`) && "rounded-2xl bg-red-50/60 px-3",
+                                    )}
+                                  >
+                                    <div className="min-w-0">
+                                      <p className="text-body font-semibold text-primary-900">{tSettings(`account.docs.${docType}`)}</p>
+                                      {file ? (
+                                        <p className="mt-1 flex items-center gap-1.5 text-meta font-semibold text-olive-700">
+                                          <BrandCheckCircleIcon size={16} aria-hidden="true" />
+                                          <span className="truncate">{tAgency("docs.picked", { name: file.name })}</span>
+                                        </p>
+                                      ) : (
+                                        <p className="mt-1 text-meta text-primary-500">{tUploads("documentTypes", { max: 10 })}</p>
+                                      )}
+                                    </div>
+                                    <Button
+                                      type="button"
+                                      size="sm"
+                                      variant={file ? "secondary" : "primary"}
+                                      leadingIcon={<BrandUploadIcon size={16} aria-hidden="true" />}
+                                      onClick={() => {
+                                        agencyDocTarget.current = docType;
+                                        agencyDocInput.current?.click();
+                                      }}
+                                      className="self-start sm:self-auto"
+                                    >
+                                      {file ? tUploads("replace") : tUploads("chooseFile")}
+                                    </Button>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                            <Notice icon={<BrandShieldIcon size={18} />} title={tAgency("docs.privateTitle")} tone="ochre">
+                              {tAgency("docs.privateBody")}
+                            </Notice>
+                          </div>
+                        </>
+                      )}
+
+                      {agencyStep === 4 && (
+                        <>
+                          <StepHeader
+                            eyebrow={tAgency("eyebrow", { current: 4, total: AGENCY_STEPS })}
                             title={tAgency("step3Title")}
                             subtitle={tAgency("step3Subtitle")}
                           />
@@ -2600,10 +2725,10 @@ export default function BecomeHostFlow({
                         </>
                       )}
 
-                      {agencyStep === 4 && (
+                      {agencyStep === 5 && (
                         <>
                           <StepHeader
-                            eyebrow={tAgency("eyebrow", { current: 4, total: AGENCY_STEPS })}
+                            eyebrow={tAgency("eyebrow", { current: 5, total: AGENCY_STEPS })}
                             title={tAgency("step4Title")}
                             subtitle={tAgency("step4Subtitle")}
                           />
@@ -2619,10 +2744,10 @@ export default function BecomeHostFlow({
                         </>
                       )}
 
-                      {agencyStep === 5 && (
+                      {agencyStep === 6 && (
                         <>
                           <StepHeader
-                            eyebrow={tAgency("eyebrow", { current: 5, total: AGENCY_STEPS })}
+                            eyebrow={tAgency("eyebrow", { current: 6, total: AGENCY_STEPS })}
                             title={tAgency("step5Title")}
                             subtitle={tAgency("step5Subtitle")}
                           />
@@ -2631,6 +2756,12 @@ export default function BecomeHostFlow({
                               <ReviewRow label={tAgency("review.name")}>{businessName || t("review.empty")}</ReviewRow>
                               <ReviewRow label={tAgency("review.license")}>{regNumber || t("review.empty")}</ReviewRow>
                               <ReviewRow label={tAgency("review.email")}>{businessEmail || t("review.empty")}</ReviewRow>
+                              <ReviewRow label={tAgency("review.documents")}>
+                                {tAgency("review.documentsCount", {
+                                  count: AGENCY_DOCUMENTS.filter((d) => agencyDocFiles[d]).length,
+                                  total: AGENCY_DOCUMENTS.length,
+                                })}
+                              </ReviewRow>
                             </dl>
                             <Notice icon={<BrandShieldIcon size={18} />} title={tAgency("verificationTitle")} tone="ochre">
                               {tAgency("verificationNotice")}

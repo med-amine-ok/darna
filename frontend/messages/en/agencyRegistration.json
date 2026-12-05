@@ -42,8 +42,21 @@
     "name": "Agency name",
     "license": "License number",
     "email": "Business email",
-    "category": "Category"
+    "category": "Category",
+    "documents": "Documents",
+    "documentsCount": "{count} of {total} ready to send"
   },
   "verificationTitle": "Verification notice",
-  "success": "Agency registered! It is pending verification, you can start setting up your workspace."
+  "success": "Agency registered! It is pending verification, you can start setting up your workspace.",
+  "docs": {
+    "title": "Your agency documents",
+    "subtitle": "Add the three documents the BLADUS team checks before approving an agency. Each one as a PDF.",
+    "picked": "Ready to send: {name}",
+    "missing": "Add these documents (PDF) to continue: {list}.",
+    "privateTitle": "Kept private",
+    "privateBody": "Only the BLADUS team can open these files. They are sent when you register your agency, at the last step.",
+    "sent": "Your documents were sent. Our team will review them.",
+    "sendFailed": "{count, plural, one {# document could not be sent} other {# documents could not be sent}}. Send it again below.",
+    "sending": "Sending your documents..."
+  }
 }
