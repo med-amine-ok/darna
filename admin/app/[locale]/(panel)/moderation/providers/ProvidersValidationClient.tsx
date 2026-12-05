@@ -42,10 +42,17 @@ import { DocumentTile } from "@/components/ui/DocumentTile";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { useLocale, useTranslations } from "next-intl";
-import { listHosts, approveHost, rejectHost, unsuspendHost } from "@/lib/actions/hosts";
+import {
+  listHosts,
+  approveHost,
+  rejectHost,
+  unsuspendHost,
+  getHostVerification,
+  getDocumentUrl,
+} from "@/lib/actions/hosts";
 import { unwrap } from "@/lib/actions/result";
 import { useCan } from "@/components/auth/AdminSessionProvider";
-import { Host } from "@/lib/types";
+import { Host, HostDocument } from "@/lib/types";
 import { WILAYAS, getWilayaLabel, type Wilaya } from "@/lib/utils/wilayas";
 import { canHostAction, MIN_REASON_LENGTH } from "@/lib/domain/transitions";
 import { formatDate, formatNumber, intlLocale } from "@/lib/utils/format";
@@ -191,11 +198,46 @@ export default function ProvidersValidationClient() {
   const selectedHost = data.find((h) => h.id === selectedHostId) || (data.length > 0 ? data[0] : null);
   const hostDisplayName = (h: Host) => h.businessName || h.ownerName;
 
+  // Documents the selected host really sent, with the checklist of its type (the list has none).
+  const [verification, setVerification] = useState<{
+    hostId: string;
+    documents: HostDocument[];
+    required: { docType: string; label: string; status: string }[];
+  } | null>(null);
+  const selectedId = selectedHost?.id ?? null;
+  useEffect(() => {
+    if (!selectedId) return;
+    let alive = true;
+    void getHostVerification(selectedId).then((res) => {
+      if (alive && res.ok && res.data) setVerification({ hostId: selectedId, ...res.data });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [selectedId]);
+  const shownVerification = verification && verification.hostId === selectedId ? verification : null;
+
+  /** Opens a document through a 5-minute signed link (each view is audited by the backend). */
+  const openDocument = async (doc: HostDocument) => {
+    // Opened during the click (later, popup blockers stop it); not "noopener", which returns null.
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
+    try {
+      const res = unwrap(await getDocumentUrl(doc.id));
+      if (win) win.location.href = res.url;
+      else window.open(res.url, "_blank", "noopener,noreferrer");
+    } catch (err) {
+      win?.close();
+      addToast({ title: tActions("actionFailed"), description: errMsg(err), variant: "danger" });
+    }
+  };
+  const TILE_STATUS = { approved: "valid", pending: "to_check", rejected: "rejected" } as const;
+
   // KPI Items
   const kpiItems: KpiCardItem[] = [
     {
       id: "under_review",
-      // Hosts cannot send their documents yet, so "applied" ones wait here too and can be approved.
+      // Hosts that applied (documents may still be on the way) wait here too, with those in review.
       value: (facets.status?.under_review ?? 0) + (facets.status?.applied ?? 0),
       label: t("kpi.underReview"),
       icon: <Clock className="w-5 h-5 text-amber-700" aria-hidden="true" />,
@@ -745,52 +787,58 @@ export default function ProvidersValidationClient() {
                       </p>
                     </div>
 
-                    {/* Documents checklist */}
+                    {/* Documents the host sent (real files, opened through a signed link) */}
                     <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="text-xs font-semibold text-primary">
-                          {t("panel.documentsProvided", { count: 4, total: 4 })}
-                        </h4>
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-[11px] font-semibold">
-                          <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
-                          <span>{t("panel.allDocumentsProvided")}</span>
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <DocumentTile
-                          id="doc_cin"
-                          title={t("docs.idCard")}
-                          type={t("docs.typeImage")}
-                          fileSize={t("docs.sizeMb", { size: formatNumber(2.4, locale) })}
-                          status="valid"
-                          onView={() => setSelectedDocToView({ title: t("docs.idCardFull"), url: "/assets/template.jpeg" })}
-                        />
-                        <DocumentTile
-                          id="doc_prop"
-                          title={t("docs.property")}
-                          type={t("docs.typePdf")}
-                          fileSize={t("docs.sizeMb", { size: formatNumber(1.1, locale) })}
-                          status="valid"
-                          onView={() => setSelectedDocToView({ title: t("docs.propertyFull"), url: "/assets/template.jpeg" })}
-                        />
-                        <DocumentTile
-                          id="doc_photos"
-                          title={t("docs.photos")}
-                          type={t("docs.files", { count: 12 })}
-                          fileSize={t("docs.sizeMb", { size: formatNumber(18, locale) })}
-                          status="valid"
-                          onView={() => setSelectedDocToView({ title: t("docs.photosFull"), url: "/assets/template.jpeg" })}
-                        />
-                        <DocumentTile
-                          id="doc_reglement"
-                          title={t("docs.rules")}
-                          type={t("docs.typePdf")}
-                          fileSize={t("docs.sizeKb", { size: formatNumber(540, locale) })}
-                          status="valid"
-                          onView={() => setSelectedDocToView({ title: t("docs.rules"), url: "/assets/template.jpeg" })}
-                        />
-                      </div>
+                      {(() => {
+                        if (!shownVerification) {
+                          return <p className="text-xs text-primary-600">{t("panel.documentsLoading")}</p>;
+                        }
+                        const { documents, required } = shownVerification;
+                        const sent = new Set(documents.filter((d) => d.status !== "rejected").map((d) => d.docType));
+                        const provided = required.filter((r) => sent.has(r.docType)).length;
+                        const missing = required.filter((r) => !documents.some((d) => d.docType === r.docType));
+                        return (
+                          <>
+                            <div className="flex items-center justify-between gap-2">
+                              <h4 className="text-xs font-semibold text-primary">
+                                {t("panel.documentsProvided", { count: provided, total: required.length })}
+                              </h4>
+                              {required.length > 0 && provided === required.length && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-100 text-secondary-800 text-[11px] font-semibold">
+                                  <Check className="w-3 h-3 stroke-[3]" aria-hidden="true" />
+                                  <span>{t("panel.allDocumentsProvided")}</span>
+                                </span>
+                              )}
+                            </div>
+                            {documents.length === 0 && missing.length === 0 ? (
+                              <p className="text-xs text-primary-600">{t("panel.noDocuments")}</p>
+                            ) : (
+                              <div className="grid grid-cols-2 gap-2">
+                                {documents.map((doc) => (
+                                  <DocumentTile
+                                    key={doc.id}
+                                    id={`doc_${doc.id}`}
+                                    title={doc.title}
+                                    type={t("docs.typePdf")}
+                                    fileSize={formatDate(doc.uploadedAt, locale)}
+                                    status={TILE_STATUS[doc.status]}
+                                    onView={can("kyc.view_documents") ? () => openDocument(doc) : undefined}
+                                  />
+                                ))}
+                                {missing.map((r) => (
+                                  <DocumentTile
+                                    key={`missing_${r.docType}`}
+                                    id={`missing_${r.docType}`}
+                                    title={r.label}
+                                    type={t("panel.notSent")}
+                                    status="missing"
+                                  />
+                                ))}
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                     </div>
 
                     {/* Quick profile actions */}

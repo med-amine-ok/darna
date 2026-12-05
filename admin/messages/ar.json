@@ -2208,7 +2208,10 @@
       "publicProfile": "عرض الملف الشخصي",
       "contactAction": "تواصل",
       "tabLoaded": "تم تحميل محتوى تبويب {tab}.",
-      "tabSynced": "جميع الوثائق متزامنة مع الملف."
+      "tabSynced": "جميع الوثائق متزامنة مع الملف.",
+      "documentsLoading": "جارٍ تحميل الوثائق...",
+      "noDocuments": "لم تُرسل أي وثيقة بعد.",
+      "notSent": "لم يُرسل"
     },
     "docs": {
       "idCard": "بطاقة التعريف",

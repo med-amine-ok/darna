@@ -578,10 +578,7 @@
     "subtitle": "Choose the category that matches your vehicle."
   },
   "agencyNext": {
-    "lead": "What would you like to publish first?",
-    "body": "Your agency workspace is ready. Send your documents below (PDF) so the BLADUS team can verify your agency. Agencies publish experiences and trips.",
-    "experience": "Create an experience",
-    "trip": "Create a trip"
+    "body": "Your agency workspace is ready. The BLADUS team will check your documents before approving your agency."
   },
   "pets": "Pets"
 }

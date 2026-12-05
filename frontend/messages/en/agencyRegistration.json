@@ -56,7 +56,7 @@
     "privateTitle": "Kept private",
     "privateBody": "Only the BLADUS team can open these files. They are sent when you register your agency, at the last step.",
     "sent": "Your documents were sent. Our team will review them.",
-    "sendFailed": "{count, plural, one {# document could not be sent} other {# documents could not be sent}}. Send it again below.",
+    "sendFailed": "{count, plural, one {# document could not be sent} other {# documents could not be sent}}. Send it again from Host settings.",
     "sending": "Sending your documents..."
   }
 }

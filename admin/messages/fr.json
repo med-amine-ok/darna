@@ -2208,7 +2208,10 @@
       "publicProfile": "Voir le profil",
       "contactAction": "Contacter",
       "tabLoaded": "Contenu de l'onglet {tab} chargé.",
-      "tabSynced": "Toutes les pièces sont synchronisées avec le dossier."
+      "tabSynced": "Toutes les pièces sont synchronisées avec le dossier.",
+      "documentsLoading": "Chargement des documents...",
+      "noDocuments": "Aucun document envoyé pour le moment.",
+      "notSent": "Non envoyé"
     },
     "docs": {
       "idCard": "Carte d'identité",

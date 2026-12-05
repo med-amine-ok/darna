@@ -2208,7 +2208,10 @@
       "publicProfile": "View profile",
       "contactAction": "Contact",
       "tabLoaded": "{tab} tab content loaded.",
-      "tabSynced": "All items are synchronised with the file."
+      "tabSynced": "All items are synchronised with the file.",
+      "documentsLoading": "Loading documents...",
+      "noDocuments": "No documents sent yet.",
+      "notSent": "Not sent"
     },
     "docs": {
       "idCard": "ID card",

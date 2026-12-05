@@ -578,10 +578,7 @@
     "subtitle": "Choisissez la catégorie qui correspond à votre véhicule."
   },
   "agencyNext": {
-    "lead": "Que souhaitez-vous publier en premier ?",
-    "body": "L'espace de votre agence est prêt. Envoyez vos documents ci-dessous (PDF) pour que l'équipe BLADUS vérifie votre agence. Les agences publient des expériences et des circuits.",
-    "experience": "Créer une expérience",
-    "trip": "Créer un circuit"
+    "body": "L'espace de votre agence est prêt. L'équipe BLADUS vérifiera vos documents avant d'approuver votre agence."
   },
   "pets": "Animaux"
 }

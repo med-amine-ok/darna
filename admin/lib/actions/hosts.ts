@@ -13,6 +13,14 @@ export async function getHostById(hostId: string) {
   return runAction("hosts.view", () => data.getHostById(id(hostId)));
 }
 
+/** Documents a host sent and the checklist of its type (validation panel). Null when unknown. */
+export async function getHostVerification(hostId: string) {
+  return runAction("hosts.view", async () => {
+    const detail = await data.getHostDetail(id(hostId));
+    return detail ? { documents: detail.host.documents, required: detail.extras.requiredDocuments } : null;
+  });
+}
+
 export async function approveHost(hostId: string) {
   return runAction("hosts.approve", (actor) => data.approveHost(id(hostId), actor));
 }

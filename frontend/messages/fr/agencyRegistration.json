@@ -56,7 +56,7 @@
     "privateTitle": "Gardés privés",
     "privateBody": "Seule l'équipe BLADUS peut ouvrir ces fichiers. Ils sont envoyés quand vous enregistrez votre agence, à la dernière étape.",
     "sent": "Vos documents ont été envoyés. Notre équipe va les vérifier.",
-    "sendFailed": "{count, plural, one {# document n'a pas pu être envoyé} other {# documents n'ont pas pu être envoyés}}. Renvoyez-le ci-dessous.",
+    "sendFailed": "{count, plural, one {# document n'a pas pu être envoyé} other {# documents n'ont pas pu être envoyés}}. Renvoyez-le depuis les paramètres hôte.",
     "sending": "Envoi de vos documents..."
   }
 }

@@ -119,7 +119,6 @@ import { useActionError } from "@/hook/useActionError";
 import { uploadFile, useGalleryUploads, useUpload } from "@/lib/upload/client";
 import { checkFile, DOCUMENT_ACCEPT } from "@/lib/upload/rules";
 import { addHostDocumentAction } from "@/app/actions/host-documents";
-import HostDocumentsPanel from "@/components/upload/HostDocumentsPanel";
 
 /** Documents the BLADUS team checks before an agency is approved (backend REQUIRED_DOCUMENTS). */
 const AGENCY_DOCUMENTS = ["commercial_register", "tax_card_nif", "tourism_licence"] as const;
@@ -784,8 +783,6 @@ export default function BecomeHostFlow({
   const goToWorkspace = () => goTo(doneHref);
   /** Agency onboarding ends on a choice (experience or trip) instead of an automatic redirect. */
   const [agencyNextSteps, setAgencyNextSteps] = useState(false);
-  // Workspace of the agency just registered: its documents are sent from the success screen.
-  const [agencyAccountId, setAgencyAccountId] = useState<string | null>(null);
   // PDFs picked in the documents step; they are sent once the agency exists (uploads need its workspace).
   const [agencyDocFiles, setAgencyDocFiles] = useState<Record<string, File>>({});
   const agencyDocInput = useRef<HTMLInputElement>(null);
@@ -1175,9 +1172,7 @@ export default function BecomeHostFlow({
     );
     if (ok) {
       setAgencyNextSteps(true);
-      // The documents panel appears once the picked files are sent, so it lists them.
       if (accountId) await sendAgencyDocuments(accountId);
-      setAgencyAccountId(accountId);
     }
   };
 
@@ -1963,32 +1958,13 @@ export default function BecomeHostFlow({
               actions={
                 agencyNextSteps ? (
                   <div className="flex flex-col items-center gap-3">
-                    <p className="text-body text-primary-700">{t("agencyNext.lead")}</p>
-                    <div className="flex flex-wrap justify-center gap-2">
-                      <Button type="button" size="lg" onClick={() => goTo("/host/listings/new?offer=experience")}>
-                        {t("agencyNext.experience")}
-                      </Button>
-                      <Button type="button" size="lg" variant="secondary" onClick={() => goTo("/host/agency/trips/new")}>
-                        {t("agencyNext.trip")}
-                      </Button>
-                    </div>
-                    <Button type="button" variant="ghost" size="md" onClick={goToWorkspace}>
+                    <Button type="button" size="lg" onClick={goToWorkspace} disabled={sendingAgencyDocs}>
                       {t("complete.cta")}
                     </Button>
                     {sendingAgencyDocs && (
-                      <p role="status" aria-live="polite" className="mt-4 text-body font-semibold text-primary-800">
+                      <p role="status" aria-live="polite" className="text-body font-semibold text-primary-800">
                         {tAgency("docs.sending")}
                       </p>
-                    )}
-                    {agencyAccountId && (
-                      <div className="mt-6 w-full rounded-3xl border border-primary/[0.08] bg-white p-5 text-start shadow-e1 sm:p-6">
-                        <HostDocumentsPanel
-                          hostAccountId={agencyAccountId}
-                          required={AGENCY_DOCUMENTS.map((docType) => ({ docType, status: "missing" as const }))}
-                          canEdit
-                          docLabel={(docType) => tSettings(`account.docs.${docType}`)}
-                        />
-                      </div>
                     )}
                   </div>
                 ) : (
