@@ -115,6 +115,10 @@ import {
 } from "./onboarding/ui";
 import { useActionError } from "@/hook/useActionError";
 import { useGalleryUploads, useUpload } from "@/lib/upload/client";
+import HostDocumentsPanel from "@/components/upload/HostDocumentsPanel";
+
+/** Documents the BLADUS team checks before an agency is approved (backend REQUIRED_DOCUMENTS). */
+const AGENCY_DOCUMENTS = ["commercial_register", "tax_card_nif", "tourism_licence"] as const;
 
 /** Photos a listing needs before it can be published (BR-MED-01). */
 const MIN_LISTING_PHOTOS = 4;
@@ -238,6 +242,7 @@ export default function BecomeHostFlow({
   const tUploads = useTranslations("uploads");
   const galleryUploads = useGalleryUploads("listing_photo");
   const tAgency = useTranslations("agencyRegistration");
+  const tSettings = useTranslations("hostSettings");
   const tCommon = useTranslations("common");
   const tOnb = useTranslations("hostOnboarding");
   const errorText = useActionError();
@@ -775,6 +780,8 @@ export default function BecomeHostFlow({
   const goToWorkspace = () => goTo(doneHref);
   /** Agency onboarding ends on a choice (experience or trip) instead of an automatic redirect. */
   const [agencyNextSteps, setAgencyNextSteps] = useState(false);
+  // Workspace of the agency just registered: its documents are sent from the success screen.
+  const [agencyAccountId, setAgencyAccountId] = useState<string | null>(null);
 
   /** Runs a server action, then shows the celebration and continues to the workspace. */
   const submitWith = async (
@@ -1110,16 +1117,24 @@ export default function BecomeHostFlow({
       return;
     }
 
-    const ok = await submitOnboarding(
-      {
-        hostType: "agency",
-        answers: collectAnswers(),
-        organization: { teamSizeEstimate: teamSize },
+    let accountId: string | null = null;
+    const ok = await submitWith(
+      async () => {
+        const result = await completeHostOnboardingAction({
+          hostType: "agency",
+          answers: collectAnswers(),
+          organization: { teamSizeEstimate: teamSize },
+        });
+        if (result.ok) accountId = result.data.hostAccountId;
+        return result;
       },
       tAgency("success"),
       { autoRedirect: false },
     );
-    if (ok) setAgencyNextSteps(true);
+    if (ok) {
+      setAgencyAccountId(accountId);
+      setAgencyNextSteps(true);
+    }
   };
 
   const handleRegisterHotel = async () => {
@@ -1907,6 +1922,16 @@ export default function BecomeHostFlow({
                     <Button type="button" variant="ghost" size="md" onClick={goToWorkspace}>
                       {t("complete.cta")}
                     </Button>
+                    {agencyAccountId && (
+                      <div className="mt-6 w-full rounded-3xl border border-primary/[0.08] bg-white p-5 text-start shadow-e1 sm:p-6">
+                        <HostDocumentsPanel
+                          hostAccountId={agencyAccountId}
+                          required={AGENCY_DOCUMENTS.map((docType) => ({ docType, status: "missing" as const }))}
+                          canEdit
+                          docLabel={(docType) => tSettings(`account.docs.${docType}`)}
+                        />
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <Button type="button" size="lg" onClick={goToWorkspace}>

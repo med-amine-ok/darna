@@ -147,7 +147,8 @@ export default function HostDocumentsPanel({
       <ul className="mt-3 divide-y divide-primary/[0.08] rounded-2xl bg-darnaBg-300/50 px-4">
         {required.map((req) => {
           const doc = latest(req.docType);
-          const status: DocStatus = req.status;
+          // The latest file sent decides, so a new upload shows "pending" at once.
+          const status: DocStatus = req.status === "approved" ? "approved" : (doc?.status ?? req.status);
           const rowBusy = working === req.docType;
           return (
             <li key={req.docType} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
