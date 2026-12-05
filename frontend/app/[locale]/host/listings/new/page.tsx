@@ -1,5 +1,5 @@
 import { hostPageMetadata } from "@/components/host/hostMetadata";
-import { requireHostContext, soloHostAwaitingApproval } from "@/lib/server/host-context";
+import { hostAccountBlocked, requireHostContext, soloHostAwaitingApproval } from "@/lib/server/host-context";
 import { loadHostAccount } from "@/lib/api/host-account";
 import BecomeHostFlow from "@/components/host/BecomeHostFlow";
 import HostVerificationNotice from "@/components/host/HostVerificationNotice";
@@ -29,7 +29,8 @@ export default async function NewHostListingPage({
   const step = typeof searchParams?.step === "string" ? searchParams.step : undefined;
 
   // A solo host creates listings only once BLADUS approved the account (the API refuses too).
-  if (soloHostAwaitingApproval(ctx)) {
+  // A suspended or banned host (any type) cannot create anything either.
+  if (soloHostAwaitingApproval(ctx) || hostAccountBlocked(ctx)) {
     const account = await loadHostAccount();
     return (
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">

@@ -231,6 +231,16 @@
       "title": "Votre compte hôte est suspendu",
       "bodySolo": "Vos annonces sont masquées pour le moment. Contactez l'équipe BLADUS pour en savoir plus.",
       "bodyOrg": "Vos offres sont masquées pour le moment. Contactez l'équipe BLADUS pour en savoir plus."
+    },
+    "banned": {
+      "title": "Votre compte hôte est banni",
+      "bodySolo": "Vous ne pouvez plus créer ni modifier d'annonces. Contactez l'équipe BLADUS si vous pensez qu'il s'agit d'une erreur.",
+      "bodyOrg": "Cette organisation ne peut plus créer ni modifier d'offres. Contactez l'équipe BLADUS si vous pensez qu'il s'agit d'une erreur."
+    },
+    "blockedDialog": {
+      "body": "Vous ne pouvez pas créer de nouvelle annonce pour le moment.",
+      "contact": "Contacter l'assistance",
+      "close": "OK"
     }
   },
   "attributes": {

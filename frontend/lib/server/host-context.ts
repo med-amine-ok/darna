@@ -68,6 +68,11 @@ export function soloHostAwaitingApproval(ctx: Pick<HostContext, "hostType" | "ve
   return ctx.hostType === "individual" && ctx.verificationStatus !== "approved";
 }
 
+/** True when an admin suspended or banned the active host account: nothing can be created or changed. */
+export function hostAccountBlocked(ctx: Pick<HostContext, "verificationStatus">): boolean {
+  return ctx.verificationStatus === "suspended" || ctx.verificationStatus === "banned";
+}
+
 /**
  * For pages under /host: redirects to login / onboarding when the visitor
  * isn't a host at all, or is an org host whose organization doesn't exist

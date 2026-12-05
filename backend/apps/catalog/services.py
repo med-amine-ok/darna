@@ -100,7 +100,12 @@ def check_host_may_list(host_account) -> None:
     ``host_not_approved`` so the screens can show the pending state.
     Organisations may prepare drafts while their file is reviewed (an admin
     still cannot publish them before the host is approved, ``workflow``).
+    A suspended or banned host of any type is refused with 403
+    ``host_suspended`` or ``host_banned``.
     """
+    from apps.hosts.context import check_host_not_blocked
+
+    check_host_not_blocked(host_account)
     if host_account.host_type == "individual" and not host_account.is_approved:
         raise ForbiddenError(
             f"Your host account is not approved yet (status: {host_account.verification_status}).",

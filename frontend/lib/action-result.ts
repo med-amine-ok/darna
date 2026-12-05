@@ -119,6 +119,8 @@ export const ERROR_CODES = [
   "LISTING_INCOMPLETE",
   // Host verification and creation (solo application, drafts)
   "HOST_NOT_APPROVED",
+  "HOST_SUSPENDED",
+  "HOST_BANNED",
   "APPLICATION_INCOMPLETE",
   "APPLICATION_LOCKED",
   "INVALID_FIELDS",

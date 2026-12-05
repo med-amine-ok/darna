@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { usePathname } from "@/navigation";
 import HostNavbar from "@/components/host/HostNavbar";
 import HostBottomNav from "@/components/host/HostBottomNav";
+import HostBlockedGuard from "@/components/host/HostBlockedGuard";
 import { User, Organization } from "@/types";
 
 interface HostLayoutShellProps {
@@ -14,6 +15,8 @@ interface HostLayoutShellProps {
   /** Organizations the user can switch to. */
   workspaces?: { id: string; name: string; businessCategory?: string; isActive?: boolean }[];
   hostType?: "individual" | "agency" | "hotel" | "hostel" | null;
+  /** Verification status of the active host account: suspended or banned blocks creating. */
+  verificationStatus?: string;
 }
 
 export default function HostLayoutShell({
@@ -22,15 +25,18 @@ export default function HostLayoutShell({
   organization,
   workspaces = [],
   hostType,
+  verificationStatus = "",
 }: HostLayoutShellProps) {
   const t = useTranslations("hostNav");
   const pathname = usePathname();
   const isMessages = pathname?.includes("/host/messages");
   // Focused wizard: the create-listing flow brings its own header and footer.
   const isCreateFlow = pathname === "/host/listings/new";
+  // A suspended or banned host gets an error dialog on every "create" link.
+  const guard = <HostBlockedGuard status={verificationStatus} hostType={hostType} />;
 
   if (isCreateFlow) {
-    return <div className="min-h-[100dvh] bg-darnaBg">{children}</div>;
+    return <div className="min-h-[100dvh] bg-darnaBg">{children}{guard}</div>;
   }
 
   // 1. Host Messages: Full-screen app experience (like Slack/WhatsApp/Airbnb)
@@ -42,6 +48,7 @@ export default function HostLayoutShell({
         <main className="flex-1 flex flex-col overflow-hidden min-h-0 w-full">
           {children}
         </main>
+        {guard}
       </div>
     );
   }
@@ -79,6 +86,7 @@ export default function HostLayoutShell({
       {verificationBanner}
       <main className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12">{children}</main>
       <HostBottomNav hostType={hostType} />
+      {guard}
     </div>
   );
 }

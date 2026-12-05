@@ -12,6 +12,10 @@ Usage in a view::
     ctx = get_host_context(request)            # 403 if the user is not a host
     ctx.require("listings.manage")             # 403 if the role may not do this
     listing.host_account == ctx.host_account   # scope every query with it
+
+A suspended or banned host account is read only: every write call (POST,
+PUT, PATCH, DELETE) made in its name is refused with 403 ``host_suspended``
+or ``host_banned``, so it cannot create listings, trips, rooms, replies...
 """
 
 import uuid
@@ -21,8 +25,25 @@ from rest_framework.permissions import BasePermission
 
 from apps.core.errors import ForbiddenError
 
-from .models import ALL_HOST_PERMISSIONS, HostAccount, Membership
+from .models import ALL_HOST_PERMISSIONS, HostAccount, Membership, VerificationStatus
 from .selectors import host_accounts_for
+
+
+# Host statuses that freeze the workspace: reads still work, writes are refused.
+BLOCKED_HOST_STATUSES = {
+    VerificationStatus.SUSPENDED: "host_suspended",
+    VerificationStatus.BANNED: "host_banned",
+}
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
+
+
+def check_host_not_blocked(host_account) -> None:
+    """Raise 403 ``host_suspended`` or ``host_banned`` when an admin froze this host account."""
+    code = BLOCKED_HOST_STATUSES.get(host_account.verification_status)
+    if code == "host_banned":
+        raise ForbiddenError("Your host account was banned by the BLADUS team.", code=code)
+    if code == "host_suspended":
+        raise ForbiddenError("Your host account is suspended by the BLADUS team.", code=code)
 
 
 @dataclass
@@ -61,10 +82,13 @@ def get_host_context(request) -> HostContext:
     session, then the user's first workspace. Raises ``ForbiddenError`` with
     code ``not_a_host`` (no workspace at all) or ``host_account_forbidden``
     (asked for a workspace the user does not belong to).
+    A write call (any method but GET, HEAD, OPTIONS) for a suspended or
+    banned account is refused with ``host_suspended`` or ``host_banned``.
     The result is cached on the request.
     """
     cached = getattr(request, "_host_context", None)
     if cached is not None:
+        _refuse_blocked_write(request, cached.host_account)
         return cached
 
     workspaces = host_accounts_for(request.user)
@@ -88,7 +112,14 @@ def get_host_context(request) -> HostContext:
     permissions = set(membership.permissions) if membership else set(ALL_HOST_PERMISSIONS)
     context = HostContext(host_account=account, membership=membership, permissions=permissions)
     request._host_context = context
+    _refuse_blocked_write(request, account)
     return context
+
+
+def _refuse_blocked_write(request, host_account) -> None:
+    """A suspended or banned workspace stays readable but every write is refused."""
+    if getattr(request, "method", "GET").upper() not in SAFE_METHODS:
+        check_host_not_blocked(host_account)
 
 
 class IsHost(BasePermission):

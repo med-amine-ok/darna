@@ -231,6 +231,16 @@
       "title": "Your host account is suspended",
       "bodySolo": "Your listings are hidden for now. Contact the BLADUS team to know more.",
       "bodyOrg": "Your offers are hidden for now. Contact the BLADUS team to know more."
+    },
+    "banned": {
+      "title": "Your host account is banned",
+      "bodySolo": "You can no longer create or change listings. Contact the BLADUS team if you think this is a mistake.",
+      "bodyOrg": "This organisation can no longer create or change offers. Contact the BLADUS team if you think this is a mistake."
+    },
+    "blockedDialog": {
+      "body": "You cannot create a new listing for now.",
+      "contact": "Contact support",
+      "close": "OK"
     }
   },
   "attributes": {

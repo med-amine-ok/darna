@@ -40,6 +40,7 @@ export default async function HostLayout({
         currentUser={ctx.user}
         organization={ctx.organization}
         hostType={ctx.hostType}
+        verificationStatus={ctx.verificationStatus}
         workspaces={workspaces}
       >
         {children}

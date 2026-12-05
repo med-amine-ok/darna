@@ -8,7 +8,7 @@ import { Button, cn } from "@/components/ui";
 /**
  * Where a host account stands with the BLADUS team, shown on the host space
  * while it is not approved: pending review, changes requested or rejected
- * (with the admin's reason and a resubmit button), suspended. Solo hosts
+ * (with the admin's reason and a resubmit button), suspended or banned. Solo hosts
  * cannot create listings before approval; organisations can prepare drafts.
  * Renders nothing for an approved account.
  */
@@ -31,18 +31,20 @@ export default function HostVerificationNotice({
       ? "rejected"
       : status === "changes_requested"
         ? "changes"
-        : status === "suspended" || status === "banned"
-          ? "suspended"
-          : status === "applied"
-            ? "applied"
-            : "review";
+        : status === "banned"
+          ? "banned"
+          : status === "suspended"
+            ? "suspended"
+            : status === "applied"
+              ? "applied"
+              : "review";
   const tone =
-    kind === "rejected" || kind === "suspended"
+    kind === "rejected" || kind === "suspended" || kind === "banned"
       ? "bg-accent-50 text-accent-900"
       : kind === "changes" || kind === "applied"
         ? "bg-amber-50 text-amber-900"
         : "bg-secondary-50 text-secondary-900";
-  const Icon = kind === "review" ? BrandClockIcon : kind === "rejected" || kind === "suspended" ? BrandAlertCircleIcon : BrandShieldIcon;
+  const Icon = kind === "review" ? BrandClockIcon : kind === "rejected" || kind === "suspended" || kind === "banned" ? BrandAlertCircleIcon : BrandShieldIcon;
   // Solo hosts fix their identity in the application; organisations their organisation settings.
   const resubmitHref = solo ? "/become-a-host/individual" : "/host/agency/settings";
   const showAction = kind === "rejected" || kind === "changes" || (kind === "applied" && solo);

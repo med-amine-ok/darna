@@ -47,6 +47,8 @@ const CODE_MAP: Record<string, ActionErrorCode> = {
   not_cancellable: "RESERVATION_NOT_CANCELLABLE",
   host_offer_not_allowed: "HOST_OFFER_NOT_ALLOWED",
   host_not_approved: "HOST_NOT_APPROVED",
+  host_suspended: "HOST_SUSPENDED",
+  host_banned: "HOST_BANNED",
   application_incomplete: "APPLICATION_INCOMPLETE",
   application_locked: "APPLICATION_LOCKED",
   listing_incomplete: "LISTING_INCOMPLETE",

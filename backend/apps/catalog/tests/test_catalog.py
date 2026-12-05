@@ -9,6 +9,7 @@ from django.core.management import call_command
 from apps.audit.models import AuditEvent
 from apps.catalog.models import Amenity, CancellationPolicy, Category, Listing, PropertyType
 from apps.catalog.states import ListingStatus
+from apps.hosts.models import HostAccount
 from apps.inventory.services import set_days_blocked
 from conftest import client_for
 
@@ -518,3 +519,27 @@ def test_seed_catalog_is_idempotent():
     strict = CancellationPolicy.objects.get(code="strict", is_current=True)
     assert strict.windows == [{"min_days_before": 14, "refund_bp": 10000}, {"min_days_before": 7, "refund_bp": 5000},
                               {"min_days_before": 0, "refund_bp": 0}]
+
+
+# ---------------------------------------------------------------------------
+# A suspended or banned host is read only
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("status, code", [("suspended", "host_suspended"), ("banned", "host_banned")])
+@pytest.mark.parametrize("maker, vertical", [(f.approved_individual_host, "home"), (f.approved_agency, "experience")])
+def test_blocked_host_cannot_create_or_edit_listings(maker, vertical, status, code):
+    """Creating, editing or submitting is refused with 403; the host can still read its listings."""
+    account, user = maker()
+    listing = f.listing(account, vertical)
+    HostAccount.objects.filter(pk=account.pk).update(verification_status=status)
+    client = client_for(user, account)
+
+    extra = {"experience_type": "desert"} if vertical == "experience" else {}
+    response = client.post("/api/v1/host/listings", _new_listing_body(vertical, **extra), format="json")
+    assert response.status_code == 403
+    assert response.json()["code"] == code
+
+    response = client.patch(f"/api/v1/host/listings/{listing.id}", {"title": "New title here"}, format="json")
+    assert response.status_code == 403
+    assert response.json()["code"] == code
+
+    assert client.get("/api/v1/host/listings").status_code == 200

@@ -111,6 +111,8 @@
     "PROFILE_INCOMPLETE": "Some required steps are not done yet.",
     "SMS_SEND_FAILED": "We could not send the SMS right now. Check the number and try again in a moment.",
     "HOST_NOT_APPROVED": "Your host account must be approved by the BLADUS team before you can do this.",
+    "HOST_SUSPENDED": "Your host account is suspended. You cannot create or change anything until the BLADUS team lifts the suspension.",
+    "HOST_BANNED": "Your host account was banned by the BLADUS team. You can no longer create or change anything.",
     "APPLICATION_INCOMPLETE": "Complete every required detail before sending your application.",
     "APPLICATION_LOCKED": "Your host account is already approved: this application can no longer be changed.",
     "INVALID_FIELDS": "Some details are not valid.",
