@@ -12,6 +12,7 @@ Design references (docs/backend):
 """
 
 import base64
+import os
 import sys
 import hashlib
 from pathlib import Path
@@ -444,7 +445,17 @@ CLOUDINARY_URL = env.str("CLOUDINARY_URL", default="")
 MEDIA_CLOUDINARY_FOLDER = env.str("MEDIA_CLOUDINARY_FOLDER", default="bladus")
 # Public address of this API: browsers send uploads to <it>/api/v1/media/_upload/... so they
 # can be checked and compressed before they reach Cloudinary.
-MEDIA_UPLOAD_BASE_URL = env.str("MEDIA_UPLOAD_BASE_URL", default="")
+MEDIA_UPLOAD_BASE_URL = env.str("MEDIA_UPLOAD_BASE_URL", default="").rstrip("/")
+# On Render the service's own address is known (RENDER_EXTERNAL_URL, set by Render). It is used
+# when MEDIA_UPLOAD_BASE_URL is empty, or names another *.onrender.com address (a typo or an
+# example value): no other Render service can receive our uploads. A custom domain is kept.
+RENDER_EXTERNAL_URL = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+MEDIA_UPLOAD_BASE_URL_CONFIGURED = MEDIA_UPLOAD_BASE_URL
+if RENDER_EXTERNAL_URL and (
+    not MEDIA_UPLOAD_BASE_URL
+    or (MEDIA_UPLOAD_BASE_URL.endswith(".onrender.com") and MEDIA_UPLOAD_BASE_URL != RENDER_EXTERNAL_URL)
+):
+    MEDIA_UPLOAD_BASE_URL = RENDER_EXTERNAL_URL
 MEDIA_LOCAL_ROOT = env.str("MEDIA_LOCAL_ROOT", default=str(BASE_DIR / "var" / "media"))
 MEDIA_SCANNER = env.str("MEDIA_SCANNER", default="")  # dotted path; empty = development stub (BR-MED-02)
 # File uploads (POST /media/uploads...) can be switched off: the first release

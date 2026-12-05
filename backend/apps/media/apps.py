@@ -30,6 +30,14 @@ def check_upload_address(app_configs=None, **kwargs):
     from .storage import setting
 
     base = setting("MEDIA_UPLOAD_BASE_URL", "")
+    configured = getattr(settings, "MEDIA_UPLOAD_BASE_URL_CONFIGURED", "")
+    render = getattr(settings, "RENDER_EXTERNAL_URL", "")
+    if render and base == render and configured and configured.rstrip("/") != render:
+        return [checks.Warning(
+            f"MEDIA_UPLOAD_BASE_URL is {configured}, which is not this Render service: {base} is used instead.",
+            hint="Set MEDIA_UPLOAD_BASE_URL to this service's address in the Render dashboard, or remove it.",
+            id="media.W003",
+        )]
     if not settings.DEBUG or setting("MEDIA_STORAGE_BACKEND", "local") != "cloudinary" or not base:
         return []
     host = urlparse(base).hostname or ""

@@ -130,3 +130,35 @@ def test_upload_address_check_warns_when_development_sends_files_elsewhere(setti
     settings.DEBUG = False
     settings.MEDIA_UPLOAD_BASE_URL = "https://bladus-api.onrender.com"
     assert check_upload_address() == []
+
+
+@pytest.mark.parametrize(
+    ("configured", "expected"),
+    [
+        ("", "https://bladus-real.onrender.com"),
+        ("https://bladus-api.onrender.com", "https://bladus-real.onrender.com"),  # example value or typo
+        ("https://bladus-real.onrender.com/", "https://bladus-real.onrender.com"),
+        ("https://api.bladus.dz", "https://api.bladus.dz"),  # a custom domain is kept
+    ],
+)
+def test_render_service_address_is_used_for_uploads(configured, expected):
+    """On Render, uploads go to this service even when MEDIA_UPLOAD_BASE_URL is empty or another onrender address."""
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "RENDER_EXTERNAL_URL": "https://bladus-real.onrender.com",
+           "MEDIA_UPLOAD_BASE_URL": configured, "DJANGO_DEBUG": "True"}
+    code = "import backend.settings as s; print(s.MEDIA_UPLOAD_BASE_URL)"
+    out = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True, check=True)
+    assert out.stdout.strip().splitlines()[-1] == expected
+
+
+def test_replaced_upload_address_is_reported(settings):
+    """The start-up check names the ignored value (media.W003) so it shows in the Render logs."""
+    from apps.media.apps import check_upload_address
+
+    settings.RENDER_EXTERNAL_URL = "https://bladus-real.onrender.com"
+    settings.MEDIA_UPLOAD_BASE_URL_CONFIGURED = "https://bladus-api.onrender.com"
+    settings.MEDIA_UPLOAD_BASE_URL = "https://bladus-real.onrender.com"
+    assert [w.id for w in check_upload_address()] == ["media.W003"]
