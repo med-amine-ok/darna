@@ -413,6 +413,22 @@ def test_br_med_01_photos_replace_refuses_unknown_and_bad_cover():
         assert response.status_code == 422 and response.json()["code"] == code
 
 
+def test_br_med_01_gallery_holds_at_most_ten_photos():
+    """The 11th photo is refused with 422 ``too_many_photos``, by POST and by PUT; ten all stay visible."""
+    host, user = f.approved_individual_host()
+    listing = f.listing(host, "home")
+    client = client_for(user, host)
+    url = f"/api/v1/host/listings/{listing.id}/photos"
+    ids = [client.post(url, {"url": f"https://x/{i}.jpg"}, format="json").json()["id"] for i in range(10)]
+    eleventh = client.post(url, {"url": "https://x/10.jpg"}, format="json")
+    assert eleventh.status_code == 422 and eleventh.json()["code"] == "too_many_photos"
+    assert len(client.get(f"/api/v1/host/listings/{listing.id}").json()["photos"]) == 10
+    unknown = "01a1de39-6560-776d-97d0-83efbebaf779"
+    too_long = {"photos": [{"media_id": i} for i in [*ids, unknown]], "cover_media_id": ids[0]}
+    response = client.put(url, too_long, format="json")
+    assert response.status_code == 422 and response.json()["code"] == "too_many_photos"
+
+
 def test_br_lst_02_photo_change_on_live_listing_goes_to_review():
     """Reordering the gallery of a published listing sends it back to review (first version of BR-LST-02)."""
     host, user = f.approved_individual_host()

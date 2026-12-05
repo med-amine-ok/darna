@@ -21,7 +21,7 @@ import {
 import { Badge, Button, Chip, Input, Select, cn, focusRing } from "@/components/ui";
 import type { BadgeTone } from "@/components/ui";
 import { spring } from "@/lib/motion";
-import { IMAGE_ACCEPT } from "@/lib/upload/rules";
+import { IMAGE_ACCEPT, MAX_LISTING_PHOTOS } from "@/lib/upload/rules";
 import {
   STEP_ERROR_ID,
   WILAYAS,
@@ -553,6 +553,25 @@ export function PhotoGalleryEditor({
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const noteId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
+  const count = photos.length;
+  const full = count >= MAX_LISTING_PHOTOS;
+
+  /** Runs `add` only while the gallery has room; otherwise says it is full. */
+  const whenRoom = (add: () => void) => {
+    if (full) {
+      setDropNote(t("photos.fullNote", { max: MAX_LISTING_PHOTOS }));
+      return;
+    }
+    add();
+  };
+  /** Keeps only as many files as the gallery can still take, and says when some were left out. */
+  const addFiles = (files: File[]) =>
+    whenRoom(() => {
+      const room = MAX_LISTING_PHOTOS - count;
+      if (files.length > room) setDropNote(t("photos.cutNote", { added: room, max: MAX_LISTING_PHOTOS }));
+      else setDropNote(null);
+      onAddFiles?.(files.slice(0, room));
+    });
 
   const handleZoneDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -560,20 +579,19 @@ export function PhotoGalleryEditor({
     if (dragIndex !== null) return;
     const files = Array.from(e.dataTransfer.files ?? []);
     if (files.length > 0 && onAddFiles) {
-      setDropNote(null);
-      onAddFiles(files);
+      addFiles(files);
       return;
     }
     const url = droppedUrl(e);
     if (url && onAddDroppedUrl) {
-      setDropNote(null);
-      onAddDroppedUrl(url);
+      whenRoom(() => {
+        setDropNote(null);
+        onAddDroppedUrl(url);
+      });
       return;
     }
     setDropNote(files.length > 0 ? t("photos.dropFilesNote") : t("photos.dropUnknownNote"));
   };
-
-  const count = photos.length;
 
   return (
     <div className="space-y-5">
@@ -619,14 +637,14 @@ export function PhotoGalleryEditor({
                 onChange={(e) => {
                   const files = Array.from(e.target.files ?? []);
                   e.target.value = "";
-                  if (files.length > 0) onAddFiles(files);
+                  if (files.length > 0) addFiles(files);
                 }}
               />
               <Button
                 type="button"
                 variant="primary"
                 size="lg"
-                disabled={Boolean(uploadStatus)}
+                disabled={Boolean(uploadStatus) || full}
                 onClick={() => fileInput.current?.click()}
                 leadingIcon={<BrandCameraIcon size={18} />}
               >
@@ -651,7 +669,7 @@ export function PhotoGalleryEditor({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  onAddUrl();
+                  whenRoom(onAddUrl);
                 }
               }}
               placeholder={t("addPhotoUrlPlaceholder")}
@@ -659,7 +677,14 @@ export function PhotoGalleryEditor({
               aria-describedby={invalid ? STEP_ERROR_ID : undefined}
               containerClassName="min-w-0 flex-1"
             />
-            <Button type="button" variant="secondary" size="lg" onClick={onAddUrl} className="sm:mt-1 h-12 shrink-0">
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              onClick={() => whenRoom(onAddUrl)}
+              disabled={full}
+              className="sm:mt-1 h-12 shrink-0"
+            >
               {t("addPhoto")}
             </Button>
           </div>
@@ -674,7 +699,9 @@ export function PhotoGalleryEditor({
       {/* Gallery with reorder */}
       <div className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-meta font-semibold text-primary-800">{t("photos.galleryLabel", { count })}</p>
+          <p className="text-meta font-semibold text-primary-800">
+            {t("photos.galleryLabel", { count })} · {t("photos.limit", { max: MAX_LISTING_PHOTOS })}
+          </p>
           {onReorder && count > 1 && <p className="text-meta text-primary-500">{t("photos.reorderHint")}</p>}
         </div>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -796,7 +823,8 @@ export function PhotoGalleryEditor({
             <li key={preset.id} className="shrink-0">
               <button
                 type="button"
-                onClick={() => onAddPreset(preset.src)}
+                onClick={() => whenRoom(() => onAddPreset(preset.src))}
+                disabled={full}
                 aria-label={t("photos.addPreset", { name: t(`photos.presets.${preset.id}`) })}
                 className={cn(
                   "group block w-36 overflow-hidden rounded-2xl bg-white text-start shadow-e1 transition-[box-shadow,transform] duration-base ease-out hover:-translate-y-0.5 hover:shadow-e2",

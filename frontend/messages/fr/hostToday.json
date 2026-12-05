@@ -86,5 +86,9 @@
   "createTrip": "Créer un circuit",
   "addProperty": "Ajouter un établissement",
   "noRecentReviews": "Les avis écrits de vos voyageurs s’afficheront ici.",
-  "eyebrowProperty": "Centre de pilotage de l’établissement"
+  "eyebrowProperty": "Centre de pilotage de l’établissement",
+  "openBookings": "Voir les réservations",
+  "requestFrom": "{name} attend votre réponse",
+  "requestFromGuest": "Un voyageur attend votre réponse",
+  "answerBefore": "Répondez avant le {date}"
 }

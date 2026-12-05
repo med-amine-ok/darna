@@ -86,5 +86,9 @@
   "createTrip": "Create a trip",
   "addProperty": "Add a property",
   "noRecentReviews": "Written reviews from your guests will appear here.",
-  "eyebrowProperty": "Property command centre"
+  "eyebrowProperty": "Property command centre",
+  "openBookings": "Open bookings",
+  "requestFrom": "{name} is waiting for your answer",
+  "requestFromGuest": "A guest is waiting for your answer",
+  "answerBefore": "Answer before {date}"
 }

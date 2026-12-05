@@ -4,6 +4,9 @@
  * checks everything again, these only give a fast, friendly answer.
  */
 
+/** Most photos in one gallery (listing, room type or trip); backend catalog.services.MAX_PHOTOS. */
+export const MAX_LISTING_PHOTOS = 10;
+
 export const UPLOAD_PURPOSES = ["listing_photo", "avatar", "logo", "document", "message_attachment"] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

@@ -37,7 +37,7 @@ import {
   BrandPinIcon,
   BrandBadgeCheckIcon,
 } from "@/components/icons";
-import ListingHead, { headImages } from "./ListingHead";
+import ListingHead, { headImages, ownImages } from "./ListingHead";
 import ListingSectionNav from "./ListingSectionNav";
 import PhotoLightbox, { type PhotoGroup } from "./PhotoLightbox";
 import RoomCard from "./hotel/RoomCard";
@@ -127,7 +127,8 @@ export default function HotelHostelDetailClient({
   const isBedUnit = selectedRoom?.bookingUnit === "bed";
 
   // Photo tour grouped by space: Overview, then each room type with photos.
-  const overviewImages = useMemo(() => headImages(listing), [listing]);
+  // Every photo of the property itself (room photos have their own groups); bento padding only when there are none.
+  const overviewImages = useMemo(() => (ownImages(listing).length > 0 ? ownImages(listing) : headImages(listing)), [listing]);
   const roomGroups: PhotoGroup[] = useMemo(
     () =>
       availableRooms

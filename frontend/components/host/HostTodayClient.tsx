@@ -5,15 +5,14 @@ import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/navigation";
 import { User, Organization, Reservation, Listing, Review } from "@/types";
-import { respondToReservationAction } from "@/app/actions/bookings";
 import { convertDzdToEur, formatAmountNumber, formatDzd, formatEur } from "@/lib/currency";
 import { formatNumber } from "@/lib/i18n/date-locale";
 import { summarizeReviews } from "@/lib/reviews";
 import { earningsChange, grossEarnings, occupancy, periodWindows, type DateWindow } from "@/lib/host-kpis";
 import { getStayRules } from "@/lib/booking/config";
-import { addDaysToKey, nightsBetween, todayKey, formatDateKey, formatDateRange } from "@/lib/booking/dates";
-import { toast } from "react-toastify";
+import { addDaysToKey, nightsBetween, todayKey, formatDateKey } from "@/lib/booking/dates";
 import HostWalletWidget from "./HostWalletWidget";
+import PendingRequestsSection from "./PendingRequestsSection";
 import {
   Avatar,
   Badge,
@@ -28,8 +27,6 @@ import {
 } from "@/components/ui";
 import {
   BrandCalendarIcon,
-  BrandCheckIcon,
-  BrandCloseIcon,
   BrandMessageIcon,
   BrandChevronRightIcon,
   BrandStarIcon,
@@ -43,7 +40,6 @@ import {
   CategoryHotelIcon,
   BrandPinIcon,
 } from "@/components/icons";
-import { useActionError } from "@/hook/useActionError";
 import { canHostOffer } from "@/lib/catalog-types";
 
 interface HostTodayClientProps {
@@ -84,14 +80,11 @@ export default function HostTodayClient({
   const t = useTranslations("hostToday");
   const tHost = useTranslations("host");
   const tCommon = useTranslations("common");
-  const errorText = useActionError();
   const locale = useLocale();
 
   const [reservations, setReservations] = useState<Reservation[]>(initialReservations);
   const [period, setPeriod] = useState<Period>("month");
-  const [isProcessing, setIsProcessing] = useState<string | null>(null);
 
-  const pendingRequests = reservations.filter((r) => r.status === "pending");
   const confirmedReservations = reservations.filter((r) => r.status === "confirmed");
 
   // Every figure below comes from the host's reservations, listings and reviews.
@@ -133,24 +126,6 @@ export default function HostTodayClient({
   const rating = reviewSummary
     ? { overall: reviewSummary.overall, count: hostReviews.length }
     : listingRating;
-
-  // Accept here; declining needs a reason, which the bookings page asks for.
-  const handleAccept = async (id: string) => {
-    setIsProcessing(id);
-    try {
-      const result = await respondToReservationAction(id, "confirm");
-      if (!result.ok) {
-        toast.error(errorText(result));
-        return;
-      }
-      setReservations((prev) => prev.map((r) => (r.id === id ? { ...r, ...result.data, listing: r.listing } : r)));
-      toast.success(t("toast.accepted"));
-    } catch {
-      toast.error(t("toast.updateFailed"));
-    } finally {
-      setIsProcessing(null);
-    }
-  };
 
   const displayName = organization ? organization.name : currentUser?.name || t("hostFallback");
   // Agencies create experiences and trips; hotels/hostels add a property (lib/catalog-types.ts).
@@ -221,73 +196,10 @@ export default function HostTodayClient({
       </header>
 
       {/* Pending requests */}
-      {pendingRequests.length > 0 && (
-        <section aria-labelledby="host-today-pending" className="space-y-4">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-60 motion-safe:animate-ping" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-amber-600" />
-            </span>
-            <h2 id="host-today-pending" className="text-title text-primary-900">
-              {t("pendingTitle", { count: pendingRequests.length })}
-            </h2>
-          </div>
-          <ul className="grid gap-3 lg:grid-cols-2">
-            {pendingRequests.map((req) => (
-              <Card
-                as="li"
-                key={req.id}
-                padding="sm"
-                className="flex flex-col gap-4 ring-1 ring-amber-300/60 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800"
-                  >
-                    <BrandClockIcon size={20} />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className="truncate text-body font-semibold text-primary-900">
-                      {t("requestFor", { title: req.listing?.title || req.title || "" })}
-                    </h3>
-                    <p className="mt-0.5 text-meta text-primary-600">
-                      {t.rich("requestDetails", {
-                        dates: formatDateRange(req.startDate, req.endDate, locale),
-                        guests: req.guestsCount,
-                        payout: formatDzd(req.totalPrice, locale),
-                        strong: (chunks) => <strong className="font-semibold text-primary-800">{chunks}</strong>,
-                      })}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="confirm"
-                    loading={isProcessing === req.id}
-                    disabled={isProcessing === req.id}
-                    onClick={() => handleAccept(req.id)}
-                    leadingIcon={<BrandCheckIcon size={16} aria-hidden="true" />}
-                  >
-                    {t("acceptRequest")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="tertiary"
-                    className="!text-red-700 ring-1 ring-inset ring-red-200 hover:!bg-red-50"
-                    disabled={isProcessing === req.id}
-                    href="/host/bookings"
-                    leadingIcon={<BrandCloseIcon size={16} aria-hidden="true" />}
-                  >
-                    {tHost("today.decline")}
-                  </Button>
-                </div>
-              </Card>
-            ))}
-          </ul>
-        </section>
-      )}
+      <PendingRequestsSection
+        reservations={reservations}
+        onAccepted={(updated) => setReservations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))}
+      />
 
       {/* KPIs */}
       <section aria-labelledby="host-today-performance" className="space-y-4">

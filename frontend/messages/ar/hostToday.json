@@ -86,5 +86,9 @@
   "createTrip": "إنشاء رحلة",
   "addProperty": "إضافة منشأة",
   "noRecentReviews": "ستظهر هنا التقييمات المكتوبة من ضيوفك.",
-  "eyebrowProperty": "مركز إدارة المؤسسة"
+  "eyebrowProperty": "مركز إدارة المؤسسة",
+  "openBookings": "عرض الحجوزات",
+  "requestFrom": "{name} ينتظر ردك",
+  "requestFromGuest": "ضيف ينتظر ردك",
+  "answerBefore": "أجب قبل {date}"
 }

@@ -129,6 +129,7 @@ export const ERROR_CODES = [
   "UPLOAD_FAILED",
   "UPLOAD_REJECTED",
   "INVALID_MEDIA",
+  "TOO_MANY_PHOTOS",
 ] as const;
 
 export type ActionErrorCode = (typeof ERROR_CODES)[number];

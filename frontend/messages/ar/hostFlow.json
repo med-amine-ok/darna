@@ -223,7 +223,10 @@
     "galleryLabel": "{count, plural, =0 {لا صور} =1 {صورة واحدة} =2 {صورتان} few {# صور} many {# صورة} other {# صورة}} في معرضك",
     "reorderHint": "اسحب لإعادة الترتيب، أو استخدم الأسهم",
     "moveEarlier": "تقديم الصورة {number}",
-    "moveLater": "تأخير الصورة {number}"
+    "moveLater": "تأخير الصورة {number}",
+    "limit": "{max} كحد أقصى",
+    "fullNote": "معرضك ممتلئ ({max} صور). احذف صورة لإضافة أخرى.",
+    "cutNote": "تمت إضافة {added, plural, zero {لا صور} one {صورة واحدة} two {صورتين} few {# صور} many {# صورة} other {# صورة}} فقط: يتسع الإعلان لـ {max} صور كحد أقصى."
   },
   "titleStep": {
     "title": "والآن، لنمنح مسكنك عنوانًا",

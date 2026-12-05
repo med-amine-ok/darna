@@ -6,7 +6,7 @@ import { EXPERIENCE_TYPES, experienceTypeLabel } from "@/lib/catalog-types";
 import React, { useState, useMemo, useId } from "react";
 import Image from "next/image";
 import { Link, useRouter } from "@/navigation";
-import { Listing, User } from "@/types";
+import { Listing, Reservation, User } from "@/types";
 import { updateMyListingAction, deleteMyListingAction, submitMyListingAction } from "@/app/actions/listings";
 import HostVerificationNotice from "@/components/host/HostVerificationNotice";
 import ListingPhotoManager from "@/components/upload/ListingPhotoManager";
@@ -31,6 +31,7 @@ import { toast } from "react-toastify";
 import { useLocale, useTranslations } from "next-intl";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
 import HostWalletWidget from "@/components/host/HostWalletWidget";
+import PendingRequestsSection from "@/components/host/PendingRequestsSection";
 import { formatDzd } from "@/lib/currency";
 import { formatNumber, formatRating as formatRatingValue } from "@/lib/i18n/date-locale";
 import { useActionError } from "@/hook/useActionError";
@@ -58,6 +59,8 @@ interface HostListingsClientProps {
   currentUser?: User | null;
   /** Verification of the active host account: solo hosts create listings only once approved. */
   verification?: { status: string; note?: string };
+  /** Bookings of this workspace: requests to book waiting for an answer are shown on top. */
+  initialReservations?: Reservation[];
 }
 
 const LISTING_CATEGORIES = ["home", "hotel", "experience", "vehicle", "trip"];
@@ -87,7 +90,13 @@ function ListingPhoto({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-export default function HostListingsClient({ initialListings, currentUser, verification }: HostListingsClientProps) {
+export default function HostListingsClient({
+  initialListings,
+  currentUser,
+  verification,
+  initialReservations = [],
+}: HostListingsClientProps) {
+  const [reservations, setReservations] = useState<Reservation[]>(initialReservations);
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("hostListings");
@@ -465,6 +474,13 @@ export default function HostListingsClient({ initialListings, currentUser, verif
           ))}
         </dl>
       </Card>
+
+      {/* Requests to book waiting for the host */}
+      <PendingRequestsSection
+        className="mb-8"
+        reservations={reservations}
+        onAccepted={(updated) => setReservations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)))}
+      />
 
       {/* Wallet: one slim row, details on demand */}
       <HostWalletWidget variant="compact" className="mb-8" />

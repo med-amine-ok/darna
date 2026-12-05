@@ -603,6 +603,16 @@ def delete_room_type(room_type: RoomType) -> None:
 # ---------------------------------------------------------------------------
 # Photos
 # ---------------------------------------------------------------------------
+# Most photos in one gallery: the listing's own photos, and each room type's photos.
+MAX_PHOTOS = 10
+
+
+def too_many_photos() -> DomainError:
+    """422 ``too_many_photos``: a gallery is full."""
+    return DomainError(f"A gallery can hold at most {MAX_PHOTOS} photos.", code="too_many_photos", status_code=422,
+                       errors={"photos": [f"At most {MAX_PHOTOS} photos."]})
+
+
 def _photo_from_media(user, listing: Listing, media_id) -> dict:
     """``url``, ``media_id``, ``width``, ``height`` of an upload the host may use on this listing (else 422)."""
     from apps.media import services as media
@@ -633,12 +643,15 @@ def add_photo(listing: Listing, *, url: str = "", caption: str = "", is_cover: b
     ``listing_photo``, ready; its public address becomes ``url``); otherwise
     ``url`` is a web link.
 
+    A gallery holds at most ``MAX_PHOTOS`` (422 ``too_many_photos``).
     The first listing photo becomes the cover. A new cover replaces the old
     one (one cover per listing). Changes the photos of a live listing, so it
     goes back to review (BR-LST-02 first version).
     """
     if room_type is not None and room_type.listing_id != listing.id:
         raise DomainError("This room type belongs to another listing.", code="invalid", errors={"room_type_id": ["Unknown."]})
+    if listing.photos.filter(room_type=room_type).count() >= MAX_PHOTOS:
+        raise too_many_photos()
     last = listing.photos.order_by("-sort_order").first()
     first_listing_photo = not listing.photos.filter(room_type__isnull=True).exists() and room_type is None
     if is_cover or first_listing_photo:
@@ -659,7 +672,7 @@ def replace_listing_photos(listing: Listing, photos: list[dict], cover_media_id,
     ``PUT /host/listings/{id}/photos`` (``PhotosReplace``, BR-MED-01, BR-LST-02).
 
     ``photos`` is the gallery in its new order (``media_id`` and an optional
-    ``caption``); listing photos left out are removed; room type photos are
+    ``caption``), at most ``MAX_PHOTOS`` (422 ``too_many_photos``); listing photos left out are removed; room type photos are
     not touched. ``cover_media_id`` must be one of ``photos``. A
     ``media_id`` matches a photo of this listing by its ``media_id``, or by
     its own id for photos added by URL. Any other id must be a new upload
@@ -675,6 +688,8 @@ def replace_listing_photos(listing: Listing, photos: list[dict], cover_media_id,
     errors: dict[str, list[str]] = {}
     if len(set(wanted)) != len(wanted):
         errors["photos"] = ["Send each media_id only once."]
+    if len(set(wanted)) > MAX_PHOTOS:
+        raise too_many_photos()
     new_sources = {ref: _photo_from_media(user, listing, ref) for ref in dict.fromkeys(wanted) if ref not in by_ref}
     if str(cover_media_id) not in wanted:
         errors["cover_media_id"] = ["Must be one of the photos."]

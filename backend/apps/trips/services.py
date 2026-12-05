@@ -228,6 +228,7 @@ def add_photo(trip: Trip, *, url: str = "", caption: str = "", is_cover: bool = 
               media_id=None, user=None) -> TripPhoto:
     """
     Add a photo at the end of the gallery; the first one (or ``is_cover``) becomes the only cover.
+    At most ``MAX_PHOTOS`` (422 ``too_many_photos``).
 
     ``media_id`` attaches an upload (the host's own, purpose ``listing_photo``,
     ready; its public address becomes ``url``); otherwise ``url`` is a web link.
@@ -237,6 +238,10 @@ def add_photo(trip: Trip, *, url: str = "", caption: str = "", is_cover: bool = 
 
         asset = media.claim_media(user, media_id, purposes={"listing_photo"}, host_account_id=trip.host_account_id)
         url, media_id = media.public_url(asset, "large"), asset.id
+    from apps.catalog.services import MAX_PHOTOS, too_many_photos
+
+    if trip.photos.count() >= MAX_PHOTOS:
+        raise too_many_photos()
     last = trip.photos.order_by("-sort_order").first()
     if is_cover or last is None:
         trip.photos.filter(is_cover=True).update(is_cover=False)

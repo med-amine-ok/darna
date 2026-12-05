@@ -8,7 +8,7 @@ import type { Listing } from "@/types";
 import { getMyListingPhotosAction, saveMyListingPhotosAction } from "@/app/actions/listings";
 import { useActionError } from "@/hook/useActionError";
 import { useGalleryUploads } from "@/lib/upload/client";
-import { IMAGE_ACCEPT } from "@/lib/upload/rules";
+import { IMAGE_ACCEPT, MAX_LISTING_PHOTOS } from "@/lib/upload/rules";
 import { Badge, Button, Dialog, DialogFooter, IconButton, cn } from "@/components/ui";
 import {
   BrandCameraIcon,
@@ -20,7 +20,7 @@ import {
 
 /** Photos a listing needs before it can be published (BR-MED-01). */
 const MIN_PUBLISH_PHOTOS = 4;
-const MAX_PHOTOS = 30;
+const MAX_PHOTOS = MAX_LISTING_PHOTOS;
 
 type Item = { ref: string; url: string };
 
@@ -78,6 +78,7 @@ export default function ListingPhotoManager({
       return;
     }
     const picked = files.slice(0, room);
+    if (files.length > room) toast.info(t("photosModal.full", { max: MAX_PHOTOS }));
     const failures = await uploads.addFiles(picked, (media) =>
       setItems((prev) => [...prev, { ref: media.id, url: media.url as string }])
     );

@@ -223,7 +223,10 @@
     "galleryLabel": "{count, plural, one {# photo} other {# photos}} dans votre galerie",
     "reorderHint": "Glissez pour réordonner, ou utilisez les flèches",
     "moveEarlier": "Avancer la photo {number}",
-    "moveLater": "Reculer la photo {number}"
+    "moveLater": "Reculer la photo {number}",
+    "limit": "{max} au maximum",
+    "fullNote": "Votre galerie est complète ({max} photos). Retirez une photo pour en ajouter une autre.",
+    "cutNote": "{added, plural, one {Seule # photo a été ajoutée} other {Seules # photos ont été ajoutées}} : une annonce contient au maximum {max} photos."
   },
   "titleStep": {
     "title": "Donnons maintenant un titre à votre logement",

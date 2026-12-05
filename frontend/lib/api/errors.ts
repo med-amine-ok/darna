@@ -70,6 +70,7 @@ const CODE_MAP: Record<string, ActionErrorCode> = {
   upload_missing: "UPLOAD_FAILED",
   upload_already_completed: "UPLOAD_FAILED",
   invalid_media: "INVALID_MEDIA",
+  too_many_photos: "TOO_MANY_PHOTOS",
 };
 
 /** The action error code for an ApiError (or any thrown value). */

@@ -119,7 +119,8 @@
     "UPLOADS_DISABLED": "File uploads are not available yet. Please try again later.",
     "UPLOAD_FAILED": "The file could not be sent. Check your connection and try again.",
     "UPLOAD_REJECTED": "This file was refused by our checks (damaged, wrong type or unsafe). Please choose another file.",
-    "INVALID_MEDIA": "This file cannot be used here. Upload it again and wait until it is ready."
+    "INVALID_MEDIA": "This file cannot be used here. Upload it again and wait until it is ready.",
+    "TOO_MANY_PHOTOS": "A listing can have up to 10 photos. Remove one before adding another."
   },
   "errorEyebrow": "Unexpected error",
   "errorReference": "Reference:",

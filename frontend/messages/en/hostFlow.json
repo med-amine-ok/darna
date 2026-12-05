@@ -192,7 +192,7 @@
   },
   "photos": {
     "title": "Add photos of your Algerian stay",
-    "subtitle": "You need at least 4 photos to publish. High quality photos boost reservations by 40%.",
+    "subtitle": "You need at least 4 photos to publish.",
     "orgTitle": "Upload property photos",
     "hotelSubtitle": "Add photos of your hotel exterior, lobby, facilities and grounds (at least 4 required).",
     "hostelSubtitle": "Add photos of your hostel facade, common areas, rooftop and vibe (at least 4 required).",
@@ -223,7 +223,10 @@
     "galleryLabel": "{count, plural, one {# photo} other {# photos}} in your gallery",
     "reorderHint": "Drag to reorder, or use the arrows",
     "moveEarlier": "Move photo {number} earlier",
-    "moveLater": "Move photo {number} later"
+    "moveLater": "Move photo {number} later",
+    "limit": "{max} at most",
+    "fullNote": "Your gallery is full ({max} photos). Remove a photo to add another.",
+    "cutNote": "Only {added, plural, one {# photo was} other {# photos were}} added: a listing holds {max} photos at most."
   },
   "titleStep": {
     "title": "Now, let's give your place a title",

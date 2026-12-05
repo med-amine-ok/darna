@@ -34,14 +34,23 @@ const STOCK_PADDING = [
   "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb",
 ];
 
+/** The listing's own photos (gallery order, cover first), without duplicates. */
+export function ownImages(listing: Listing): string[] {
+  return Array.from(new Set((Array.isArray(listing.imageSrc) ? listing.imageSrc : [listing.imageSrc]).filter(Boolean)));
+}
+
+/** Every real photo: the listing's own, then its room-type photos (hotels, hostels). Never stock. */
+export function allImages(listing: Listing): string[] {
+  const rooms = (listing.roomTypes ?? []).flatMap((r) => r.imageSrc ?? []).filter(Boolean);
+  return Array.from(new Set([...ownImages(listing), ...rooms]));
+}
+
 /**
- * The five bento photos: the listing's own photos, then its room-type photos (hotels,
- * hostels), and only then neutral stock padding so the grid never has a hole.
+ * The five bento photos: the first real photos, and only then neutral stock padding so the
+ * grid never has a hole. The carousel and "Show all photos" use every photo (allImages).
  */
 export function headImages(listing: Listing): string[] {
-  const own = (Array.isArray(listing.imageSrc) ? listing.imageSrc : [listing.imageSrc]).filter(Boolean);
-  const rooms = (listing.roomTypes ?? []).flatMap((r) => r.imageSrc ?? []).filter(Boolean);
-  return Array.from(new Set([...own, ...rooms, ...STOCK_PADDING])).slice(0, 5);
+  return Array.from(new Set([...allImages(listing), ...STOCK_PADDING])).slice(0, 5);
 }
 
 export default function ListingHead({ listing, currentUser, badges, extraPhotoGroups }: ListingHeadProps) {
@@ -49,6 +58,9 @@ export default function ListingHead({ listing, currentUser, badges, extraPhotoGr
   const tNav = useTranslations("nav");
   const locale = useLocale();
   const displayImages = headImages(listing);
+  // Every photo the host added (up to 10 per gallery), for the phone carousel and the full viewer.
+  const real = allImages(listing);
+  const galleryImages = real.length > 0 ? real : displayImages;
 
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [activePhotoIndex, setActivePhotoIndex] = useState(0);
@@ -58,7 +70,8 @@ export default function ListingHead({ listing, currentUser, badges, extraPhotoGr
 
   const openLightbox = (index: number, tour = false) => {
     setStartInTour(tour);
-    setActivePhotoIndex(index);
+    // A stock padding tile of the bento is not in the viewer: open the last real photo instead.
+    setActivePhotoIndex(Math.min(index, galleryImages.length - 1));
     setIsLightboxOpen(true);
   };
   const closeLightbox = useCallback(() => setIsLightboxOpen(false), []);
@@ -78,12 +91,13 @@ export default function ListingHead({ listing, currentUser, badges, extraPhotoGr
     setMobileIndex(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
   };
 
-  const total = displayImages.length;
+  const total = galleryImages.length;
+  const own = ownImages(listing);
   const photoGroups: PhotoGroup[] | undefined =
     extraPhotoGroups && extraPhotoGroups.length > 0
-      ? [{ id: "overview", label: t("tour.overview"), images: displayImages }, ...extraPhotoGroups]
+      ? [{ id: "overview", label: t("tour.overview"), images: own.length > 0 ? own : displayImages }, ...extraPhotoGroups]
       : undefined;
-  const tourImages = photoGroups ? photoGroups.flatMap((g) => g.images) : displayImages;
+  const tourImages = photoGroups ? photoGroups.flatMap((g) => g.images) : galleryImages;
   const rating = formatRating(listing.rating, locale);
   const reviewCount = listing.reviewCount ?? 0;
   const place = listing.city ? t("cityCountry", { city: listing.city }) : listing.locationValue;
@@ -134,7 +148,7 @@ export default function ListingHead({ listing, currentUser, badges, extraPhotoGr
           onScroll={onTrackScroll}
           className="flex overflow-x-auto snap-x snap-mandatory scrollbar-none aspect-[4/3.4]"
         >
-          {displayImages.map((src, idx) => (
+          {galleryImages.map((src, idx) => (
             <button
               key={idx}
               type="button"
@@ -157,7 +171,7 @@ export default function ListingHead({ listing, currentUser, badges, extraPhotoGr
         </div>
         {/* Dots */}
         <div aria-hidden="true" className="absolute bottom-10 inset-x-0 flex justify-center gap-1.5">
-          {displayImages.map((_, idx) => (
+          {galleryImages.map((_, idx) => (
             <span key={idx} className={`h-1.5 rounded-full bg-white transition-all duration-base ease-out ${idx === mobileIndex ? "w-4 opacity-100" : "w-1.5 opacity-60"}`} />
           ))}
         </div>
