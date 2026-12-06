@@ -119,12 +119,18 @@ export async function startUploadAction(input: {
 }
 
 /** POST /media/{id}/complete: the checks run (type, virus scan) and the file is compressed and stored. */
+const COMPLETE_TIMEOUT_MS = 60_000;
+
 export async function completeUploadAction(mediaId: string): Promise<ActionResult<UploadedMedia>> {
   const user = await getSessionUser();
   if (!user) return actionFail("UNAUTHENTICATED");
   if (typeof mediaId !== "string" || !UUID_RE.test(mediaId)) return actionFail("INVALID_INPUT");
   try {
-    const media = toMedia(await api<ApiMedia>(`/media/${mediaId}/complete`, { method: "POST" }));
+    // The server scans and compresses the file before answering: a big phone photo can take
+    // a while on a small server, so this call waits longer than the usual 15 seconds.
+    const media = toMedia(
+      await api<ApiMedia>(`/media/${mediaId}/complete`, { method: "POST", timeoutMs: COMPLETE_TIMEOUT_MS }),
+    );
     if (media.status !== "ready") return actionFail("UPLOAD_REJECTED");
     return actionOk(media);
   } catch (error) {

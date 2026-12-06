@@ -196,7 +196,7 @@ def test_cloudinary_upload_flow_sends_only_the_compressed_file(cloudinary_settin
     assert sent["options"]["public_id"] == f"bladus/public/listing_photo/{done['id']}"
     assert sent["options"]["type"] == "upload" and sent["options"]["resource_type"] == "image"
     assert Image.open(io.BytesIO(sent["bytes"])).format == "WEBP"
-    assert len(sent["bytes"]) < len(data) / 3
+    assert len(sent["bytes"]) < len(data) / 2  # pure random noise: the worst case for any compression
     assert not QuarantineFile.objects.exists()
     assert set(done["renditions"]) == {"thumb", "card", "large"}
     assert all("res.cloudinary.com" in url and "c_limit" in url for url in done["renditions"].values())

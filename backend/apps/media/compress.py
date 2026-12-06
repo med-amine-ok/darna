@@ -32,7 +32,12 @@ PDF_IMAGE_QUALITY = 80
 # Graphics (flat colours, text, transparency) are kept lossless...
 GRAPHIC_TYPES = {"image/png", "image/gif", "image/bmp", "image/tiff", "image/svg+xml"}
 # ...unless lossless is more than this many times the high quality lossy version.
-LOSSLESS_MAX_RATIO = 3.0
+LOSSLESS_MAX_RATIO = 1.5
+# WebP encoder effort (0 fastest, 6 slowest). 2 is about 5 times faster than 6 for files only a
+# few percent bigger at the same quality: a phone photo must be ready within the website's wait,
+# on a small server. Lossless uses a light effort for the same reason (same size, far faster).
+WEBP_METHOD = 2
+LOSSLESS_EFFORT = 25
 
 
 @dataclass(frozen=True)
@@ -66,8 +71,13 @@ def _register_heif() -> None:
     register_heif_opener()
 
 
-def open_image(data: bytes):
-    """Decode ``data`` with Pillow, upright, first frame only. Raises :class:`InvalidImage`."""
+def open_image(data: bytes, max_side: int | None = None):
+    """
+    Decode ``data`` with Pillow, upright, first frame only. Raises :class:`InvalidImage`.
+
+    With ``max_side``, a JPEG far bigger than needed is decoded directly at a
+    smaller scale (never below ``max_side``), which is much faster for phone photos.
+    """
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     _register_heif()
@@ -75,6 +85,8 @@ def open_image(data: bytes):
     try:
         image = Image.open(io.BytesIO(data))
         image.seek(0)
+        if max_side and image.format == "JPEG":
+            image.draft("RGB", (max_side, max_side))
         image.load()
         image = ImageOps.exif_transpose(image)
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError, ValueError, EOFError) as exc:
@@ -87,9 +99,9 @@ def encode_webp(image, quality: int, lossless: bool = False) -> bytes:
     """WebP bytes of ``image`` with no metadata (EXIF, XMP, ICC text chunks are not written)."""
     out = io.BytesIO()
     if lossless:
-        image.save(out, format="WEBP", lossless=True, quality=100, method=6)
+        image.save(out, format="WEBP", lossless=True, quality=LOSSLESS_EFFORT, method=WEBP_METHOD)
     else:
-        image.save(out, format="WEBP", quality=quality, method=6)
+        image.save(out, format="WEBP", quality=quality, method=WEBP_METHOD)
     return out.getvalue()
 
 
@@ -110,7 +122,7 @@ def compress_image(data: bytes, profile: ImageProfile, source_mime: str | None =
             data = render_png(data, profile.max_side)
         except InvalidSvg as exc:
             raise InvalidImage(str(exc)) from exc
-    image = open_image(data)
+    image = open_image(data, profile.max_side)
     image.thumbnail((profile.max_side, profile.max_side), Image.Resampling.LANCZOS)
     encoded = encode_webp(image, profile.quality)
     if source_mime in GRAPHIC_TYPES:
