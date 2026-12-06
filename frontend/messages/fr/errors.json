@@ -120,6 +120,7 @@
     "FILE_TOO_LARGE": "Ce fichier est trop lourd ({max} Mo au maximum).",
     "UPLOADS_DISABLED": "L'envoi de fichiers n'est pas encore disponible. Réessayez plus tard.",
     "UPLOAD_FAILED": "Le fichier n'a pas pu être envoyé. Vérifiez votre connexion et réessayez.",
+    "FILE_UNREADABLE": "Ce fichier n'a pas pu être lu sur cet appareil. Enregistrez-le d'abord sur votre téléphone (par exemple dans Téléchargements), puis choisissez-le à nouveau.",
     "UPLOAD_REJECTED": "Ce fichier a été refusé par nos vérifications (abîmé, mauvais type ou dangereux). Choisissez un autre fichier.",
     "INVALID_MEDIA": "Ce fichier ne peut pas être utilisé ici. Envoyez-le de nouveau et attendez qu'il soit prêt.",
     "TOO_MANY_PHOTOS": "Une annonce peut contenir jusqu'à 10 photos. Retirez-en une avant d'en ajouter une autre."

@@ -24,14 +24,20 @@ export async function uploadFile(
   purpose: UploadPurpose,
   options: { hostAccountId?: string | null; onProgress?: (percent: number) => void; signal?: AbortSignal } = {}
 ): Promise<ActionResult<UploadedMedia>> {
-  // The content decides the type: phones often send a wrong or empty label.
-  let mimeType = mimeOf(file);
+  // Read the file ONCE. On phones a file picked from Google Drive, iCloud, WhatsApp or
+  // Downloads can often be read only one time, and its announced size can be wrong:
+  // reading it again (hash, type, sending) failed with "The file could not be sent".
+  let bytes: Uint8Array;
   try {
-    mimeType = sniffMime(new Uint8Array(await file.slice(0, 4096).arrayBuffer())) ?? mimeType;
+    bytes = new Uint8Array(await file.arrayBuffer());
   } catch {
-    // unreadable here: keep the label, the server checks the content anyway
+    return actionFail("FILE_UNREADABLE");
   }
-  const problem = checkFile({ name: file.name, type: mimeType, size: file.size }, purpose);
+  if (bytes.byteLength === 0) return actionFail("FILE_UNREADABLE");
+  // The content decides the type: phones often send a wrong or empty label.
+  const mimeType = sniffMime(bytes.subarray(0, 4096)) ?? mimeOf(file);
+  const size = bytes.byteLength;
+  const problem = checkFile({ name: file.name, type: mimeType, size }, purpose);
   if (problem === "FILE_TOO_LARGE") {
     return actionFail("FILE_TOO_LARGE", { max: Math.round(maxBytesFor(purpose) / (1024 * 1024)) });
   }
@@ -39,29 +45,30 @@ export async function uploadFile(
 
   let sha256: string;
   try {
-    sha256 = await sha256Hex(file);
+    sha256 = await sha256Hex(bytes);
   } catch {
     return actionFail("UPLOAD_FAILED");
   }
   const slot = await startUploadAction({
     purpose,
-    filename: file.name,
+    filename: file.name || "file",
     mimeType,
-    sizeBytes: file.size,
+    sizeBytes: size,
     sha256,
     hostAccountId: options.hostAccountId ?? null,
   });
   if (!slot.ok) return slot;
 
   options.onProgress?.(0);
-  const sent = await sendBytes(slot.data.url, slot.data.method, file, slot.data.headers, options);
+  const body = new Blob([bytes as BlobPart], { type: mimeType });
+  const sent = await sendBytes(slot.data.url, slot.data.method, body, slot.data.headers, options);
   if (!sent) return actionFail("UPLOAD_FAILED");
   options.onProgress?.(100);
   return completeUploadAction(slot.data.mediaId);
 }
 
-async function sha256Hex(file: File): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
@@ -69,7 +76,7 @@ async function sha256Hex(file: File): Promise<string> {
 function sendBytes(
   url: string,
   method: "PUT" | "POST",
-  file: File,
+  file: Blob,
   headers: Record<string, string>,
   options: { onProgress?: (percent: number) => void; signal?: AbortSignal }
 ): Promise<boolean> {
