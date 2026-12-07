@@ -46,8 +46,9 @@ export async function uploadFile(
   let sha256: string;
   try {
     sha256 = await sha256Hex(bytes);
-  } catch {
-    return actionFail("UPLOAD_FAILED");
+  } catch (error) {
+    console.error("[upload] could not compute the file check value", error);
+    return actionFail("UPLOAD_SEND_FAILED", { step: "hash" });
   }
   const slot = await startUploadAction({
     purpose,
@@ -61,8 +62,13 @@ export async function uploadFile(
 
   options.onProgress?.(0);
   const body = new Blob([bytes as BlobPart], { type: mimeType });
-  const sent = await sendBytes(slot.data.url, slot.data.method, body, slot.data.headers, options);
-  if (!sent) return actionFail("UPLOAD_FAILED");
+  const status = await sendBytes(slot.data.url, slot.data.method, body, slot.data.headers, options);
+  if (status < 200 || status >= 300) {
+    // The step and answer are shown in the message, so a failure on a phone can be diagnosed:
+    // 0 = the request never got an answer (network, blocked), 403 = expired link, 413 = size.
+    console.error("[upload] sending failed", { status, size, mimeType });
+    return actionFail("UPLOAD_SEND_FAILED", { step: `send ${status}` });
+  }
   options.onProgress?.(100);
   return completeUploadAction(slot.data.mediaId);
 }
@@ -72,14 +78,14 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** PUT the file to the signed address; XMLHttpRequest because fetch reports no upload progress. */
+/** PUT the file to the signed address and answer the HTTP status (0: no answer, -1: cancelled). XMLHttpRequest because fetch reports no upload progress. */
 function sendBytes(
   url: string,
   method: "PUT" | "POST",
   file: Blob,
   headers: Record<string, string>,
   options: { onProgress?: (percent: number) => void; signal?: AbortSignal }
-): Promise<boolean> {
+): Promise<number> {
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
     xhr.open(method, url);
@@ -87,9 +93,10 @@ function sendBytes(
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) options.onProgress?.(Math.min(99, Math.round((event.loaded / event.total) * 100)));
     };
-    xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
-    xhr.onerror = () => resolve(false);
-    xhr.onabort = () => resolve(false);
+    xhr.onload = () => resolve(xhr.status);
+    xhr.onerror = () => resolve(0);
+    xhr.ontimeout = () => resolve(0);
+    xhr.onabort = () => resolve(-1);
     options.signal?.addEventListener("abort", () => xhr.abort(), { once: true });
     xhr.send(file);
   });

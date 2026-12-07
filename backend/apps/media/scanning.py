@@ -136,7 +136,7 @@ def sniff_mime(head: bytes) -> str | None:
         return "image/bmp"
     if head[:4] in (b"II*\x00", b"MM\x00*"):
         return "image/tiff"
-    if head.startswith(b"%PDF-"):
+    if b"%PDF-" in head[:1024]:  # the standard allows a few bytes before the header (some phone apps add them)
         return "application/pdf"
     from .svg import looks_like_svg
 

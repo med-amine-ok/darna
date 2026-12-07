@@ -162,3 +162,12 @@ def test_replaced_upload_address_is_reported(settings):
     settings.MEDIA_UPLOAD_BASE_URL_CONFIGURED = "https://bladus-api.onrender.com"
     settings.MEDIA_UPLOAD_BASE_URL = "https://bladus-real.onrender.com"
     assert [w.id for w in check_upload_address()] == ["media.W003"]
+
+
+def test_pdf_with_bytes_before_its_header_is_recognised():
+    """Some phone apps write a few bytes before %PDF- (allowed by the PDF standard)."""
+    from apps.media.scanning import sniff_mime
+
+    assert sniff_mime(b"\xef\xbb\xbf\r\n%PDF-1.7\n1 0 obj") == "application/pdf"
+    assert sniff_mime(b"%PDF-1.4\n") == "application/pdf"
+    assert sniff_mime(b"x" * 2000 + b"%PDF-1.4") is None

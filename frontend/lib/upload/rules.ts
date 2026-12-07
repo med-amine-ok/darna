@@ -119,7 +119,7 @@ export function sniffMime(head: Uint8Array): string | null {
   if (ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a") return "image/gif";
   if (ascii(0, 2) === "BM") return "image/bmp";
   if (starts(0x49, 0x49, 0x2a, 0x00) || starts(0x4d, 0x4d, 0x00, 0x2a)) return "image/tiff";
-  if (ascii(0, 5) === "%PDF-") return "application/pdf";
+  if (ascii(0, 1024).includes("%PDF-")) return "application/pdf"; // a few bytes may come first (allowed)
   const text = new TextDecoder("utf-8", { fatal: false }).decode(head).replace(/^\uFEFF/, "");
   if (/^\s*(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(text)) return "image/svg+xml";
   return null;
