@@ -5,6 +5,7 @@ import { Search, SlidersHorizontal, Download } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatNumber } from "@/lib/utils/format";
 import { Button } from "@/components/ui/Button";
+import { useDebouncedInput } from "@/hooks/useDebouncedInput";
 
 export interface FilterBarProps {
   searchQuery: string;
@@ -40,6 +41,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   const placeholder = searchPlaceholder || t("search");
   const labelResults = resultsLabel;
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // Keystrokes stay local; the page (and its API call) only hears about the search once typing pauses.
+  const [draft, setDraft] = useDebouncedInput(searchQuery, onSearchChange);
 
   // Keyboard shortcut '/' to focus search
   useEffect(() => {
@@ -64,15 +67,15 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <input
               ref={searchInputRef}
               type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
               placeholder={placeholder}
               aria-label={placeholder}
               aria-keyshortcuts="/"
               className="w-full text-base sm:text-xs min-h-[44px] sm:min-h-[38px] bg-white rounded-xl ps-9 pe-8 py-2 border border-primary/[0.12] text-primary-900 placeholder:text-primary-600 shadow-2xs focus:outline-none focus:ring-4 focus:ring-primary/[0.08] focus:border-primary-600 transition hover:border-primary/25"
             />
             {/* Shortcut hint */}
-            {!searchQuery && (
+            {!draft && (
               <span className="hidden sm:inline-block absolute end-2.5 top-1/2 -translate-y-1/2 text-[11px] text-primary-600 font-semibold px-1.5 py-0.5 rounded-md bg-darnaBg-300/80 pointer-events-none"
                 aria-hidden="true"
               >

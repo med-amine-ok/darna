@@ -47,3 +47,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 
+
+# Local Lighthouse runs (reports and session token)
+.lighthouse/

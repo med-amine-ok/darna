@@ -15,6 +15,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { useToast } from "@/components/ui/Toast";
 import { formatDateTime } from "@/lib/utils/format";
+import { useDebouncedValue } from "@/hooks/useDebouncedInput";
 
 const ENTITY_TYPES: AuditEntry["entityType"][] = [
   "host",
@@ -57,6 +58,8 @@ export default function AuditLogClient({ locale }: Props) {
   // ?search= opens the log on one object (links from the host and user screens).
   const searchParams = useSearchParams();
   const [search, setSearch] = useState(() => searchParams?.get("search") ?? "");
+  // The API is queried once typing pauses, not on every keystroke.
+  const settledSearch = useDebouncedValue(search.trim());
 
   // Diff Modal
   const [diffModalOpen, setDiffModalOpen] = useState(false);
@@ -81,7 +84,7 @@ export default function AuditLogClient({ locale }: Props) {
           pageSize,
           entityType: entityTypeFilter === "all" ? undefined : entityTypeFilter,
           actorRole: roleFilter === "all" ? undefined : roleFilter,
-          search,
+          search: settledSearch,
         }),
       );
       setLogs(res.rows);
@@ -91,7 +94,7 @@ export default function AuditLogClient({ locale }: Props) {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, entityTypeFilter, roleFilter, search, error, t]);
+  }, [page, pageSize, entityTypeFilter, roleFilter, settledSearch, error, t]);
 
   useEffect(() => {
     loadData();

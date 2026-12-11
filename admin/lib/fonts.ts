@@ -9,19 +9,26 @@ import {
 // the active script in styles/globals.css (--font-ui / --font-display), so
 // `font-sans` / `font-serif` pick the Arabic faces automatically under dir="rtl".
 
-/** UI / body (Latin). */
+/**
+ * UI / body (Latin). One variable file covers every weight the UI uses (400 to 700);
+ * the static set shipped five files per subset, including an unused 800.
+ */
 export const fontSans = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "variable",
   variable: "--font-jakarta",
   display: "swap",
 });
 
-/** Display / editorial (Latin), variable with optical size + softness. */
+/**
+ * Display / editorial (Latin), variable with optical size + softness (globals.css sets
+ * SOFT 50). Normal style and Latin subset only: no serif text is italic, and the italic
+ * + latin-ext files were preloaded on every page for nothing.
+ */
 export const fontDisplay = Fraunces({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   weight: "variable",
-  style: ["normal", "italic"],
+  style: ["normal"],
   axes: ["opsz", "SOFT"],
   variable: "--font-fraunces",
   display: "swap",
@@ -36,10 +43,10 @@ export const fontArabic = IBM_Plex_Sans_Arabic({
   preload: false,
 });
 
-/** Display (Arabic). */
+/** Display (Arabic). Variable: one file instead of four static weights. */
 export const fontArabicDisplay = El_Messiri({
   subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
+  weight: "variable",
   variable: "--font-messiri",
   display: "swap",
   preload: false,

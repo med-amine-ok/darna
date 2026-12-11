@@ -16,6 +16,8 @@ const apiMediaHost = {
 const nextConfig = {
   reactStrictMode: true,
   images: {
+    // AVIF first (typically 20 to 50% smaller than WebP for photos), WebP for older browsers.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "res.cloudinary.com" },

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Search, SlidersHorizontal, RotateCcw, X } from "lucide-react";
 import { Dialog } from "./Dialog";
 import { formatNumber } from "@/lib/utils/format";
+import { useDebouncedInput } from "@/hooks/useDebouncedInput";
 
 export interface FilterOption {
   value: string;
@@ -61,6 +62,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   const locale = useLocale();
   const uid = useId();
   const query = searchValue !== undefined ? searchValue : (searchQuery || "");
+  // Keystrokes stay local; the page (and its API call) only hears about the search once typing pauses.
+  const [draft, setDraft] = useDebouncedInput(query, onSearchChange);
   const openDrawerAction = onOpenAdvanced || onOpenDrawer;
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const placeholder = searchPlaceholder ?? t("searchPlaceholder");
@@ -91,8 +94,8 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <Search className="w-4 h-4 text-primary-600 absolute start-3 pointer-events-none shrink-0" aria-hidden="true" />
             <input
               type="text"
-              value={query}
-              onChange={(e) => onSearchChange(e.target.value)}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
               placeholder={placeholder}
               aria-label={placeholder || t("searchLabel")}
               className="w-full ps-9 pe-3 py-2 bg-white shadow-2xs hover:border-primary/25 border border-primary/[0.12] rounded-xl text-base sm:text-xs text-primary-900 placeholder:text-primary-500 focus:outline-none focus:border-primary-600 focus:bg-white focus:ring-4 focus:ring-primary/[0.08] transition min-h-[44px] sm:min-h-[38px]"

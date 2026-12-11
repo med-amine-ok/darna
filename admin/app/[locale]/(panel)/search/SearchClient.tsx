@@ -28,6 +28,7 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { formatDzd, intlLocale } from "@/lib/utils/format";
 import { WILAYAS, getWilayaLabel } from "@/lib/utils/wilayas";
 import { useToast } from "@/components/ui/Toast";
+import { useDebouncedValue } from "@/hooks/useDebouncedInput";
 
 const ListingsMapView = dynamic(
   () => import("@/components/features/listings/ListingsMapView"),
@@ -46,6 +47,8 @@ export default function SearchClient({
   const t = useTranslations("search");
   const uid = useId();
   const [query, setQuery] = useState(initialQuery);
+  // The network search runs once typing pauses, not on every keystroke.
+  const settledQuery = useDebouncedValue(query.trim());
   const [activeTab, setActiveTab] = useState<string>("all");
   const [wilayaCode, setWilayaCode] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
@@ -59,7 +62,7 @@ export default function SearchClient({
     setLoading(true);
     try {
       const res = unwrap(await searchNetwork({
-        destination: query || undefined,
+        destination: settledQuery || undefined,
         wilayaCode: wilayaCode === "all" ? undefined : wilayaCode,
       }));
       let list = res.results;
@@ -73,7 +76,7 @@ export default function SearchClient({
     } finally {
       setLoading(false);
     }
-  }, [query, wilayaCode, activeTab, error, searchFailedLabel]);
+  }, [settledQuery, wilayaCode, activeTab, error, searchFailedLabel]);
 
   useEffect(() => {
     handleSearch();

@@ -82,11 +82,8 @@ export default function BookingsClient({
   const [isLoading, setIsLoading] = useState(true);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+  // FilterBar already waits for typing to pause before calling onSearchChange.
+  const debouncedSearch = searchQuery.trim();
   const [page, setPage] = useState(initialPage);
   const [pageSize, setPageSize] = useState(10);
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(selectedBookingIdFromUrl);
