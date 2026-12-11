@@ -96,12 +96,18 @@ export interface MeBundle {
  * Load the signed-in person from the API with ``token`` (default: the
  * session cookie). Null when the token is missing, expired or revoked.
  */
+const SESSION_READ_TIMEOUT_MS = 8_000;
+
 export async function loadMe(token?: string | null): Promise<MeBundle | null> {
+  // Who is signed in always asks the backend, even when this server instance thinks it
+  // is asleep: an old "waking" verdict must not show a person who just signed in as
+  // signed out. One try of at most 8 s (under the platform's page time limit).
+  const read = { token: token ?? undefined, bypassWakeGuard: true, timeoutMs: SESSION_READ_TIMEOUT_MS, retries: 0 };
   try {
-    const me = await api<ApiMe>("/me", { token: token ?? undefined });
+    const me = await api<ApiMe>("/me", read);
     const [workspaces, favorites] = await Promise.all([
-      api<ApiWorkspaces>("/me/workspaces", { token: token ?? undefined }).catch(() => ({ results: [], active_host_account_id: null })),
-      api<unknown>("/me/favorites", { token: token ?? undefined, query: { limit: 50 } }).catch(() => []),
+      api<ApiWorkspaces>("/me/workspaces", read).catch(() => ({ results: [], active_host_account_id: null })),
+      api<unknown>("/me/favorites", { ...read, query: { limit: 50 } }).catch(() => []),
     ]);
     const favoriteIds = rowsOf<{ target_id?: string; id?: string }>(favorites)
       .map((row) => row.target_id ?? row.id ?? "")

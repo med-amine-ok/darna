@@ -73,6 +73,13 @@ export interface ApiOptions {
   retries?: number;
   /** Extra headers (for example If-None-Match). */
   headers?: Record<string, string>;
+  /**
+   * Ask the backend even when this server believes it is waking (see the cold
+   * backend guard below). For reads a wrong "waking" would cost more than a short
+   * wait, such as who is signed in: right after a sign-in woke the backend, another
+   * server instance may still hold an old "waking" verdict for up to 20 s.
+   */
+  bypassWakeGuard?: boolean;
 }
 
 /** The API token of the current request, or null outside a request or when signed out. */
@@ -257,7 +264,7 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
   const method = options.method ?? "GET";
   // Reads give up at once while the backend is waking; writes (sign-in, booking)
   // still try, with their own timeout, because the visitor is waiting on them.
-  if (method === "GET" && !(await backendReady())) {
+  if (method === "GET" && !options.bypassWakeGuard && !(await backendReady())) {
     const waking = new ApiError("The server is waking up. Try again in a few seconds.", 503, "backend_waking");
     waking.stack = `ApiError [backend_waking] GET ${path}`; // expected while Render starts: one log line, no stack
     throw waking;
