@@ -20,7 +20,7 @@ const MAX_PAGES = 4;
 
 /** The signed-in user's favourites (GET /me/favorites), newest first. */
 export async function getFavoriteRows(targetType?: "listing" | "trip"): Promise<FavoriteRow[]> {
-  if (!currentApiToken()) return [];
+  if (!(await currentApiToken())) return [];
   const rows: FavoriteRow[] = [];
   let cursor: string | null = null;
   for (let page = 0; page < MAX_PAGES; page++) {

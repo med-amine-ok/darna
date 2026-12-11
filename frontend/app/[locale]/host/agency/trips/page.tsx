@@ -6,11 +6,13 @@ import AgencyTripsClient from "@/components/host/agency/AgencyTripsClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "agencyTrips");
 }
 
-export default async function AgencyTripsPage({ params }: { params: { locale: string } }) {
+export default async function AgencyTripsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const ctx = await requireHostContext(locale, "/host/agency/trips");
 

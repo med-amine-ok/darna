@@ -9,6 +9,8 @@ carries legal numbers or contact details (BR-ORG-06, privacy).
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.core.validation import StrictFieldsMixin
+
 from apps.accounts.models import phone_validator
 from apps.config.services import commission_rate_bp, credit_limit_minor
 from apps.core.money import money_dict
@@ -582,7 +584,7 @@ class PayoutAccountSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class PayoutAccountCreateSerializer(serializers.Serializer):
+class PayoutAccountCreateSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /host/payout-accounts``; the number is encrypted at once and never shown again."""
 
     kind = serializers.ChoiceField(choices=PayoutAccountKind.choices)

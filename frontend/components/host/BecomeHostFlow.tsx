@@ -772,7 +772,7 @@ export default function BecomeHostFlow({
     setGallery((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const redirectTimer = useRef<ReturnType<typeof setTimeout>>();
+  const redirectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(redirectTimer.current), []);
   /** Where the celebration screen continues to (full reload: the session may have changed). */
   const doneHref = isCreate ? "/host/listings" : "/host";

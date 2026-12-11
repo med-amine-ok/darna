@@ -5,13 +5,18 @@ import { locales, defaultLocale, type Locale } from "@/i18n";
 import AdminLayoutClient from "@/components/layout/AdminLayoutClient";
 import { SessionUnavailableView } from "@/components/auth/SessionUnavailableView";
 
-export default async function PanelLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: { locale: string };
-}) {
+export default async function PanelLayout(
+  props: {
+    children: React.ReactNode;
+    params: Promise<{ locale: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   // Middleware only checks that the cookie exists. Here the backend confirms
   // the staff session (GET /admin/auth/session): expired, idle, revoked or
   // deactivated sessions go back to the login page.

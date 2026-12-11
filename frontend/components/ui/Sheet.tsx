@@ -40,7 +40,7 @@ export interface SheetProps {
   size?: "sm" | "md" | "lg";
   footer?: React.ReactNode;
   busy?: boolean;
-  initialFocusRef?: React.RefObject<HTMLElement>;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   closeOnBackdrop?: boolean;
   className?: string;
   bodyClassName?: string;

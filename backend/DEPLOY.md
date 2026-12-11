@@ -102,7 +102,7 @@ stops the deploy and the old version keeps running.
 - **First admin**: Shell > `python manage.py createsuperuser`, then sign in on
   the admin panel. The staff authenticator step is off (`STAFF_MFA_REQUIRED=False`);
   turn it on before real staff use the admin.
-- **Swagger**: `https://api.bladus.dz/swagger/`.
+- **Swagger**: `https://api.bladus.dz/swagger/`, only with `API_DOCS_PUBLIC=True` (off by default in production: it lists every endpoint).
 
 ## Redis cache (Render Key Value)
 
@@ -159,6 +159,33 @@ With it, the website passes each visitor's address and the backend believes it
 only when the secret matches. Make one with
 `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
+## 6. Backups and firewall (security audit point 18)
+
+**Backups**: a daily encrypted copy of the database, kept outside Neon and
+tested by a restore every night. Setup and restore steps: [BACKUP.md](BACKUP.md).
+
+**Firewall**: put it where visitors arrive. Visitors only reach the website
+and the admin panel (Vercel); the backend is called by those two servers.
+
+- **Website and admin panel (Vercel > project > Firewall).** Vercel already
+  absorbs network floods for every project. Also:
+  - During an attack, switch on **Attack Challenge Mode** (one click, every
+    plan): visitors get a short browser check, bots are stopped.
+  - Add custom rules if your plan offers them: deny the addresses bots probe
+    (`/wp-admin`, `/.env`, `/.git`, `/phpinfo.php`), and a **rate limit** on the
+    sign-in routes (`/api/auth/` on the website, `/login` on the admin panel),
+    for example 20 requests per minute per IP.
+  - **Admin panel only**: a rule that denies countries you never work from
+    keeps most password guessing away. Keep the countries you travel to.
+  - Do not put Cloudflare's proxy (orange cloud) in front of Vercel: Vercel
+    advises against it (it breaks its caching and its own attack protection).
+- **Backend (Render).** Leave it as it is for now. The backend already limits
+  requests and sign-ins per visitor (fixes 2 and 3). Putting Cloudflare in front
+  of `api.bladus.dz` would need `TRUSTED_PROXY_HOPS=2`, and anyone calling the
+  `onrender.com` address directly would then skip Cloudflare and could fake their
+  address. Do it only together with a code change that refuses requests which
+  did not come through Cloudflare.
+
 ## Turned off for the first release
 
 - **File uploads** (`MEDIA_UPLOADS_ENABLED=False`): photos are added by web
@@ -174,7 +201,9 @@ only when the secret matches. Make one with
 | Variable | Default | Meaning |
 |---|---|---|
 | `TRUSTED_PROXY_HOPS` | `1` on Render | Proxies that append to X-Forwarded-For (rate limits per real IP) |
-| `SECURE_HSTS_SECONDS` | `86400` | Raise to `31536000` (one year) once everything runs on HTTPS |
+| `SECURE_HSTS_SECONDS` | `31536000` | Seconds browsers remember to use HTTPS only (one year) |
+| `API_DOCS_PUBLIC` | `False` | `True` serves Swagger, ReDoc and the OpenAPI schema in production |
+| `DJANGO_ADMIN_ENABLED` | `False` | `True` serves the built-in Django console at `/django-admin/` in production. It has no sign-in lockout, second factor or alerts: switch it on only for a maintenance task, then off again |
 | `DATABASE_CONN_MAX_AGE` | `60` | Seconds a database connection is reused |
 | `LOG_LEVEL` | `INFO` | Logs go to Render's log stream |
 

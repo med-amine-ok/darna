@@ -6,11 +6,12 @@ import StayReviewClient from "./StayReviewClient";
 
 export const generateMetadata = pageMetadata("listingReview");
 
-export default async function StayReviewPage({
-  params,
-}: {
-  params: { id: string; locale: string };
-}) {
+export default async function StayReviewPage(
+  props: {
+    params: Promise<{ id: string; locale: string }>;
+  }
+) {
+  const params = await props.params;
   const denied = await guardPage("listings.view");
   if (denied) return denied;
 

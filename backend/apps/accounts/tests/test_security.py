@@ -52,9 +52,11 @@ def test_br_sec_hash_03_dev_pepper_refused_in_production():
     keys = {"HASH_PEPPER": "p" * 40, "INTEGRATION_KEYS": "ZmFrZS1rZXktZm9yLXRlc3RzLW9ubHktMzItYnl0ZXM="}
     assert "MEDIA_STORAGE_BACKEND" in run(keys).stderr
     assert "MEDIA_SCANNER" in run({**keys, "MEDIA_STORAGE_BACKEND": "s3"}).stderr
-    ok = run({**keys, "MEDIA_STORAGE_BACKEND": "s3", "MEDIA_SCANNER": "apps.media.scanning.StubScanner"})
+    # The development stand-in scanner counts as no scanner (security audit point 12).
+    assert "StubScanner" in run({**keys, "MEDIA_STORAGE_BACKEND": "s3", "MEDIA_SCANNER": "apps.media.scanning.StubScanner"}).stderr
+    ok = run({**keys, "MEDIA_STORAGE_BACKEND": "s3", "MEDIA_SCANNER": "apps.media.scanning.ClamdScanner"})
     assert ok.returncode == 0, ok.stderr
-    cloud = {**keys, "MEDIA_STORAGE_BACKEND": "cloudinary", "MEDIA_SCANNER": "apps.media.scanning.StubScanner",
+    cloud = {**keys, "MEDIA_STORAGE_BACKEND": "cloudinary", "MEDIA_SCANNER": "apps.media.scanning.ClamdScanner",
              "CLOUDINARY_URL": "", "MEDIA_UPLOAD_BASE_URL": ""}
     assert "CLOUDINARY_URL" in run(cloud).stderr
     cloud_ok = run({**cloud, "CLOUDINARY_URL": "cloudinary://k:s@demo", "MEDIA_UPLOAD_BASE_URL": "https://api.example.dz"})

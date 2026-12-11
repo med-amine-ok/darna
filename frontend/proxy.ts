@@ -45,7 +45,7 @@ function redirectTo(
  * authority (a revoked token signs the person out there). The middleware is
  * only a fast first line of defence.
  */
-export default async function middleware(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const localeMatch = pathname.match(/^\/(en|fr|ar)(\/.*)?$/);

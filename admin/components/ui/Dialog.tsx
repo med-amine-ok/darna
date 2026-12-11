@@ -25,7 +25,7 @@ export interface DialogProps {
   /** id of the element describing the dialog (defaults to the subtitle). */
   describedBy?: string;
   /** Element to focus when the dialog opens (defaults to the first focusable). */
-  initialFocusRef?: React.RefObject<HTMLElement>;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 /**

@@ -23,6 +23,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from apps.audit import services as audit
+from apps.core import alerts
 from apps.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from apps.core.timeutils import business_datetime, business_today
 
@@ -56,10 +57,14 @@ from .sms import get_sms_backend
 
 logger = logging.getLogger("bladus.accounts")
 
-# BR-ACC-05: 5 failures within 15 minutes lock sign-in for 60 seconds.
+# BR-ACC-05 (tightened by the security audit, 2026-12-11): 5 failures on one account,
+# or 20 from one IP address, within 15 minutes lock it for 15 minutes. The IP limit is
+# higher because many visitors share an address (mobile networks, offices).
 LOGIN_MAX_FAILURES = 5
+LOGIN_MAX_FAILURES_PER_IP = 20
 LOGIN_WINDOW_SECONDS = 15 * 60
-LOGIN_LOCK_SECONDS = 60
+LOGIN_LOCK_SECONDS = 15 * 60
+LOCKED_MESSAGE = "Too many attempts. Wait 15 minutes and try again."
 
 
 class InvalidCredentials(DomainError):
@@ -130,29 +135,63 @@ def signup(
 # ---------------------------------------------------------------------------
 # Sign-in and sign-out
 # ---------------------------------------------------------------------------
-def _lock_keys(identifier: str, ip: str | None) -> list[str]:
-    """Cache keys counting failed sign-ins for an account and for an IP address."""
-    keys = [f"login-fail:id:{identifier.lower()}"]
+def _lock_keys(identifier: str | None, ip: str | None) -> list[tuple[str, int]]:
+    """Cache keys counting failures, with their limit: per account (when known) and per IP address."""
+    keys = []
+    if identifier:
+        keys.append((f"login-fail:id:{identifier.lower()}", LOGIN_MAX_FAILURES))
     if ip:
-        keys.append(f"login-fail:ip:{ip}")
+        keys.append((f"login-fail:ip:{ip}", LOGIN_MAX_FAILURES_PER_IP))
     return keys
 
 
-def _check_not_locked(identifier: str, ip: str | None) -> None:
+def _check_not_locked(identifier: str | None, ip: str | None) -> None:
     """Raise 429 when the account or the IP is temporarily locked (BR-ACC-05)."""
-    for key in _lock_keys(identifier, ip):
+    for key, _limit in _lock_keys(identifier, ip):
         if cache.get(f"{key}:locked"):
-            raise DomainError("Too many attempts. Wait a minute and try again.", code="login_locked", status_code=429)
+            raise DomainError(LOCKED_MESSAGE, code="login_locked", status_code=429)
 
 
-def _record_failure(identifier: str, ip: str | None) -> None:
-    """Count a failed sign-in and lock after too many."""
-    for key in _lock_keys(identifier, ip):
-        failures = cache.get(key, 0) + 1
-        cache.set(key, failures, LOGIN_WINDOW_SECONDS)
-        if failures >= LOGIN_MAX_FAILURES:
+def _count_failure(key: str) -> int:
+    """
+    Add one failure to ``key`` and return the new count.
+
+    ``add`` then ``incr`` is atomic on Redis and in the memory cache, so parallel
+    wrong guesses cannot slip under the limit. The count lives
+    ``LOGIN_WINDOW_SECONDS`` from the first failure (``incr`` keeps that expiry).
+    """
+    cache.add(key, 0, LOGIN_WINDOW_SECONDS)
+    try:
+        return cache.incr(key)
+    except ValueError:
+        # The key expired between add and incr, or Redis is unreachable: start again at one.
+        cache.set(key, 1, LOGIN_WINDOW_SECONDS)
+        return 1
+
+
+def _record_failure(identifier: str | None, ip: str | None, *, staff_account: str | None = None) -> None:
+    """
+    Count a failed attempt; lock the account or the IP for LOGIN_LOCK_SECONDS after too many.
+
+    A locked IP address always raises a security alert (someone tries many accounts or
+    passwords). A locked account alerts only for staff (``staff_account``): ordinary users
+    forgetting a password would otherwise flood the owner with alerts.
+    """
+    for key, limit in _lock_keys(identifier, ip):
+        if _count_failure(key) >= limit:
             cache.set(f"{key}:locked", True, LOGIN_LOCK_SECONDS)
+            # The next window starts when the lock ends: a real user gets a fresh 5 tries.
             cache.delete(key)
+            if key.startswith("login-fail:ip:"):
+                alerts.security_alert(
+                    "ip_locked", "Many failed sign-ins from one address",
+                    {"ip": ip, "failures": limit, "locked for": f"{LOGIN_LOCK_SECONDS // 60} minutes"}, dedupe=ip,
+                )
+            elif staff_account:
+                alerts.security_alert(
+                    "staff_locked", "Admin account locked after failed sign-ins",
+                    {"account": staff_account, "ip": ip or "", "failures": limit}, dedupe=staff_account,
+                )
 
 
 def _clear_failures(identifier: str) -> None:
@@ -699,10 +738,14 @@ def reset_password(
     factor when the user has one (BR-ACC-04). Wrong keys raise 400
     ``invalid_key`` and count towards the lock of BR-ACC-05.
     """
-    lock_id = f"reset:{phone or ''}"
+    is_code = bool(re.fullmatch(r"[0-9]{6}", key))
+    # Who a wrong key counts against (security audit, 2026-12-11). An emailed link key cannot be
+    # guessed, so it counts per IP only: one shared lock let anybody block every reset. An SMS code
+    # counts per phone; a code sent without its phone keeps one shared brake against guessing.
+    lock_id = (f"reset:{phone}" if phone else "reset-code") if is_code else None
     _check_not_locked(lock_id, ip)
     validate_password(password)
-    user = _user_from_reset_code(key, phone) if re.fullmatch(r"[0-9]{6}", key) else _user_from_reset_link(key)
+    user = _user_from_reset_code(key, phone) if is_code else _user_from_reset_link(key)
     if user is None or not user.is_active:
         _record_failure(lock_id, ip)
         raise DomainError("This reset key is invalid or expired.", code="invalid_key")
@@ -903,7 +946,7 @@ def complete_mfa(raw_token: str | None, code: str, *, scope: str, ip: str | None
     Second step of sign-in: check the TOTP or recovery code and complete the session (BR-ACC-04).
 
     Wrong codes raise 400 ``invalid_code`` and count towards the lock of
-    BR-ACC-05 (5 failures lock 60 s). A staff sign-in is audited.
+    BR-ACC-05 (5 failures lock 15 minutes). A staff sign-in is audited.
     """
     session = pending_session(raw_token, scope=scope)
     lock_id = f"mfa:{session.pk}"
@@ -915,7 +958,7 @@ def complete_mfa(raw_token: str | None, code: str, *, scope: str, ip: str | None
             if scope == SessionScope.STAFF:
                 audit.record(actor=session.user, action="STAFF_LOGIN", obj=session.user, object_type="user", ip=ip)
     if not ok:
-        _record_failure(lock_id, ip)
+        _record_failure(lock_id, ip, staff_account=session.user.email if scope == SessionScope.STAFF else None)
         raise DomainError("Wrong or expired code.", code="invalid_code")
     _clear_failures(lock_id)
     return session
@@ -958,7 +1001,8 @@ def staff_can_sign_in(user: User) -> bool:
 
 
 def staff_login(
-    *, password: str, email: str | None = None, phone: str | None = None, ip: str | None = None, user_agent: str = ""
+    *, password: str, email: str | None = None, phone: str | None = None, ip: str | None = None, user_agent: str = "",
+    country: str = "",
 ) -> tuple[User, SessionToken, str]:
     """
     Staff sign-in, step 1: the password (adminLogin, STF-05).
@@ -977,17 +1021,60 @@ def staff_login(
     if user is None:
         User().set_password(password)  # same response time for unknown accounts
     if user is None or not user.check_password(password) or not staff_can_sign_in(user):
-        _record_failure(identifier, ip)
+        is_staff = user is not None and user.is_staff
+        _record_failure(identifier, ip, staff_account=identifier if is_staff else None)
         raise DomainError("Wrong email or password.", code="invalid_credentials")
     _clear_failures(identifier)
     mfa_required = _staff_mfa_required()
-    session, raw = SessionToken.issue(user, ip=ip, user_agent=user_agent, scope=SessionScope.STAFF, mfa_pending=mfa_required)
+    session, raw = SessionToken.issue(
+        user, ip=ip, user_agent=user_agent, scope=SessionScope.STAFF, mfa_pending=mfa_required, country=country
+    )
+    _alert_on_staff_sign_in(user, session)
     if not mfa_required:
         profile = StaffProfile.objects.filter(user=user).first()
         if profile is not None:
             _activate_without_mfa(profile)
         User.objects.filter(pk=user.pk).update(last_login=timezone.now())
     return user, session, raw
+
+
+_OS = (("iPhone", "iPhone"), ("iPad", "iPad"), ("Android", "Android"), ("Windows", "Windows"),
+       ("Mac OS", "Mac"), ("CrOS", "ChromeOS"), ("Linux", "Linux"))
+_BROWSERS = (("Edg/", "Edge"), ("OPR/", "Opera"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari"))
+
+
+def device_label(user_agent: str) -> str:
+    """Browser and system of a user agent, without versions ("Chrome on Windows"), so updates do not count as new devices."""
+    agent = user_agent or ""
+    system = next((name for token, name in _OS if token in agent), "unknown system")
+    browser = next((name for token, name in _BROWSERS if token in agent), "unknown browser")
+    return f"{browser} on {system}"
+
+
+def _alert_on_staff_sign_in(user: User, session: SessionToken) -> None:
+    """
+    Security alert when the right admin password is used for the first time on an account,
+    from a country this account never signed in from, or from a new device (security audit 2026-12-11).
+    Sent at the password step, before any second factor: the password itself was used.
+    """
+    earlier = list(
+        SessionToken.objects.filter(user=user, scope=SessionScope.STAFF)
+        .exclude(pk=session.pk)
+        .order_by("-created_at")
+        .values_list("country", "user_agent")[:500]
+    )
+    device = device_label(session.user_agent)
+    details = {"account": user.email, "ip": session.ip or "", "country": session.country or "unknown", "device": device}
+    known_countries = {country for country, _agent in earlier if country}
+    if not earlier:
+        kind, title = "staff_first_sign_in", "First admin sign-in on this account"
+    elif session.country and known_countries and session.country not in known_countries:
+        kind, title = "staff_new_country", "Admin signed in from a new country"
+    elif device not in {device_label(agent) for _country, agent in earlier}:
+        kind, title = "staff_new_device", "Admin signed in from a new device"
+    else:
+        return
+    alerts.security_alert(kind, title, details, dedupe=f"{user.pk}:{session.country}:{device}")
 
 
 def _staff_profile_for_update(staff_id) -> StaffProfile:

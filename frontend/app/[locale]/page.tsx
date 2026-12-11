@@ -34,15 +34,22 @@ const WILAYA_ORDER = ["djanet", "algiers", "constantine", "ghardaia", "oran", "t
 const RAIL_LIMIT = 12;
 
 interface HomePageProps {
-  params: { locale: string };
-  searchParams: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{
     category?: string;
     vertical?: "home" | "experience" | "vehicle" | "trip";
     destination?: string;
-  };
+  }>;
 }
 
-export async function generateMetadata({ params: { locale }, searchParams }: HomePageProps): Promise<Metadata> {
+export async function generateMetadata(props: HomePageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
   const t = await getTranslations({ locale, namespace: "homeHero" });
   const isFiltered = Boolean(searchParams?.category || searchParams?.vertical || searchParams?.destination);
   return {
@@ -60,7 +67,14 @@ export async function generateMetadata({ params: { locale }, searchParams }: Hom
   };
 }
 
-export default async function HomePage({ params: { locale }, searchParams }: HomePageProps) {
+export default async function HomePage(props: HomePageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
   // If a specific category chip is active
   const categoryFilter = searchParams?.category;
 

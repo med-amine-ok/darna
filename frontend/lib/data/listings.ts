@@ -165,7 +165,7 @@ async function publicDetail(id: string): Promise<Listing | null> {
 
 /** One listing of the session's host workspace (any status), or null. */
 export async function getHostListingById(id: string): Promise<Listing | null> {
-  if (!isUuid(id) || !currentApiToken()) return null;
+  if (!isUuid(id) || !(await currentApiToken())) return null;
   try {
     const [raw, ref] = await Promise.all([apiOrNull<ApiHostListing>(`/host/listings/${id}`), getReference()]);
     return raw ? toListing(raw, ref) : null;
@@ -214,7 +214,7 @@ export async function getListingsOfVertical(vertical: ListingVertical, limit = 2
  * kept for the callers' signature: the API scopes by the active workspace.
  */
 export async function getHostListings(_owner?: { userId?: string; organizationId?: string }): Promise<Listing[]> {
-  if (!currentApiToken()) return [];
+  if (!(await currentApiToken())) return [];
   try {
     const [rows, ref] = await Promise.all([apiAll<ApiHostListing>("/host/listings"), getReference()]);
     return rows.map((row) => toListing(row, ref));

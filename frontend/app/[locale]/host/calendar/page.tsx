@@ -8,7 +8,8 @@ import HostCalendarOverview from "@/components/host/calendar/HostCalendarOvervie
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "calendar");
 }
 
@@ -16,13 +17,14 @@ export function generateMetadata({ params }: { params: { locale: string } }) {
  * Host calendar. Without ``?listing=`` it shows one card per listing (month figures and the
  * next 30 days); with ``?listing=<id>`` it opens that listing's own calendar and stats.
  */
-export default async function HostCalendarPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams?: { listing?: string | string[] };
-}) {
+export default async function HostCalendarPage(
+  props: {
+    params: Promise<{ locale: string }>;
+    searchParams?: Promise<{ listing?: string | string[] }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const ctx = await requireHostContext(params?.locale || "en", "/host/calendar");
   const owner = hostOwnerKey(ctx);
 

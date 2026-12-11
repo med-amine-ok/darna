@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
  * listings manager. The host dashboard (/host/listings) is the single place
  * to manage listings (server actions, ownership checks).
  */
-export default function PropertiesPage({ params }: { params: { locale: string } }) {
-  redirect(`/${params?.locale || "en"}/host/listings`);
+export default async function PropertiesPage(props: { params: Promise<{ locale: string }> }) {
+ const params = await props.params;
+ redirect(`/${params?.locale || "en"}/host/listings`);
 }

@@ -45,7 +45,7 @@ export interface DialogProps {
   closeOnBackdrop?: boolean;
   /** Ignore Escape/backdrop/drag while an action is running. */
   busy?: boolean;
-  initialFocusRef?: React.RefObject<HTMLElement>;
+  initialFocusRef?: React.RefObject<HTMLElement | null>;
   /** Render a close IconButton in the top corner. */
   showClose?: boolean;
   /** Phones: slide up from the bottom with a drag handle (default true). */

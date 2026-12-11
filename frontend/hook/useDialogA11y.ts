@@ -9,7 +9,7 @@ interface Options {
   /** Called on Escape. Omit to make Escape do nothing (e.g. while busy). */
   onEscape?: () => void;
   /** Element to focus first; defaults to the first focusable element in the dialog. */
-  initialFocusRef?: RefObject<HTMLElement>;
+  initialFocusRef?: RefObject<HTMLElement | null>;
   /** Lock page scroll while open (default true). */
   lockScroll?: boolean;
 }
@@ -22,7 +22,7 @@ interface Options {
 export function useDialogA11y<T extends HTMLElement>(
   isOpen: boolean,
   { onEscape, initialFocusRef, lockScroll = true }: Options = {}
-): RefObject<T> {
+): RefObject<T | null> {
   const containerRef = useRef<T>(null);
   const onEscapeRef = useRef(onEscape);
   onEscapeRef.current = onEscape;

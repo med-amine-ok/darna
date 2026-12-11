@@ -1,7 +1,6 @@
 import "server-only";
 
-import { isRedirectError } from "next/dist/client/components/redirect";
-import { isNotFoundError } from "next/dist/client/components/not-found";
+import { unstable_rethrow } from "next/navigation";
 import type { ActionResult } from "@/lib/actions/result";
 import type { AdminActor, Permission } from "@/lib/types";
 import { AuthError, ForbiddenError, SessionUnavailableError, requireAdmin, requirePermission } from "./current-admin";
@@ -32,15 +31,16 @@ export async function runAction<T>(
 ): Promise<ActionResult<T>> {
   try {
     const actor = permission ? await requirePermission(permission) : await requireAdmin();
-    touchStaffSession();
+    await touchStaffSession();
     return { ok: true, data: await fn(actor) };
   } catch (err) {
-    if (isRedirectError(err) || isNotFoundError(err)) throw err;
+    // Redirects, notFound() and other Next.js control signals must pass through untouched.
+    unstable_rethrow(err);
     // The backend could not confirm the session (down or rate limited): keep the cookies.
     if (err instanceof SessionUnavailableError) return { ok: false, code: "failed", error: err.message };
     if (err instanceof AuthError || (err instanceof ApiError && err.status === 401)) {
       try {
-        clearStaffSession();
+        await clearStaffSession();
       } catch {
         /* cookies are read-only outside actions */
       }

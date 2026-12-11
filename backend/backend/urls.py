@@ -5,9 +5,11 @@ Everything the apps call lives under ``/api/v1/``. Each Django app owns a
 ``urls.py`` that is included here; an app without routes yet has an empty
 ``urlpatterns`` list. ``/api/schema`` serves the OpenAPI description and
 ``/api/docs`` a browsable version of it. ``/django-admin/`` is the internal
-Django console (not the BLADUS admin app).
+Django console (not the BLADUS admin app), off in production unless
+``DJANGO_ADMIN_ENABLED=True``.
 """
 
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.utils import extend_schema, inline_serializer
@@ -75,9 +77,17 @@ api_v1 = [
 ]
 
 urlpatterns = [
-    path("django-admin/", admin.site.urls),
     path("api/v1/", include(api_v1)),
+]
+# The built-in Django console has no sign-in lockout, second factor or alerts (those
+# protect the BLADUS admin sign-in): development only, unless DJANGO_ADMIN_ENABLED=True
+# for a maintenance task (security audit 2026-12-11, point 16). Otherwise it answers 404.
+if settings.DJANGO_ADMIN_ENABLED:
+    urlpatterns.insert(0, path("django-admin/", admin.site.urls))
 
+# The API map lists every endpoint, admin ones included: development only, unless
+# API_DOCS_PUBLIC=True (security audit 2026-12-11). Otherwise these addresses answer 404.
+api_docs = [
     # OpenAPI Schema
     path("api/schema/", SpectacularAPIView.as_view(permission_classes=[AllowAny]), name="schema"),
     path("api/schema", SpectacularAPIView.as_view(permission_classes=[AllowAny])),
@@ -96,3 +106,5 @@ urlpatterns = [
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema", permission_classes=[AllowAny]), name="redoc"),
     path("api/redoc", SpectacularRedocView.as_view(url_name="schema", permission_classes=[AllowAny])),
 ]
+if settings.API_DOCS_PUBLIC:
+    urlpatterns += api_docs

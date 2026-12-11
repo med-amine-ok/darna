@@ -10,11 +10,12 @@ import { Banner } from "@/components/ui/Feedback";
 export const dynamic = "force-dynamic";
 
 interface AcceptPageProps {
-  params: { locale: string };
-  searchParams: { token?: string; error?: string };
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ token?: string; error?: string }>;
 }
 
-export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "agencyTeam" });
   return { title: t("accept.metaTitle"), robots: { index: false, follow: false } };
 }
@@ -25,7 +26,9 @@ export async function generateMetadata({ params }: { params: { locale: string } 
  * button press (POST /invitations/accept through a server action), never a
  * side effect of opening the link. Signed-out visitors log in first.
  */
-export default async function AcceptInvitationPage({ params, searchParams }: AcceptPageProps) {
+export default async function AcceptInvitationPage(props: AcceptPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const { locale } = params;
   const token = typeof searchParams.token === "string" ? searchParams.token.slice(0, 200) : "";
   const self = `/${locale}/invitations/accept?token=${encodeURIComponent(token)}`;

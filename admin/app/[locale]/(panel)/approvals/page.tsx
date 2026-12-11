@@ -6,15 +6,17 @@ export const generateMetadata = pageMetadata("approvals");
 
 
 interface Props {
-  params: {
+  params: Promise<{
     locale: string;
-  };
-  searchParams: {
+  }>;
+  searchParams: Promise<{
     tab?: string;
-  };
+  }>;
 }
 
-export default async function ApprovalsPage({ params, searchParams }: Props) {
+export default async function ApprovalsPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const denied = await guardPage("hosts.view");
   if (denied) return denied;
 

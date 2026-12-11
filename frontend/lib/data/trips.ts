@@ -61,7 +61,7 @@ function wilayaCodeFor(place: string): number | undefined {
 
 /** The session agency's own trips, every status (GET /host/trips). */
 export async function getHostTrips(): Promise<Trip[]> {
-  if (!currentApiToken()) return [];
+  if (!(await currentApiToken())) return [];
   try {
     return (await apiAll<ApiHostTrip>("/host/trips")).map(toTrip);
   } catch (error) {
@@ -125,7 +125,7 @@ async function publicTrip(key: string): Promise<{ trip: Trip; departures: ApiDep
 
 /** One trip of the session agency (any status), or null. */
 export async function getHostTripById(id: string): Promise<Trip | null> {
-  if (!isUuid(id) || !currentApiToken()) return null;
+  if (!isUuid(id) || !(await currentApiToken())) return null;
   try {
     const raw = await apiOrNull<ApiHostTrip>(`/host/trips/${id}`);
     return raw ? toTrip(raw) : null;

@@ -8,7 +8,8 @@ import Logo from "@/components/navbar/Logo";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "welcome" });
   return { title: t("metaTitle"), robots: { index: false, follow: false } };
 }
@@ -17,13 +18,14 @@ export async function generateMetadata({ params }: { params: { locale: string } 
  * /welcome: 'complete your profile' right after sign-up (ACC-11). Signed-out
  * visitors go to login; people who already finished go on to where they were heading.
  */
-export default async function WelcomePage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { callbackUrl?: string };
-}) {
+export default async function WelcomePage(
+  props: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ callbackUrl?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const locale = params.locale || "fr";
   const callbackUrl = safeCallbackUrl(searchParams.callbackUrl, locale);
   const user = await getSessionUser();

@@ -85,7 +85,7 @@ export async function loginAction(formData: FormData): Promise<LoginResult> {
   const rawEmail = formData.get("email");
   const email = typeof rawEmail === "string" ? rawEmail.trim().slice(0, MAX_EMAIL_LEN) : "";
   const password = normalisePasswordInput(formData.get("password"));
-  const keys = loginRateLimitKeys(email, getClientIp());
+  const keys = loginRateLimitKeys(email, await getClientIp());
 
   const limit = checkLoginRateLimit(keys);
   if (!limit.allowed) return { error: "rateLimited", retryAfterSecs: limit.retryAfterSecs ?? 60 };
@@ -104,11 +104,11 @@ export async function loginAction(formData: FormData): Promise<LoginResult> {
   // The authenticator step is switched off on the backend: the password alone opens the panel.
   if (step.authenticated) {
     const locale = normalizeLocale(formData.get("locale"));
-    startStaffSession(step.token);
+    await startStaffSession(step.token);
     redirect(safeReturnTo(formData.get("returnTo"), locale));
   }
 
-  setPendingToken(step.token);
+  await setPendingToken(step.token);
 
   if (step.mfaEnrolled) return { step: "mfa" };
 
@@ -126,16 +126,16 @@ export async function verifySecondFactorAction(formData: FormData): Promise<Logi
   const locale = normalizeLocale(formData.get("locale"));
   const returnTo = safeReturnTo(formData.get("returnTo"), locale);
   const code = readCode(formData);
-  const pending = readPendingToken();
+  const pending = await readPendingToken();
   if (!pending) return { error: "expired" };
   if (!code) return { error: "invalidCode" };
 
   const result = await staffSecondFactor(pending, code);
   if (!result.ok) {
-    if (result.reason === "expired") clearPendingToken();
+    if (result.reason === "expired") await clearPendingToken();
     return toError(result);
   }
-  startStaffSession(result.token);
+  await startStaffSession(result.token);
   redirect(returnTo);
 }
 
@@ -148,28 +148,28 @@ export async function enrolAuthenticatorAction(formData: FormData): Promise<Enro
   const locale = normalizeLocale(formData.get("locale"));
   const returnTo = safeReturnTo(formData.get("returnTo"), locale);
   const code = readCode(formData);
-  const pending = readPendingToken();
+  const pending = await readPendingToken();
   if (!pending) return { error: "expired" };
   if (!/^[0-9]{6}$/.test(code)) return { error: "invalidCode" };
 
   const result = await staffTotpEnrol(pending, code);
   if (!result.ok) {
-    if (result.reason === "expired") clearPendingToken();
+    if (result.reason === "expired") await clearPendingToken();
     return toError(result);
   }
-  startStaffSession(pending);
-  cookies().set(RECOVERY_SHOWN_COOKIE, "1", tokenCookieOptions(PENDING_TOKEN_SECONDS));
+  await startStaffSession(pending);
+  (await cookies()).set(RECOVERY_SHOWN_COOKIE, "1", tokenCookieOptions(PENDING_TOKEN_SECONDS));
   return { step: "recovery", recoveryCodes: result.recoveryCodes, returnTo };
 }
 
 /** The staff member saved the recovery codes: the login page may redirect to the panel again. */
 export async function finishEnrolmentAction(): Promise<void> {
-  cookies().delete(RECOVERY_SHOWN_COOKIE);
+  (await cookies()).delete(RECOVERY_SHOWN_COOKIE);
 }
 
 /** Back to the password step (forgets the pending token). */
 export async function cancelLoginAction(): Promise<void> {
-  clearPendingToken();
+  await clearPendingToken();
 }
 
 /** Revokes the staff session on the backend, clears the cookies and goes to /{locale}/login. */

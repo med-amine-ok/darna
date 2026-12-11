@@ -44,10 +44,56 @@ def record(*, actor, action: str, obj=None, object_type: str = "", object_id: st
         actor_kind = "admin"
     else:
         actor_kind = "user"
-    return AuditEvent.objects.create(
+    event = AuditEvent.objects.create(
         actor=actor, actor_kind=actor_kind, action=action, object_type=object_type, object_id=str(object_id),
         before=before, after=after, note=note, ip=ip,
     )
+    _alert_if_sensitive(event, actor)
+    return event
+
+
+# Audit actions that always raise a security alert (security audit 2026-12-11), with their title.
+ALERT_ACTIONS = {
+    "STAFF_INVITE": "New admin team member invited",
+    "STAFF_INVITE_ACCEPT": "New admin account is active",
+    "STAFF_ACTIVATE": "Admin account reactivated",
+    "STAFF_ROLE_CHANGE": "Admin role changed",
+    "STAFF_RESET_MFA": "Admin two-step verification reset",
+    "LEDGER_BALANCE_FIX": "Wallet balance corrected by hand",
+}
+# Money actions that alert at or above settings.SECURITY_ALERT_AMOUNT_MINOR.
+ALERT_AMOUNT_ACTIONS = {
+    "WALLET_TOPUP_CREATE": ("Large wallet top-up", "amount_minor"),
+    "WALLET_ADJUSTMENT_CREATE": ("Large wallet adjustment", "amount_minor"),
+    "BOOKING_REFUND": ("Large refund", "refund_due_minor"),
+}
+
+
+def _alert_if_sensitive(event: AuditEvent, actor) -> None:
+    """Raise a security alert for admin account changes and unusual money movements."""
+    from django.conf import settings
+
+    from apps.core import alerts
+
+    after = event.after or {}
+    details = {
+        "by": getattr(actor, "email", "") or event.actor_kind,
+        "ip": event.ip or "",
+        "object": f"{event.object_type} {event.object_id}",
+    }
+    if event.action in ALERT_ACTIONS:
+        details.update({"role": after.get("role", ""), "previous role": (event.before or {}).get("role", "")})
+        alerts.security_alert(event.action.lower(), ALERT_ACTIONS[event.action], details, dedupe=str(event.pk))
+        return
+    if event.action in ALERT_AMOUNT_ACTIONS:
+        title, field = ALERT_AMOUNT_ACTIONS[event.action]
+        try:
+            amount = abs(int(after.get(field) or 0))
+        except (TypeError, ValueError):
+            return
+        if amount >= settings.SECURITY_ALERT_AMOUNT_MINOR:
+            details["amount"] = f"{amount / 100:,.2f} DZD"
+            alerts.security_alert(event.action.lower(), title, details, dedupe=str(event.pk))
 
 
 # ---------------------------------------------------------------------------

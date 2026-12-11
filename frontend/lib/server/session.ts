@@ -27,8 +27,8 @@ import { activeWorkspace, loadMe, type ApiWorkspace, type MeBundle } from "@/lib
 
 /** Verified middleware claims of the current request, or null when signed out. */
 export const getSession = cache(async (): Promise<SessionPayload | null> => {
-  if (!currentApiToken()) return null;
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  if (!(await currentApiToken())) return null;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return verifySession(token);
 });
 
@@ -41,7 +41,7 @@ export const getSession = cache(async (): Promise<SessionPayload | null> => {
  * expired token is still handled by loadMe() (null on 401/403).
  */
 export const getMe = cache(async (): Promise<MeBundle | null> => {
-  if (!currentApiToken()) return null;
+  if (!(await currentApiToken())) return null;
   try {
     return await loadMe();
   } catch (error) {
@@ -67,8 +67,8 @@ function claimsFor(bundle: MeBundle, sid: string, exp: number): SessionPayload {
 
 async function writeCookies(apiToken: string, payload: SessionPayload): Promise<void> {
   const options = sessionCookieOptions(SESSION_MAX_AGE_SECONDS);
-  cookies().set(API_TOKEN_COOKIE, apiToken, options);
-  cookies().set(SESSION_COOKIE, await signSession(payload), options);
+  (await cookies()).set(API_TOKEN_COOKIE, apiToken, options);
+  (await cookies()).set(SESSION_COOKIE, await signSession(payload), options);
 }
 
 /**
@@ -92,7 +92,7 @@ export async function startSession(apiToken: string): Promise<User | null> {
  * or host account id) switches the active workspace on the backend first.
  */
 export async function refreshSession(_user?: User | null, preferredOrganizationId?: string | null): Promise<User | null> {
-  const apiToken = currentApiToken();
+  const apiToken = await currentApiToken();
   if (!apiToken) return null;
   if (preferredOrganizationId) {
     const list = await api<{ results: ApiWorkspace[] }>("/me/workspaces");
@@ -119,10 +119,10 @@ export async function refreshSession(_user?: User | null, preferredOrganizationI
 
 /** Revoke the token on the backend (best effort) and clear both cookies. */
 export async function endSession(): Promise<void> {
-  if (currentApiToken()) {
+  if (await currentApiToken()) {
     await api("/auth/session", { method: "DELETE" }).catch(() => undefined);
   }
   const cleared = { ...sessionCookieOptions(0), maxAge: 0 };
-  cookies().set(API_TOKEN_COOKIE, "", cleared);
-  cookies().set(SESSION_COOKIE, "", cleared);
+  (await cookies()).set(API_TOKEN_COOKIE, "", cleared);
+  (await cookies()).set(SESSION_COOKIE, "", cleared);
 }

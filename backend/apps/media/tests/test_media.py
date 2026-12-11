@@ -20,7 +20,22 @@ from conftest import client_for, make_user
 
 pytestmark = pytest.mark.django_db
 
-PDF = b"%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n"
+
+
+def _one_page_pdf() -> bytes:
+    """A real (blank, one page) PDF: uploads that cannot be read are refused (invalid_document)."""
+    import io
+
+    from pypdf import PdfWriter
+
+    writer = PdfWriter()
+    writer.add_blank_page(595, 842)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+PDF = _one_page_pdf()
 
 
 @pytest.fixture(autouse=True)

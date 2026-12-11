@@ -3,6 +3,8 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.validation import StrictFieldsMixin
+
 from apps.geo.models import Commune
 
 from . import extensions
@@ -22,7 +24,7 @@ from .models import (
 from .selectors import user_has_mfa
 
 
-class SignupSerializer(serializers.Serializer):
+class SignupSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /auth/signup``."""
 
     email = serializers.EmailField(required=False, allow_null=True)
@@ -34,7 +36,7 @@ class SignupSerializer(serializers.Serializer):
     accept_terms_version = serializers.CharField(max_length=32, help_text="Version of the terms the person accepted.")
 
 
-class LoginSerializer(serializers.Serializer):
+class LoginSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /auth/login`` (email and password)."""
 
     email = serializers.EmailField()
@@ -66,7 +68,7 @@ class PhoneVerifySerializer(serializers.Serializer):
     code = serializers.RegexField(r"^[0-9]{6}$")
 
 
-class PasswordChangeSerializer(serializers.Serializer):
+class PasswordChangeSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /auth/password/change`` and ``POST /admin/auth/password/change`` (ACC-04)."""
 
     current_password = serializers.CharField(write_only=True, max_length=256)
@@ -274,7 +276,7 @@ class EmailVerifySerializer(serializers.Serializer):
     key = serializers.CharField(max_length=512)
 
 
-class PasswordResetRequestSerializer(serializers.Serializer):
+class PasswordResetRequestSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /auth/password/request``: an email (link) or a phone (SMS code)."""
 
     email = serializers.EmailField(required=False)
@@ -287,7 +289,7 @@ class PasswordResetRequestSerializer(serializers.Serializer):
         return attrs
 
 
-class PasswordResetSerializer(serializers.Serializer):
+class PasswordResetSerializer(StrictFieldsMixin, serializers.Serializer):
     """
     Body of ``POST /auth/password/reset``.
 
@@ -303,13 +305,13 @@ class PasswordResetSerializer(serializers.Serializer):
 # ---------------------------------------------------------------------------
 # Second factor (BR-ACC-04)
 # ---------------------------------------------------------------------------
-class MfaAuthenticateSerializer(serializers.Serializer):
+class MfaAuthenticateSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /auth/2fa/authenticate`` and ``POST /admin/auth/2fa/authenticate``."""
 
     code = serializers.CharField(max_length=32, help_text="6-digit TOTP code or a recovery code.")
 
 
-class TotpCodeSerializer(serializers.Serializer):
+class TotpCodeSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of the TOTP enrolment (openapi ``CodeConfirm``)."""
 
     code = serializers.RegexField(r"^[0-9]{6}$")
@@ -345,7 +347,7 @@ class AuthenticatorCreatedSerializer(serializers.Serializer):
 # ---------------------------------------------------------------------------
 # Staff (STF-01, STF-02, STF-05)
 # ---------------------------------------------------------------------------
-class AdminLoginSerializer(serializers.Serializer):
+class AdminLoginSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /admin/auth/login`` (openapi ``LoginRequest``): email or phone, and password."""
 
     email = serializers.EmailField(required=False, max_length=254)
@@ -359,7 +361,7 @@ class AdminLoginSerializer(serializers.Serializer):
         return attrs
 
 
-class StaffInviteAcceptSerializer(serializers.Serializer):
+class StaffInviteAcceptSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /admin/auth/invitations/accept``."""
 
     token = serializers.CharField(max_length=128)
@@ -400,7 +402,7 @@ class StaffRoleSerializer(serializers.Serializer):
     permissions = serializers.ListField(child=serializers.CharField())
 
 
-class StaffInviteSerializer(serializers.Serializer):
+class StaffInviteSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /admin/staff/invitations``."""
 
     email = serializers.EmailField()
@@ -408,7 +410,7 @@ class StaffInviteSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=StaffRole.choices)
 
 
-class StaffUpdateSerializer(serializers.Serializer):
+class StaffUpdateSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``PATCH /admin/staff/{staff_id}``."""
 
     role = serializers.ChoiceField(choices=StaffRole.choices)
@@ -621,7 +623,7 @@ class FavoritePageSerializer(serializers.Serializer):
     has_more = serializers.BooleanField()
 
 
-class GoogleSignInSerializer(serializers.Serializer):
+class GoogleSignInSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /auth/google`` (ACC-10): what Google returned to the website, plus the PKCE verifier."""
 
     code = serializers.CharField(max_length=2048)

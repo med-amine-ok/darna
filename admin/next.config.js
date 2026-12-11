@@ -12,8 +12,30 @@ const apiMediaHost = {
   pathname: "/api/v1/media/**",
 };
 
+// Content-Security-Policy (security audit, 2026-12-11). It starts in report-only mode:
+// browsers block nothing yet and send what they would have blocked to /api/csp-report.
+// Once the reports stay quiet, rename the header to "Content-Security-Policy".
+const isDev = process.env.NODE_ENV !== "production";
+const CSP = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  // Listing photos and documents may come from any https host.
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self'${isDev ? " ws: http://localhost:*" : ""}`,
+  "worker-src 'self' blob:",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "report-uri /api/csp-report",
+].join("; ");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   reactStrictMode: true,
   images: {
     // AVIF first (typically 20 to 50% smaller than WebP for photos), WebP for older browsers.
@@ -33,6 +55,9 @@ const nextConfig = {
       {
         source: "/:path*",
         headers: [
+          { key: "Content-Security-Policy-Report-Only", value: CSP },
+          // HTTPS only for one year (browsers ignore it on plain http, so development is unaffected).
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

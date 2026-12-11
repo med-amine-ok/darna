@@ -12,6 +12,9 @@ class CoreConfig(AppConfig):
 
     def ready(self) -> None:
         """Drop cached public answers when what they show changes (apps.core.public_cache)."""
+        from .alerts import announce_deploy
         from .public_cache import connect_invalidation
 
         connect_invalidation()
+        # One security alert when a new backend version starts on Render (security audit 2026-12-11).
+        announce_deploy()

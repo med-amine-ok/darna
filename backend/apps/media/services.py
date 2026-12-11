@@ -30,7 +30,7 @@ from django.utils import timezone
 from apps.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 
 from . import hooks
-from .compress import ImageProfile, InvalidImage, compress_image, compress_pdf, encode_webp
+from .compress import ImageProfile, InvalidImage, InvalidPdf, compress_image, compress_pdf, encode_webp
 from .models import MediaAsset, MediaBucket, MediaPurpose, MediaStatus
 from .scanning import CLEAN, get_scanner, sniff_mime
 from .storage import QUARANTINE, get_storage
@@ -181,11 +181,15 @@ def _compress(asset: MediaAsset, data: bytes):
     Shrink a checked file before it is stored (apps.media.compress).
 
     Pictures become WebP (measured, perceptual hash, metadata and GPS gone,
-    BR-MED-01); PDFs are recompressed. Returns ``(bytes, picture or None)``,
-    or ``None`` when a picture cannot be decoded (``invalid_image``).
+    BR-MED-01); PDFs lose scripts and other active content, then are
+    recompressed. Returns ``(bytes, picture or None)``, or ``None`` when a
+    picture or a PDF cannot be decoded (``invalid_image``, ``invalid_document``).
     """
     if asset.mime_type == "application/pdf":
-        return compress_pdf(data), None
+        try:
+            return compress_pdf(data), None
+        except InvalidPdf:
+            return None
     try:
         result = compress_image(data, IMAGE_PROFILES[asset.purpose], source_mime=asset.mime_type)
     except InvalidImage:
@@ -223,7 +227,7 @@ def complete_upload(user, media_id) -> MediaAsset:
     409 ``upload_already_completed`` when called twice, 409 ``upload_missing``
     when nothing was uploaded. Otherwise the row ends ``ready`` or
     ``rejected`` (``size_mismatch``, ``hash_mismatch``, ``file_type_mismatch``,
-    ``virus_found``, ``invalid_image``).
+    ``virus_found``, ``invalid_image``, ``invalid_document``).
     """
     asset = get_owned(user, media_id)
     asset = MediaAsset.objects.select_for_update().get(pk=asset.pk)
@@ -265,7 +269,7 @@ def _accept(asset: MediaAsset, data: bytes, storage) -> None:
     """Compress a clean file, store it in its final area, then drop the quarantined copy."""
     compressed = _compress(asset, data)
     if compressed is None:
-        _reject(asset, "invalid_image", storage)
+        _reject(asset, "invalid_document" if asset.mime_type == "application/pdf" else "invalid_image", storage)
         return
     clean, image = compressed
     final_key = f"{asset.purpose}/{asset.id}.{EXTENSIONS[asset.mime_type]}"

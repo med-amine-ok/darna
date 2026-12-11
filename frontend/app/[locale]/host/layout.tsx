@@ -13,13 +13,18 @@ export const dynamic = "force-dynamic";
  * to action (/host/listings/new). Only non-hosts and org hosts whose
  * organization doesn't exist yet are sent to onboarding.
  */
-export default async function HostLayout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: { locale: string };
-}) {
+export default async function HostLayout(
+  props: {
+    children: React.ReactNode;
+    params: Promise<{ locale: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const locale = params?.locale || "en";
   const ctx = await requireHostContext(locale);
 

@@ -46,3 +46,5 @@ AUDIT.md
 
 .claude
 .lighthouse/
+# MapLibre worker, copied from node_modules by scripts/copy-maplibre-worker.mjs
+/public/vendor/

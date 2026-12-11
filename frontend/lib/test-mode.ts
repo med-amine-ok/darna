@@ -1,18 +1,14 @@
 /**
- * Test mode: lets anyone sign in to the demo site with one click, even on a
- * production build served over plain http with no DARNA_SESSION_SECRET set.
+ * Test mode: shows the one-click demo accounts in the sign-in dialog of a
+ * production build, so a demo site on seeded data is easy to try.
  *
- * ON by default while BLADUS runs on mock data. Turn it OFF before real users
- * or real data exist by setting NEXT_PUBLIC_BLADUS_TEST_MODE=0 at build time.
+ * OFF unless NEXT_PUBLIC_BLADUS_TEST_MODE=1 is set at build time. Development
+ * builds show the demo accounts anyway.
  *
- * When ON:
- *  - a built-in development secret is used if DARNA_SESSION_SECRET is missing
- *    (session cookies can then be forged by anyone who reads this repo),
- *  - the session cookie is not marked Secure (works on http://IP:port),
- *  - the same-origin check on the JSON auth routes is skipped (works behind
- *    proxies that rewrite the Host header),
- *  - the one-click demo accounts are shown in the sign-in dialog.
+ * It changes nothing else: a production build always needs DARNA_SESSION_SECRET,
+ * always marks the session cookie Secure, and always checks that sign-in requests
+ * come from this site (security audit, 2026-12-11).
  *
  * Safe to import from client and server code (NEXT_PUBLIC_ is inlined at build).
  */
-export const TEST_MODE = process.env.NEXT_PUBLIC_BLADUS_TEST_MODE !== "0";
+export const TEST_MODE = process.env.NEXT_PUBLIC_BLADUS_TEST_MODE === "1";

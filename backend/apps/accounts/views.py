@@ -20,6 +20,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.public_cache import PublicCacheMixin
+from apps.core.client_ip import client_country
 from apps.core.errors import DomainError, NotFoundError
 from apps.core.pagination import PageNumberPagination
 
@@ -640,7 +641,8 @@ class AdminLoginView(APIView):
         data = AdminLoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user, session, token = services.staff_login(
-            **data.validated_data, ip=client_ip(request), user_agent=user_agent(request)
+            **data.validated_data, ip=client_ip(request), user_agent=user_agent(request),
+            country=client_country(request),
         )
         return Response(session_payload(user, token, session, mfa_enrolled=selectors.user_has_mfa(user)))
 

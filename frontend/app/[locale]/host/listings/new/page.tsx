@@ -6,7 +6,8 @@ import HostVerificationNotice from "@/components/host/HostVerificationNotice";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "newListing");
 }
 
@@ -17,13 +18,14 @@ export function generateMetadata({ params }: { params: { locale: string } }) {
  * agencies an experience or a trip, hotels/hostels a property with room types.
  * The server action re-checks the rule.
  */
-export default async function NewHostListingPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams?: { offer?: string | string[]; step?: string | string[] };
-}) {
+export default async function NewHostListingPage(
+  props: {
+    params: Promise<{ locale: string }>;
+    searchParams?: Promise<{ offer?: string | string[]; step?: string | string[] }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const ctx = await requireHostContext(params?.locale || "en", "/host/listings/new");
   const offer = typeof searchParams?.offer === "string" ? searchParams.offer : null;
   const step = typeof searchParams?.step === "string" ? searchParams.step : undefined;

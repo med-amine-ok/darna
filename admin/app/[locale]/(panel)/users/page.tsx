@@ -7,11 +7,12 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata("users");
 
-export default async function UsersPage({
-  searchParams,
-}: {
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
+export default async function UsersPage(
+  props: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const denied = await guardPage("users.view");
   if (denied) return denied;
 

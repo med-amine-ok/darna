@@ -11,10 +11,10 @@ import TripDetailClient from "@/components/trips/TripDetailClient";
 export const dynamic = "force-dynamic";
 
 interface TripPageProps {
-  params: {
+  params: Promise<{
     tripId: string;
     locale: string;
-  };
+  }>;
 }
 
 // Draft trips are only visible to the owning agency. Shared with the layout and
@@ -26,7 +26,14 @@ function excerpt(text: string, max = 160): string {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-export async function generateMetadata({ params: { tripId, locale } }: TripPageProps): Promise<Metadata> {
+export async function generateMetadata(props: TripPageProps): Promise<Metadata> {
+  const params = await props.params;
+
+  const {
+    tripId,
+    locale
+  } = params;
+
   const t = await getTranslations({ locale, namespace: "trips" });
   const trip = await loadTrip(tripId);
   if (!trip) {
@@ -60,7 +67,8 @@ export async function generateMetadata({ params: { tripId, locale } }: TripPageP
   };
 }
 
-export default async function TripDetailPage({ params }: TripPageProps) {
+export default async function TripDetailPage(props: TripPageProps) {
+  const params = await props.params;
   const trip = await loadTrip(params.tripId);
 
   if (!trip) {

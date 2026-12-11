@@ -11,16 +11,18 @@ import MessagesClient from "@/components/messages/MessagesClient";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "messages" });
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-export default async function ConversationPage({
-  params,
-}: {
-  params: { locale: string; conversationId: string };
-}) {
+export default async function ConversationPage(
+  props: {
+    params: Promise<{ locale: string; conversationId: string }>;
+  }
+) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const currentUser = await getSessionUser();
 

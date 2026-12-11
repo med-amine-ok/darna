@@ -107,8 +107,9 @@ def test_identity_document_pdf_is_private_and_compressed():
     assert content.startswith(b"%PDF-") and len(content) <= len(pdf_bytes)
 
 
-def test_compress_pdf_shrinks_uncompressed_content_and_keeps_damaged_files():
-    """Uncompressed page content is deflated; a PDF pypdf cannot read is kept as it is."""
+def test_compress_pdf_shrinks_uncompressed_content_and_refuses_damaged_files():
+    """Uncompressed page content is deflated; a PDF pypdf cannot read cannot be cleaned, so it is refused."""
+    from apps.media.compress import InvalidPdf
     from pypdf import PdfWriter
     from pypdf.generic import ContentStream, NameObject
 
@@ -124,7 +125,8 @@ def test_compress_pdf_shrinks_uncompressed_content_and_keeps_damaged_files():
     assert smaller.startswith(b"%PDF-") and len(smaller) < len(original) / 5
 
     damaged = b"%PDF-1.4\nnot really a pdf"
-    assert compress_pdf(damaged) == damaged
+    with pytest.raises(InvalidPdf):
+        compress_pdf(damaged)
 
 
 # ---------------------------------------------------------------------------

@@ -335,7 +335,7 @@ export default function UsersClient({
           <div className="min-w-0">
             <Link
               href={`/users/${u.id}`}
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e: React.MouseEvent) => e.stopPropagation()}
               className="block font-semibold text-primary truncate leading-tight hover:underline underline-offset-2"
             >
               {u.name}

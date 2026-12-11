@@ -33,17 +33,17 @@ export {
  */
 
 /** Token of the complete staff session, or null. */
-export function readSessionToken(): string | null {
+export async function readSessionToken(): Promise<string | null> {
   try {
-    return cookies().get(ADMIN_TOKEN_COOKIE)?.value || null;
+    return (await cookies()).get(ADMIN_TOKEN_COOKIE)?.value || null;
   } catch {
     return null;
   }
 }
 
 /** Store the complete session token (the step 1 token once its second factor is checked). */
-export function startStaffSession(token: string): void {
-  const jar = cookies();
+export async function startStaffSession(token: string): Promise<void> {
+  const jar = (await cookies());
   jar.set(ADMIN_TOKEN_COOKIE, token, tokenCookieOptions(STAFF_IDLE_SECONDS));
   jar.delete(PENDING_TOKEN_COOKIE);
 }
@@ -54,11 +54,11 @@ export function startStaffSession(token: string): void {
  * a cookie in an action makes Next refresh the page, and doing that on every
  * action re-ran the screens' loaders in a loop.
  */
-export function touchStaffSession(): void {
-  const token = readSessionToken();
+export async function touchStaffSession(): Promise<void> {
+  const token = await readSessionToken();
   if (!token) return;
   try {
-    const jar = cookies();
+    const jar = (await cookies());
     const now = Math.floor(Date.now() / 1000);
     const last = Number(jar.get(TOUCHED_AT_COOKIE)?.value ?? 0);
     if (Number.isFinite(last) && now - last < TOUCH_INTERVAL_SECONDS) return;
@@ -70,30 +70,30 @@ export function touchStaffSession(): void {
 }
 
 /** Forget every sign-in cookie (after sign-out or when the backend refused the token). */
-export function clearStaffSession(): void {
-  const jar = cookies();
+export async function clearStaffSession(): Promise<void> {
+  const jar = (await cookies());
   jar.delete(ADMIN_TOKEN_COOKIE);
   jar.delete(PENDING_TOKEN_COOKIE);
   jar.delete(TOUCHED_AT_COOKIE);
 }
 
 /** Keep the step 1 token while the second factor or the enrolment is due. */
-export function setPendingToken(token: string): void {
-  const jar = cookies();
+export async function setPendingToken(token: string): Promise<void> {
+  const jar = (await cookies());
   jar.set(PENDING_TOKEN_COOKIE, token, tokenCookieOptions(PENDING_TOKEN_SECONDS));
   jar.delete(ADMIN_TOKEN_COOKIE);
 }
 
-export function readPendingToken(): string | null {
+export async function readPendingToken(): Promise<string | null> {
   try {
-    return cookies().get(PENDING_TOKEN_COOKIE)?.value || null;
+    return (await cookies()).get(PENDING_TOKEN_COOKIE)?.value || null;
   } catch {
     return null;
   }
 }
 
-export function clearPendingToken(): void {
-  cookies().delete(PENDING_TOKEN_COOKIE);
+export async function clearPendingToken(): Promise<void> {
+  (await cookies()).delete(PENDING_TOKEN_COOKIE);
 }
 
 export type StaffSessionLookup =
@@ -108,7 +108,7 @@ export type StaffSessionLookup =
  * instead of bouncing to the login page.
  */
 export async function fetchStaffSession(token?: string | null): Promise<StaffSessionLookup> {
-  const value = token === undefined ? readSessionToken() : token;
+  const value = token === undefined ? await readSessionToken() : token;
   if (!value) return { state: "signed_out" };
   try {
     const session = await api<ApiStaffSession>("/admin/auth/session", { token: value, retries: 1, timeoutMs: 8_000 });
@@ -124,7 +124,7 @@ export async function fetchStaffSession(token?: string | null): Promise<StaffSes
 
 /** Revoke the session on the backend (best effort) and clear the cookies. */
 export async function endStaffSession(): Promise<void> {
-  const token = readSessionToken();
+  const token = await readSessionToken();
   if (token) {
     try {
       await api("/admin/auth/session", { method: "DELETE", token, timeoutMs: 5_000 });
@@ -132,5 +132,5 @@ export async function endStaffSession(): Promise<void> {
       /* already expired or backend down: the cookie goes anyway */
     }
   }
-  clearStaffSession();
+  await clearStaffSession();
 }

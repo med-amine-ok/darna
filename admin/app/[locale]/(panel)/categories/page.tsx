@@ -6,12 +6,13 @@ export const generateMetadata = pageMetadata("categories");
 
 
 interface Props {
-  params: {
+  params: Promise<{
     locale: string;
-  };
+  }>;
 }
 
-export default async function CategoriesPage({ params }: Props) {
+export default async function CategoriesPage(props: Props) {
+  const params = await props.params;
   const denied = await guardPage("categories.manage");
   if (denied) return denied;
 

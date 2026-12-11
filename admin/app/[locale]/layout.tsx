@@ -18,7 +18,8 @@ export const viewport: Viewport = {
 };
 
 // Icons come from the file conventions app/favicon.ico, app/icon.png and app/apple-icon.png.
-export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const locale = locales.includes(params.locale as Locale) ? params.locale : "en";
   const t = await getTranslations({ locale, namespace: "meta" });
   return {
@@ -43,15 +44,22 @@ export function generateStaticParams() {
 
 interface LocaleLayoutProps {
   children: React.ReactNode;
-  params: {
+  params: Promise<{
     locale: string;
-  };
+  }>;
 }
 
-export default async function LocaleLayout({
-  children,
-  params: { locale },
-}: LocaleLayoutProps) {
+export default async function LocaleLayout(props: LocaleLayoutProps) {
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
+  const {
+    children
+  } = props;
+
   if (!locales.includes(locale as Locale)) {
     notFound();
   }

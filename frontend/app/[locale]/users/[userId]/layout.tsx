@@ -8,13 +8,18 @@ import { loadPublicProfile } from "@/lib/api/people";
  * because the page itself streams behind a loading screen and could no
  * longer answer with a real HTTP redirect.
  */
-export default async function Layout({
-  children,
-  params,
-}: {
-  children: React.ReactNode;
-  params: { userId: string; locale: string };
-}) {
+export default async function Layout(
+  props: {
+    children: React.ReactNode;
+    params: Promise<{ userId: string; locale: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    children
+  } = props;
+
   const key = decodeURIComponent(params.userId);
   if (key !== "me" && key !== "current") {
     const user = await loadPublicProfile(key);

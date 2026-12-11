@@ -5,11 +5,13 @@ import MessagesClient from "@/components/messages/MessagesClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "messages");
 }
 
-export default async function HostMessagesPage({ params }: { params: { locale: string } }) {
+export default async function HostMessagesPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const ctx = await requireHostContext(params?.locale || "en", "/host/messages");
 
   // Threads of the active host workspace (the backend checks the messages.reply permission).

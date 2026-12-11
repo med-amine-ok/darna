@@ -8,16 +8,18 @@ import FavoritesClient from "@/components/favorites/FavoritesClient";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "favorites" });
   return { title: t("metaTitle"), robots: { index: false, follow: false } };
 }
 
-export default async function FavoritesPage({
-  params,
-}: {
-  params: { locale: string };
-}) {
+export default async function FavoritesPage(
+  props: {
+    params: Promise<{ locale: string }>;
+  }
+) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const currentUser = await getSessionUser();
 

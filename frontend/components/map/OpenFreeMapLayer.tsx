@@ -4,9 +4,14 @@ import { useEffect } from "react";
 import L from "leaflet";
 import { useMap } from "react-leaflet";
 import { useLocale } from "next-intl";
-import type { Map as GlMap } from "maplibre-gl";
+import { getVersion, setWorkerUrl, type Map as GlMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "@maplibre/maplibre-gl-leaflet";
+
+// MapLibre 6 looks for its worker next to its own bundle file, which the bundler renames.
+// scripts/copy-maplibre-worker.mjs puts the worker in public/vendor before dev and build;
+// it is served from our own site (CSP worker-src 'self'), the version busts old caches.
+setWorkerUrl(`/vendor/maplibre-gl-worker.mjs?v=${getVersion()}`);
 
 /** OpenFreeMap vector style (free, no key). Rendered by MapLibre GL inside Leaflet. */
 export const OPENFREEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";

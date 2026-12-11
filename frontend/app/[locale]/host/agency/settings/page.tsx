@@ -6,11 +6,13 @@ import { api } from "@/lib/api/client";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "agencySettings");
 }
 
-export default async function AgencySettingsPage({ params }: { params: { locale: string } }) {
+export default async function AgencySettingsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const ctx = await requireHostContext(locale, "/host/agency/settings");
 

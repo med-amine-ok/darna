@@ -14,11 +14,18 @@ import { formatDzd, formatDate, formatNumber, intlLocale } from "@/lib/utils/for
 
 export const generateMetadata = pageMetadata("hostDetail");
 
-export default async function HostDetailPage({
-  params: { id, locale },
-}: {
-  params: { id: string; locale: string };
-}) {
+export default async function HostDetailPage(
+  props: {
+    params: Promise<{ id: string; locale: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    id,
+    locale
+  } = params;
+
   const denied = await guardPage("hosts.view");
   if (denied) return denied;
 

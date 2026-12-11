@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import type { Metadata } from "next";
-import { getMessages, getTranslations, unstable_setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { localeAlternates, OG_LOCALE } from "@/lib/site";
 import { locales, Locale } from "@/i18n";
 import { getSessionUser } from "@/lib/server/session";
@@ -18,7 +18,13 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
   const t = await getTranslations({ locale, namespace: "meta" });
   return {
     title: { default: t("title"), template: t("titleTemplate") },
@@ -37,9 +43,9 @@ export async function generateMetadata({ params: { locale } }: { params: { local
 
 interface LocaleLayoutProps {
   children: React.ReactNode;
-  params: {
+  params: Promise<{
     locale: string;
-  };
+  }>;
 }
 
 // Every page shows who is signed in (menu, favourites) and reads live data from
@@ -47,15 +53,22 @@ interface LocaleLayoutProps {
 // (Without this, "next build" tried to pre-build pages and failed on them.)
 export const dynamic = "force-dynamic";
 
-export default async function LocaleLayout({
-  children,
-  params: { locale },
-}: LocaleLayoutProps) {
+export default async function LocaleLayout(props: LocaleLayoutProps) {
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
+  const {
+    children
+  } = props;
+
   if (!locales.includes(locale as Locale)) {
     notFound();
   }
 
-  unstable_setRequestLocale(locale);
+  setRequestLocale(locale);
   const messages = await getMessages();
   const t = await getTranslations({ locale, namespace: "meta" });
   // A backend outage shows the site signed out instead of an error page.

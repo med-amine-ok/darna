@@ -723,8 +723,8 @@ const within = (value: number, min?: number, max?: number) => !(min && value < m
 
 /** `skip` leaves groups out, which gives the count each option of those groups would reach. */
 export function matchesListing(f: ListingFacet, filters: SideFilters, skip?: Skip): boolean {
-  const use = skipper(skip);
-  const on = (g: FilterGroup) => use(g);
+  const applies = skipper(skip);
+  const on = (g: FilterGroup) => applies(g);
   if (on("wilayas") && filters.wilayas.length && !(f.wilaya && filters.wilayas.includes(f.wilaya))) return false;
   if (on("price") && !within(f.price, filters.minPrice, filters.maxPrice)) return false;
   if (on("rating") && filters.minRating && f.rating < filters.minRating) return false;
@@ -770,23 +770,23 @@ export function matchesListing(f: ListingFacet, filters: SideFilters, skip?: Ski
 }
 
 export function matchesTrip(f: TripFacet, filters: SideFilters, skip?: Skip): boolean {
-  const use = skipper(skip);
-  if (use("wilayas") && filters.wilayas.length && !(f.wilaya && filters.wilayas.includes(f.wilaya))) return false;
-  if (use("price") && !within(f.price, filters.minPrice, filters.maxPrice)) return false;
-  if (use("tripTypes") && filters.tripTypes.length && !(f.tripType && filters.tripTypes.includes(f.tripType))) return false;
-  if (use("durations") && filters.durations.length) {
+  const applies = skipper(skip);
+  if (applies("wilayas") && filters.wilayas.length && !(f.wilaya && filters.wilayas.includes(f.wilaya))) return false;
+  if (applies("price") && !within(f.price, filters.minPrice, filters.maxPrice)) return false;
+  if (applies("tripTypes") && filters.tripTypes.length && !(f.tripType && filters.tripTypes.includes(f.tripType))) return false;
+  if (applies("durations") && filters.durations.length) {
     const ok = filters.durations.some((id) => {
       const b = DURATION_BUCKETS.find((x) => x.id === id);
       return b ? f.days >= b.min && f.days <= b.max : false;
     });
     if (!ok) return false;
   }
-  if (use("months") && filters.months.length && !filters.months.some((m) => f.months.includes(m))) return false;
-  if (use("rating") && filters.minRating && f.rating < filters.minRating) return false;
-  if (use("group") && filters.minGroup && f.group < filters.minGroup) return false;
-  if (use("difficulties") && filters.difficulties.length && !(f.difficulty && filters.difficulties.includes(f.difficulty))) return false;
-  if (use("included") && !filters.included.every((i) => f.included.includes(i))) return false;
-  if (use("licensedAgency") && filters.licensedAgency && !f.licensed) return false;
-  if (use("agencies") && filters.agencies.length && !(f.agencyId && filters.agencies.includes(f.agencyId))) return false;
+  if (applies("months") && filters.months.length && !filters.months.some((m) => f.months.includes(m))) return false;
+  if (applies("rating") && filters.minRating && f.rating < filters.minRating) return false;
+  if (applies("group") && filters.minGroup && f.group < filters.minGroup) return false;
+  if (applies("difficulties") && filters.difficulties.length && !(f.difficulty && filters.difficulties.includes(f.difficulty))) return false;
+  if (applies("included") && !filters.included.every((i) => f.included.includes(i))) return false;
+  if (applies("licensedAgency") && filters.licensedAgency && !f.licensed) return false;
+  if (applies("agencies") && filters.agencies.length && !(f.agencyId && filters.agencies.includes(f.agencyId))) return false;
   return true;
 }

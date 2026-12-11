@@ -26,11 +26,18 @@ const link = "font-semibold text-accent-700 underline underline-offset-2";
  * staff member may see on one page. Sections without their permission come
  * back null from the API and are not shown (BR-STF-01).
  */
-export default async function UserProfilePage({
-  params: { id, locale },
-}: {
-  params: { id: string; locale: string };
-}) {
+export default async function UserProfilePage(
+  props: {
+    params: Promise<{ id: string; locale: string }>;
+  }
+) {
+  const params = await props.params;
+
+  const {
+    id,
+    locale
+  } = params;
+
   const denied = await guardPage("users.view");
   if (denied) return denied;
 

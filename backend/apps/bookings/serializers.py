@@ -13,6 +13,8 @@ Amounts are Money dicts ``{"amount_minor", "currency"}`` (BR-PAY-01).
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.validation import StrictFieldsMixin
+
 from apps.core.money import money_dict
 from apps.ledger.serializers import (
     HostSummarySerializer,
@@ -372,7 +374,7 @@ class CancellationPreviewSerializer(serializers.Serializer):
 # ---------------------------------------------------------------------------
 # Refunds and disputes (BR-CAN-04, BR-CAN-05)
 # ---------------------------------------------------------------------------
-class RefundCreateSerializer(serializers.Serializer):
+class RefundCreateSerializer(StrictFieldsMixin, serializers.Serializer):
     """``RefundCreate``: body of ``POST /admin/bookings/{booking_id}/refunds``."""
 
     amount = MoneyInputSerializer(help_text="1 centime up to total minus already refunded (BR-CAN-04).")
@@ -388,7 +390,7 @@ class DisputeCreateSerializer(serializers.Serializer):
     media_ids = serializers.ListField(child=serializers.UUIDField(), required=False, max_length=20)
 
 
-class DisputeResolveSerializer(serializers.Serializer):
+class DisputeResolveSerializer(StrictFieldsMixin, serializers.Serializer):
     """``DisputeResolve``: body of ``POST /admin/bookings/{booking_id}/dispute/resolve``."""
 
     outcome = serializers.ChoiceField(choices=DisputeOutcome.choices)

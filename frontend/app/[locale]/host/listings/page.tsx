@@ -7,11 +7,13 @@ import HostListingsClient from "@/components/host/HostListingsClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "listings");
 }
 
-export default async function HostListingsPage({ params }: { params: { locale: string } }) {
+export default async function HostListingsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const ctx = await requireHostContext(params?.locale || "en", "/host/listings");
   const [listings, account, bookings] = await Promise.all([
     getHostListings(hostOwnerKey(ctx)),

@@ -8,7 +8,8 @@ import { loadIndividualApplication } from "@/lib/api/host-application";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "becomeHost");
 }
 
@@ -19,11 +20,12 @@ export function generateMetadata({ params }: { params: { locale: string } }) {
  * (registering, which re-issues the session) refreshes the current URL. With two pages
  * (root and [step]) that refresh swapped the page and lost every answer typed so far.
  */
-export default async function BecomeHostPage({
-  params,
-}: {
-  params: { locale: string; step?: string[] };
-}) {
+export default async function BecomeHostPage(
+  props: {
+    params: Promise<{ locale: string; step?: string[] }>;
+  }
+) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const step = params.step?.[0] ?? "0";
   const currentUser = await getSessionUser();

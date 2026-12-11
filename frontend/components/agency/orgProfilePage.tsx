@@ -19,7 +19,7 @@ import AgencyProfileClient from "./AgencyProfileClient";
 type Category = PublicOrganization["businessCategory"];
 
 export interface OrgProfileParams {
-  params: { organizationId: string; locale: string };
+  params: Promise<{ organizationId: string; locale: string }>;
 }
 
 // Shared by generateMetadata and the page so the organization is fetched once per request.
@@ -36,8 +36,8 @@ function excerpt(text: string | undefined, max = 160) {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-export async function orgProfileMetadata({ params }: OrgProfileParams, category: Category): Promise<Metadata> {
-  const { locale, organizationId } = params;
+export async function orgProfileMetadata(props: OrgProfileParams, category: Category): Promise<Metadata> {
+  const { locale, organizationId } = await props.params;
   const t = await getTranslations({ locale, namespace: "agencyPublic" });
   const organization = await loadOrganization(organizationId);
   if (!organization || organization.businessCategory !== category) {
@@ -57,7 +57,8 @@ export async function orgProfileMetadata({ params }: OrgProfileParams, category:
   };
 }
 
-export async function OrgProfilePage({ params }: OrgProfileParams, category: Category) {
+export async function OrgProfilePage(props: OrgProfileParams, category: Category) {
+  const params = await props.params;
   const organization = await loadOrganization(params.organizationId);
   if (!organization) notFound();
   const canonicalKey = organization.slug || organization.id;

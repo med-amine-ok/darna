@@ -9,9 +9,9 @@ import { useEffect, useRef, type RefObject } from "react";
  */
 export function useDismiss(
   isOpen: boolean,
-  containerRef: RefObject<HTMLElement>,
+  containerRef: RefObject<HTMLElement | null>,
   onClose: () => void,
-  triggerRef?: RefObject<HTMLElement>
+  triggerRef?: RefObject<HTMLElement | null>
 ) {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;

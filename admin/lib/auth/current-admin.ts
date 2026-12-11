@@ -84,8 +84,8 @@ export const getCurrentAdmin = cache(async (): Promise<CurrentAdmin | null> => {
   return state.state === "signed_in" ? state.admin : null;
 });
 
-function toActor(admin: CurrentAdmin): AdminActor {
-  return { id: admin.id, name: admin.name, role: admin.role, ip: getClientIp(), permissions: admin.permissions };
+async function toActor(admin: CurrentAdmin): Promise<AdminActor> {
+  return { id: admin.id, name: admin.name, role: admin.role, ip: await getClientIp(), permissions: admin.permissions };
 }
 
 /** Any active, signed-in admin. Throws AuthError when signed out, SessionUnavailableError when the backend cannot say. */
@@ -93,7 +93,7 @@ export async function requireAdmin(): Promise<AdminActor> {
   const state = await getAdminSession();
   if (state.state === "unavailable") throw new SessionUnavailableError();
   if (state.state !== "signed_in") throw new AuthError();
-  return toActor(state.admin);
+  return await toActor(state.admin);
 }
 
 /** Signed-in admin whose session grants `permission` (the backend checks again on every call). */

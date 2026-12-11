@@ -5,7 +5,8 @@ import { ApiError, api } from "@/lib/api/client";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "auth" });
   return { title: t("verifyEmail.metaTitle"), robots: { index: false, follow: false } };
 }
@@ -25,13 +26,14 @@ async function verify(key: string | undefined): Promise<Outcome> {
   }
 }
 
-export default async function VerifyEmailPage({
-  params,
-  searchParams,
-}: {
-  params: { locale: string };
-  searchParams: { key?: string };
-}) {
+export default async function VerifyEmailPage(
+  props: {
+    params: Promise<{ locale: string }>;
+    searchParams: Promise<{ key?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const t = await getTranslations({ locale: params.locale, namespace: "auth" });
   const outcome = await verify(typeof searchParams?.key === "string" ? searchParams.key : undefined);
 

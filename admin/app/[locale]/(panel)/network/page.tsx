@@ -6,12 +6,13 @@ export const generateMetadata = pageMetadata("network");
 
 
 interface Props {
-  params: {
+  params: Promise<{
     locale: string;
-  };
+  }>;
 }
 
-export default async function NetworkPage({ params }: Props) {
+export default async function NetworkPage(props: Props) {
+  const params = await props.params;
   const denied = await guardPage("listings.view");
   if (denied) return denied;
 

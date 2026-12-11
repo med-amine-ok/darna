@@ -6,12 +6,13 @@ export const generateMetadata = pageMetadata("reviews");
 
 
 interface Props {
-  params: {
+  params: Promise<{
     locale: string;
-  };
+  }>;
 }
 
-export default async function ReviewsPage({ params }: Props) {
+export default async function ReviewsPage(props: Props) {
+  const params = await props.params;
   const denied = await guardPage("reviews.view");
   if (denied) return denied;
 

@@ -12,13 +12,20 @@ import ReservationsClient from "@/components/reservations/ReservationsClient";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params: { locale } }: { params: { locale: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
   const t = await getTranslations({ locale, namespace: "reservations" });
   return { title: t("meta.title"), robots: { index: false, follow: false } };
 }
 
 /** Host-side reservations: only bookings on the host's own listings/trips. */
-export default async function ReservationsPage({ params }: { params: { locale: string } }) {
+export default async function ReservationsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const currentUser = await getSessionUser();
 

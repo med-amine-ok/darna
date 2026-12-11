@@ -1,0 +1,13 @@
+#!/bin/sh
+# BLADUS: refuse a commit that contains a key, token or password (security audit point 17).
+# Turned on once per clone with:  git config core.hooksPath .githooks
+# The same check runs on GitHub (.github/workflows/secret-check.yml), so skipping it here does not hide a secret.
+
+root=$(git rev-parse --show-toplevel)
+for candidate in python python3 py; do
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c "import sys" >/dev/null 2>&1; then
+    exec "$candidate" "$root/scripts/check-secrets.py"
+  fi
+done
+echo "Secret check: Python was not found, so the commit was stopped. Install Python 3, then commit again."
+exit 1

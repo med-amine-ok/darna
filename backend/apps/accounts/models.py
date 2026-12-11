@@ -347,6 +347,9 @@ class SessionToken(UUIDModel):
     revoked_at = models.DateTimeField(null=True, blank=True)
     user_agent = models.CharField(max_length=255, blank=True)
     ip = models.GenericIPAddressField(null=True, blank=True)
+    # Two-letter country of the sign-in, as the admin server's host (Vercel) saw it; empty when
+    # unknown. Used to alert on an admin sign-in from a new country (security audit 2026-12-11).
+    country = models.CharField(max_length=2, blank=True, default="")
     active_host_account_id = models.UUIDField(
         null=True, blank=True, help_text="Workspace chosen in the host menu (ORG-02); checked again on every host call."
     )
@@ -377,6 +380,7 @@ class SessionToken(UUIDModel):
         scope: str | None = None,
         mfa_pending: bool = False,
         mfa_verified: bool = False,
+        country: str = "",
     ) -> tuple["SessionToken", str]:
         """
         Create a session and return ``(row, raw_token)``.
@@ -397,6 +401,7 @@ class SessionToken(UUIDModel):
             expires_at=now + ttl,
             ip=ip,
             user_agent=user_agent[:255],
+            country=(country or "")[:2].upper(),
             scope=scope,
             mfa_pending=mfa_pending,
             mfa_verified_at=now if mfa_verified else None,

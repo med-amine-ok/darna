@@ -7,11 +7,13 @@ import HostBookingsClient from "@/components/host/HostBookingsClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "bookings");
 }
 
-export default async function HostBookingsPage({ params }: { params: { locale: string } }) {
+export default async function HostBookingsPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const ctx = await requireHostContext(params?.locale || "en", "/host/bookings");
   const owner = hostOwnerKey(ctx);
 

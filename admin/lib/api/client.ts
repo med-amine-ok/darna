@@ -76,9 +76,9 @@ export interface ApiOptions {
 }
 
 /** The API token of the current request, or null outside a request or when signed out. */
-export function currentApiToken(): string | null {
+export async function currentApiToken(): Promise<string | null> {
   try {
-    return cookies().get(API_TOKEN_COOKIE)?.value || null;
+    return (await cookies()).get(API_TOKEN_COOKIE)?.value || null;
   } catch (error) {
     rethrowNextSignal(error);
     return null; // called outside a request scope
@@ -93,13 +93,18 @@ export function currentApiToken(): string | null {
  * the address comes from us. On Vercel, x-real-ip and x-forwarded-for are set
  * by Vercel itself, not by the browser.
  */
-function visitorHeaders(): Record<string, string> {
+async function visitorHeaders(): Promise<Record<string, string>> {
   const secret = process.env.BFF_PROXY_SECRET;
   if (!secret) return {};
   try {
-    const incoming = headers();
+    const incoming = (await headers());
     const ip = incoming.get("x-real-ip") || incoming.get("x-forwarded-for")?.split(",")[0]?.trim();
-    return ip ? { "X-Bladus-Client-IP": ip, "X-Bladus-Proxy-Secret": secret } : {};
+    if (!ip) return {};
+    const forwarded: Record<string, string> = { "X-Bladus-Client-IP": ip, "X-Bladus-Proxy-Secret": secret };
+    // Two-letter country set by Vercel (not the browser): alerts on admin sign-ins from a new country.
+    const country = incoming.get("x-vercel-ip-country")?.trim();
+    if (country && /^[A-Za-z]{2}$/.test(country)) forwarded["X-Bladus-Client-Country"] = country.toUpperCase();
+    return forwarded;
   } catch (error) {
     rethrowNextSignal(error);
     return {}; // outside a request (build, scripts)
@@ -107,11 +112,11 @@ function visitorHeaders(): Record<string, string> {
 }
 
 /** Locale for Accept-Language: the next-intl cookie, then the request's own header, else French. */
-function currentLocale(): string {
+async function currentLocale(): Promise<string> {
   try {
-    const fromCookie = cookies().get("NEXT_LOCALE")?.value;
+    const fromCookie = (await cookies()).get("NEXT_LOCALE")?.value;
     if (fromCookie) return fromCookie;
-    const fromPath = headers().get("x-next-intl-locale");
+    const fromPath = (await headers()).get("x-next-intl-locale");
     if (fromPath) return fromPath;
   } catch (error) {
     rethrowNextSignal(error);
@@ -140,11 +145,11 @@ function isRetryable(error: unknown): boolean {
 
 async function once<T>(path: string, options: ApiOptions): Promise<T> {
   const method = options.method ?? "GET";
-  const token = options.anonymous ? null : options.token ?? currentApiToken();
+  const token = options.anonymous ? null : options.token ?? (await currentApiToken());
   const requestHeaders: Record<string, string> = {
     Accept: "application/json",
-    "Accept-Language": currentLocale(),
-    ...visitorHeaders(),
+    "Accept-Language": await currentLocale(),
+    ...(await visitorHeaders()),
     ...options.headers,
   };
   if (token) requestHeaders.Authorization = `Bearer ${token}`;

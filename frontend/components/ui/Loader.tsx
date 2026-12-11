@@ -110,8 +110,8 @@ function TopProgressBarInner() {
   const searchParams = useSearchParams();
   const [state, setState] = useState<"idle" | "loading" | "done">("idle");
   const [progress, setProgress] = useState(0);
-  const trickle = useRef<ReturnType<typeof setInterval>>();
-  const hideTimer = useRef<ReturnType<typeof setTimeout>>();
+  const trickle = useRef<ReturnType<typeof setInterval>>(undefined);
+  const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const first = useRef(true);
 
   // Route rendered → complete.

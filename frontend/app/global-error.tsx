@@ -74,6 +74,8 @@ export default function GlobalError({
             Try again · Réessayer · حاول مرة أخرى
           </button>
           <p style={{ margin: "20px 0 0", fontSize: 14 }}>
+            {/* A full page load on purpose: the app shell itself failed. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/en" style={{ color: ink, textUnderlineOffset: 4 }}>
               BLADUS
             </a>

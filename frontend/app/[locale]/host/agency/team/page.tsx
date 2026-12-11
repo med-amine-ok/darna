@@ -7,11 +7,13 @@ import AgencyTeamClient from "@/components/host/AgencyTeamClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "agencyTeam");
 }
 
-export default async function AgencyTeamPage({ params }: { params: { locale: string } }) {
+export default async function AgencyTeamPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const ctx = await requireHostContext(locale, "/host/agency/team");
 

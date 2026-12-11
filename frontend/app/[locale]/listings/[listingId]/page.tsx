@@ -37,10 +37,10 @@ function ownershipOf(listing: Listing, workspaces: ApiWorkspace[] | undefined): 
 export const dynamic = "force-dynamic";
 
 interface ListingPageProps {
-  params: {
+  params: Promise<{
     locale: string;
     listingId: string;
-  };
+  }>;
 }
 
 // Draft or paused listings are only visible to their owner. Shared with the layout and metadata: one lookup per request.
@@ -51,7 +51,14 @@ function excerpt(text: string | undefined, max = 160): string {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-export async function generateMetadata({ params: { locale, listingId } }: ListingPageProps): Promise<Metadata> {
+export async function generateMetadata(props: ListingPageProps): Promise<Metadata> {
+  const params = await props.params;
+
+  const {
+    locale,
+    listingId
+  } = params;
+
   const t = await getTranslations({ locale, namespace: "listing" });
   // Public projection only: drafts/suspended listings are never described to crawlers.
   const listing = await loadListing(listingId);
@@ -85,7 +92,8 @@ export async function generateMetadata({ params: { locale, listingId } }: Listin
   };
 }
 
-export default async function ListingPage({ params }: ListingPageProps) {
+export default async function ListingPage(props: ListingPageProps) {
+  const params = await props.params;
   const listing = await loadListing(params.listingId);
 
   if (!listing) {

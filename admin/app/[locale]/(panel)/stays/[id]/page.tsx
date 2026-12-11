@@ -7,11 +7,12 @@ import StayDetailClient from "./StayDetailClient";
 // Generic title on purpose: entity names are not exposed before the permission check.
 export const generateMetadata = pageMetadata("listingDetail");
 
-export default async function StayDetailPage({
-  params,
-}: {
-  params: { id: string; locale: string };
-}) {
+export default async function StayDetailPage(
+  props: {
+    params: Promise<{ id: string; locale: string }>;
+  }
+) {
+  const params = await props.params;
   const denied = await guardPage("listings.view");
   if (denied) return denied;
 

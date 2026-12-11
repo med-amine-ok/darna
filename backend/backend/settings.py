@@ -263,7 +263,8 @@ REST_FRAMEWORK = {
     # Deny by default: every view must say who may call it.
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    # JSON objects only: a list or a single value gets a clear 400 (security audit point 6).
+    "DEFAULT_PARSER_CLASSES": ["apps.core.validation.ObjectJSONParser"],
     # One error shape for the whole API (stable code + message + field errors).
     "EXCEPTION_HANDLER": "apps.core.errors.api_exception_handler",
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.PageNumberPagination",
@@ -286,6 +287,9 @@ REST_FRAMEWORK = {
         "media_uploads": "120/hour",  # upload slots (BR-MED-01)
     },
     "TEST_REQUEST_DEFAULT_FORMAT": "json",
+    # Throttles read REMOTE_ADDR only. apps.core.client_ip.TrustedClientIpMiddleware has already
+    # put the trusted visitor address there; X-Forwarded-For as sent by the caller is never used.
+    "NUM_PROXIES": 0,
 }
 
 SPECTACULAR_SETTINGS = {
@@ -422,6 +426,34 @@ GOOGLE_REDIRECT_URIS = env.list(
 # the admin. Turn it on (STAFF_MFA_REQUIRED=True) before real staff use it.
 STAFF_MFA_REQUIRED = env.bool("STAFF_MFA_REQUIRED", default=False)
 
+# The API map (Swagger, ReDoc, OpenAPI schema) lists every endpoint, admin ones included.
+# Served in development; in production only when API_DOCS_PUBLIC=True (security audit 2026-12-11).
+API_DOCS_PUBLIC = env.bool("API_DOCS_PUBLIC", default=DEBUG)
+# /django-admin/ (built-in Django console): development only, unless switched on for a
+# maintenance task. It has no lockout, second factor or alerts (security audit point 16).
+DJANGO_ADMIN_ENABLED = env.bool("DJANGO_ADMIN_ENABLED", default=DEBUG)
+
+# Security alerts (apps.core.alerts, security audit 2026-12-11): an instant message on
+# suspicious activity. Email to SECURITY_ALERT_EMAILS (comma list) and/or Telegram
+# (TELEGRAM_BOT_TOKEN from @BotFather, TELEGRAM_CHAT_ID of your chat). Test with
+# ``python manage.py send_test_alert``.
+SECURITY_ALERT_EMAILS = env.list("SECURITY_ALERT_EMAILS", default=[])
+TELEGRAM_BOT_TOKEN = env.str("TELEGRAM_BOT_TOKEN", default="")
+TELEGRAM_CHAT_ID = env.str("TELEGRAM_CHAT_ID", default="")
+SECURITY_ALERT_MAX_PER_HOUR = env.int("SECURITY_ALERT_MAX_PER_HOUR", default=20)
+SECURITY_ALERT_DEDUPE_MINUTES = env.int("SECURITY_ALERT_DEDUPE_MINUTES", default=60)
+SECURITY_ALERT_ERRORS_PER_5MIN = env.int("SECURITY_ALERT_ERRORS_PER_5MIN", default=20)
+# Wallet top-ups, adjustments and refunds at or above this amount (centimes) alert: 100,000 DZD.
+SECURITY_ALERT_AMOUNT_MINOR = env.int("SECURITY_ALERT_AMOUNT_MINOR", default=100_000 * 100)
+SECURITY_ALERTS_SYNC = False  # tests send at once instead of in a background thread
+if not DEBUG and not (SECURITY_ALERT_EMAILS or (TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)):
+    import logging as _logging
+
+    _logging.getLogger("bladus.security").critical(
+        "No security alert channel: set SECURITY_ALERT_EMAILS or TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. "
+        "Alerts only reach the server log."
+    )
+
 # Proxies we run in front of Django that append to X-Forwarded-For (for
 # example Caddy, then the website or admin server). 0 = trust no header and
 # use the socket address (accounts.views.client_ip, BR-SYS-07).
@@ -478,9 +510,11 @@ if not DEBUG and MEDIA_UPLOADS_ENABLED and MEDIA_STORAGE_BACKEND == "cloudinary"
         "MEDIA_STORAGE_BACKEND=cloudinary needs CLOUDINARY_URL and MEDIA_UPLOAD_BASE_URL "
         "(the public https address of this API)."
     )
-if not DEBUG and MEDIA_UPLOADS_ENABLED and not MEDIA_SCANNER:
+# The development stand-in (StubScanner) only spots the EICAR test file: naming it is the same as no scanner.
+if not DEBUG and MEDIA_UPLOADS_ENABLED and (not MEDIA_SCANNER or MEDIA_SCANNER.rsplit(".", 1)[-1] == "StubScanner"):
     raise RuntimeError(
-        "Set MEDIA_SCANNER to a real virus scanner, or MEDIA_UPLOADS_ENABLED=False, before running with DJANGO_DEBUG=False."
+        "Set MEDIA_SCANNER to a real virus scanner (not the development StubScanner), or MEDIA_UPLOADS_ENABLED=False, "
+        "before running with DJANGO_DEBUG=False."
     )
 # The MEDIA_S3_* values (endpoint, region, keys, buckets) are read from the
 # environment by apps.media.storage.setting(); see .env.example.
@@ -506,8 +540,8 @@ if not DEBUG:
     SECURE_REDIRECT_EXEMPT = [r"^api/v1/health$"]
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    # Browsers remember to use HTTPS only (start with one day; raise to a year once all is stable).
-    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=86400)
+    # Browsers remember to use HTTPS only, for one year (security audit 2026-12-11; was one day).
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=31536000)
     SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
     SECURE_CONTENT_TYPE_NOSNIFF = True
     SECURE_REFERRER_POLICY = "same-origin"
@@ -520,6 +554,15 @@ if not DEBUG:
 # keeps its own memory cache. Redis errors never break a request: the backend
 # treats them as cache misses (apps.core.cache_backends).
 REDIS_URL = env.str("REDIS_URL", default="")
+if not DEBUG and not REDIS_URL:
+    # Each gunicorn process would count sign-in failures and rate limits on its own,
+    # multiplying every limit by the number of processes (security audit, 2026-12-11).
+    import logging as _logging
+
+    _logging.getLogger("bladus.security").critical(
+        "REDIS_URL is not set in production: sign-in lockouts and rate limits are kept per process "
+        "and are weaker. Set REDIS_URL (DEPLOY.md, Redis cache)."
+    )
 if REDIS_URL and "pytest" not in sys.modules:
     CACHES = {
         "default": {
@@ -557,10 +600,14 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
-    "handlers": {"console": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        # Counts server errors and alerts on a burst (apps.core.alerts).
+        "error_burst": {"class": "apps.core.alerts.ErrorBurstHandler", "level": "ERROR"},
+    },
     "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
     "loggers": {
-        "django.request": {"handlers": ["console"], "level": "WARNING", "propagate": False},
+        "django.request": {"handlers": ["console", "error_burst"], "level": "WARNING", "propagate": False},
         "django.security": {"handlers": ["console"], "level": "WARNING", "propagate": False},
         # Bots probing with fake Host headers get a 400; no stack trace for each one.
         "django.security.DisallowedHost": {"handlers": [], "level": "CRITICAL", "propagate": False},

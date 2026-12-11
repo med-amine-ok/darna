@@ -18,7 +18,7 @@ import { getAdminSession } from "./current-admin";
  * view when the backend cannot be reached, a 403 view when the session
  * lacks `permission`, and returns null when access is granted.
  */
-export async function guardPage(permission: Permission | null): Promise<JSX.Element | null> {
+export async function guardPage(permission: Permission | null): Promise<React.JSX.Element | null> {
   const session = await getAdminSession();
   if (session.state === "unavailable") return <SessionUnavailableView />;
   if (session.state === "signed_out") {

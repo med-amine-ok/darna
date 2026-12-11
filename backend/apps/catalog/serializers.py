@@ -467,11 +467,18 @@ class PropertyServiceWriteSerializer(serializers.Serializer):
 class PhotoWriteSerializer(serializers.Serializer):
     """
     Body of ``POST /host/listings/{id}/photos``: an uploaded photo (``media_id``,
-    purpose ``listing_photo``, ready) or a web link (``url``, http or https). One of the two.
+    purpose ``listing_photo``, ready) or a web link (``url``, https only: a plain http
+    photo would make the page mixed content, security audit 2026-12-11). One of the two.
     """
 
     media_id = serializers.UUIDField(required=False, allow_null=True)
-    url = serializers.RegexField(r"^https?://\S+$", max_length=500, required=False, allow_blank=True)
+    url = serializers.RegexField(
+        r"^https://\S+$",
+        max_length=500,
+        required=False,
+        allow_blank=True,
+        error_messages={"invalid": "Use a photo address that starts with https://."},
+    )
     caption = serializers.CharField(required=False, allow_blank=True, max_length=160, default="")
     is_cover = serializers.BooleanField(required=False, default=False)
     room_type_id = serializers.UUIDField(required=False, allow_null=True)

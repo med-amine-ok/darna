@@ -116,7 +116,7 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
   /** Second step of a sign-in protected by an authenticator app (BR-ACC-04). */
   const [mfaStep, setMfaStep] = useState(false);
   const [mfaCode, setMfaCode] = useState("");
-  const doneTimer = useRef<ReturnType<typeof setTimeout>>();
+  const doneTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => () => clearTimeout(doneTimer.current), []);
 

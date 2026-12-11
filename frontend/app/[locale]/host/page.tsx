@@ -10,11 +10,13 @@ import { loadHostAccount } from "@/lib/api/host-account";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata({ params }: { params: { locale: string } }) {
+export async function generateMetadata(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   return hostPageMetadata(params.locale, "today");
 }
 
-export default async function HostTodayPage({ params }: { params: { locale: string } }) {
+export default async function HostTodayPage(props: { params: Promise<{ locale: string }> }) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const ctx = await requireHostContext(locale);
 

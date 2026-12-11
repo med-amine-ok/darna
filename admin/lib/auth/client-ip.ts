@@ -8,9 +8,9 @@ import { rethrowNextSignal } from "@/lib/api/client";
  * First entry of X-Forwarded-For, then X-Real-IP, else "unknown".
  * (Only trustworthy behind a proxy that overwrites these headers.)
  */
-export function getClientIp(): string {
+export async function getClientIp(): Promise<string> {
   try {
-    const h = headers();
+    const h = (await headers());
     const forwarded = h.get("x-forwarded-for");
     const first = forwarded?.split(",")[0]?.trim();
     if (first) return first.slice(0, 64);

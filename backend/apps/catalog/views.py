@@ -19,6 +19,7 @@ import json
 from django.db import transaction
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -456,12 +457,15 @@ class AdminListingActionView(APIView):
 
     def post(self, request, listing_id):
         """Apply the decision named by the URL and return the listing."""
+        reason = request.data.get("reason")
+        if reason is not None and (not isinstance(reason, str) or len(reason) > 2000):
+            raise ValidationError({"reason": ["Write the reason as text, up to 2000 characters."]})
         listing = selectors.get_admin_listing(listing_id)
         with transaction.atomic():
             if self.action_name == "restore":
                 workflow.restore(listing, actor=request.user)
             else:
-                workflow.admin_moderate(listing, self.action_name, actor=request.user, reason=request.data.get("reason"))
+                workflow.admin_moderate(listing, self.action_name, actor=request.user, reason=reason)
         return _admin_listing_response(request, listing)
 
 

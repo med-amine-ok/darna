@@ -12,7 +12,7 @@ import UserProfileClient from "@/components/profile/UserProfileClient";
 export const dynamic = "force-dynamic";
 
 interface UserPageProps {
-  params: { userId: string; locale: string };
+  params: Promise<{ userId: string; locale: string }>;
 }
 
 // Shared by generateMetadata and the page so the user is fetched once per request.
@@ -24,7 +24,8 @@ function excerpt(text: string | undefined, max = 160) {
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
-export async function generateMetadata({ params }: UserPageProps): Promise<Metadata> {
+export async function generateMetadata(props: UserPageProps): Promise<Metadata> {
+  const params = await props.params;
   const { locale, userId } = params;
   const t = await getTranslations({ locale, namespace: "profile" });
   if (userId === "me" || userId === "current") {
@@ -67,7 +68,8 @@ export async function generateMetadata({ params }: UserPageProps): Promise<Metad
   };
 }
 
-export default async function UserPublicProfilePage({ params }: UserPageProps) {
+export default async function UserPublicProfilePage(props: UserPageProps) {
+  const params = await props.params;
   const locale = params?.locale || "en";
   const currentUser = await getSessionUser();
 

@@ -6,12 +6,13 @@ export const generateMetadata = pageMetadata("settings");
 
 
 interface Props {
-  params: {
+  params: Promise<{
     locale: string;
-  };
+  }>;
 }
 
-export default async function SettingsPage({ params }: Props) {
+export default async function SettingsPage(props: Props) {
+  const params = await props.params;
   const denied = await guardPage("settings.manage");
   if (denied) return denied;
 

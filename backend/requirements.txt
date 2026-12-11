@@ -1,9 +1,10 @@
 # BLADUS backend: runtime dependencies, pinned to the versions tested (see requirements-dev.txt for tests).
 # Upgrade deliberately: change a pin, run the tests, then deploy.
+# Security updates of 2026-12-11 (audit): Django, DRF, cryptography, PyJWT, requests, pillow (+ pillow-heif), pypdf.
 
 # Web framework and API
-Django==5.2.5
-djangorestframework==3.16.1
+Django==5.2.20
+djangorestframework==3.18.3
 drf-spectacular==0.28.0
 django-filter==25.1
 django-cors-headers==4.7.0
@@ -15,21 +16,21 @@ redis==6.4.0
 
 # Security: password hashing, encryption, Google sign-in tokens, authenticator codes
 argon2-cffi==25.1.0
-cryptography==48.0.0
-PyJWT==2.10.1
+cryptography==51.0.1
+PyJWT==2.15.1
 pyotp==2.9.0
 
 # Outside services: HTTP calls (Google), file storage (Cloudinary; S3 kept as an option), image processing
-requests==2.32.4
+requests==2.34.2
 cloudinary==1.44.1
 boto3==1.43.8
-pillow==12.3.0
-# Upload compression: iPhone photos (HEIC; 1.8.x is the last line that works with pillow 12) and PDFs
-pillow-heif==1.8.1
+pillow==13.0.0
+# Upload compression: iPhone photos (HEIC; 1.9.x needs pillow 13, keep the two in step) and PDFs
+pillow-heif==1.9.0
 # SVG uploads: safe XML parsing, then rendering to pixels (self-contained wheels for Windows and Linux)
 defusedxml==0.7.1
 resvg-py==0.5.0
-pypdf==6.11.0
+pypdf==6.21.4
 
 # Production server: gunicorn runs the app, whitenoise serves admin and Swagger static files
 gunicorn==23.0.0

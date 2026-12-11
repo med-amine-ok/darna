@@ -1,0 +1,2 @@
+# Hook scripts run with sh on every system: keep Unix line endings (security audit point 17).
+.githooks/* text eol=lf

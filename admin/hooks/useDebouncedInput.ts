@@ -17,7 +17,7 @@ export function useDebouncedInput(value: string, onCommit: (next: string) => voi
   const [draft, setDraftState] = useState(value);
   const committed = useRef(value);
   const commitRef = useRef(onCommit);
-  const timer = useRef<number>();
+  const timer = useRef<number>(undefined);
 
   useEffect(() => {
     commitRef.current = onCommit;

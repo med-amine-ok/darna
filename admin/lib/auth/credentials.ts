@@ -20,12 +20,12 @@ export type StepFailure =
   | { ok: false; reason: "unexpected" };
 
 /** Headers that tell the backend who is really signing in (its rate limits and audit use them). */
-function forwardedHeaders(): Record<string, string> {
+async function forwardedHeaders(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  const ip = getClientIp();
+  const ip = await getClientIp();
   if (ip && ip !== "unknown") out["X-Forwarded-For"] = ip;
   try {
-    const ua = headers().get("user-agent");
+    const ua = (await headers()).get("user-agent");
     if (ua) out["User-Agent"] = ua.slice(0, 400);
   } catch (error) {
     rethrowNextSignal(error);
@@ -65,7 +65,7 @@ export async function staffPasswordStep(
       body: { email, password },
       anonymous: true,
       retries: 0,
-      headers: forwardedHeaders(),
+      headers: await forwardedHeaders(),
     });
     const token = answer?.session_token || answer?.token;
     if (!token) return { ok: false, reason: "unexpected" };
@@ -88,7 +88,7 @@ export async function staffTotpSetup(
     const answer = await api<{ secret: string; totp_url: string }>("/auth/authenticators/totp", {
       token: pendingToken,
       retries: 1,
-      headers: forwardedHeaders(),
+      headers: await forwardedHeaders(),
     });
     return { ok: true, secret: answer.secret, totpUrl: answer.totp_url };
   } catch (error) {
@@ -107,7 +107,7 @@ export async function staffTotpEnrol(
       body: { code },
       token: pendingToken,
       retries: 0,
-      headers: forwardedHeaders(),
+      headers: await forwardedHeaders(),
     });
     return { ok: true, recoveryCodes: Array.isArray(answer?.recovery_codes) ? answer.recovery_codes : [] };
   } catch (error) {
@@ -126,7 +126,7 @@ export async function staffSecondFactor(
       body: { code },
       token: pendingToken,
       retries: 0,
-      headers: { ...forwardedHeaders(), "X-Session-Token": pendingToken },
+      headers: { ...(await forwardedHeaders()), "X-Session-Token": pendingToken },
     });
     return { ok: true, session: answer, token: answer.session_token || pendingToken };
   } catch (error) {

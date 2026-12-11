@@ -5,11 +5,12 @@ import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata("listings");
 
-export default async function ListingsPage({
-  searchParams,
-}: {
-  searchParams: Record<string, string | string[] | undefined>;
-}) {
+export default async function ListingsPage(
+  props: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const denied = await guardPage("listings.view");
   if (denied) return denied;
 

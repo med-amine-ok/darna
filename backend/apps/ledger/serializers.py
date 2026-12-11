@@ -10,6 +10,8 @@ reuses them.
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from apps.core.validation import StrictFieldsMixin
+
 from apps.config import services as config
 from apps.core.money import money_dict
 from apps.hosts.models import HostAccount
@@ -292,7 +294,7 @@ class LedgerTransactionSerializer(serializers.ModelSerializer):
 # ---------------------------------------------------------------------------
 # Top-ups (BR-PAY-07)
 # ---------------------------------------------------------------------------
-class TopupCreateSerializer(serializers.Serializer):
+class TopupCreateSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /admin/wallets/{host_account_id}/topups`` (``TopupCreate``)."""
 
     amount = MoneyInputSerializer()
@@ -384,7 +386,7 @@ class TopupSerializer(serializers.ModelSerializer):
 # ---------------------------------------------------------------------------
 # Manual adjustments (review R6, BR-PAY-13)
 # ---------------------------------------------------------------------------
-class AdjustmentCreateSerializer(serializers.Serializer):
+class AdjustmentCreateSerializer(StrictFieldsMixin, serializers.Serializer):
     """Body of ``POST /admin/wallet-adjustments`` (review R6). Signed amount in centimes."""
 
     host_account = serializers.PrimaryKeyRelatedField(queryset=HostAccount.objects.alive())
@@ -453,7 +455,7 @@ class InvoiceSerializer(serializers.ModelSerializer):
 # ---------------------------------------------------------------------------
 # Dormant: payouts and payments (BR-PAY-11)
 # ---------------------------------------------------------------------------
-class PayoutCreateSerializer(serializers.Serializer):
+class PayoutCreateSerializer(StrictFieldsMixin, serializers.Serializer):
     """``PayoutCreate``: body of ``POST /host/payouts``."""
 
     amount = MoneyInputSerializer()

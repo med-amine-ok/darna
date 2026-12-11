@@ -17,7 +17,7 @@ const intlMiddleware = createMiddleware({
  * second factor done, staff active, permissions) is GET /admin/auth/session
  * in app/[locale]/(panel)/layout.tsx, guardPage() and every server action.
  */
-export default async function middleware(request: NextRequest) {
+export default async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   const localeMatch = pathname.match(/^\/(en|fr|ar)(\/.*)?$/);

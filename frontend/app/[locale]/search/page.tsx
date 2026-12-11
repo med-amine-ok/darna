@@ -23,8 +23,8 @@ import {
 import { getTrips } from "@/lib/data/trips";
 
 interface SearchPageProps {
-  params: { locale: string };
-  searchParams: SearchParams & {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<SearchParams & {
     instantBook?: string;
     isGuestFavorite?: string;
     propertyType?: string;
@@ -44,10 +44,17 @@ interface SearchPageProps {
     radius?: string;
     /** Experiences: separate days, "2026-12-03,2026-12-06". */
     dates?: string;
-  };
+  }>;
 }
 
-export async function generateMetadata({ params: { locale }, searchParams }: SearchPageProps): Promise<Metadata> {
+export async function generateMetadata(props: SearchPageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
+
+  const {
+    locale
+  } = params;
+
   const t = await getTranslations({ locale, namespace: "search" });
   const destination = searchParams.destination?.trim();
   const title = destination ? t("meta.titleIn", { place: destination }) : t("meta.title");
@@ -67,7 +74,9 @@ export async function generateMetadata({ params: { locale }, searchParams }: Sea
   };
 }
 
-export default async function SearchPage({ params, searchParams }: SearchPageProps) {
+export default async function SearchPage(props: SearchPageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   // A kind switched off for now (lib/verticals.ts) in an old link: same search, every visible kind.
   if (!isVerticalEnabled(searchParams.vertical)) {
     const rest = new URLSearchParams();

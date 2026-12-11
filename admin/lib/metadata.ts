@@ -9,8 +9,9 @@ import { getTranslations } from "next-intl/server";
  * Keys live in the `meta.titles` namespace of messages/*.json.
  */
 export function pageMetadata(key: string) {
-  return async function generateMetadata({ params }: { params: { locale: string } }): Promise<Metadata> {
-    const t = await getTranslations({ locale: params.locale, namespace: "meta.titles" });
+  return async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: "meta.titles" });
     return { title: t(key) };
   };
 }

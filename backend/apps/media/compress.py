@@ -10,10 +10,15 @@ Shrink uploads before they are stored (keeps Cloudinary storage to the minimum).
   quality version (then the "graphic" is really a photo). Re-encoding drops
   every metadata block, GPS included (BR-MED-01). Transparency is kept
   (logos). Animated GIFs keep their first frame only.
-- PDFs keep their pages and text: content streams are deflated, duplicate
-  objects merged, embedded photos re-encoded at a lower JPEG quality and the
-  document information (author, software) removed. When this does not make
-  the file smaller, the original bytes are kept.
+- PDFs keep their pages and text, but lose everything that can act on its
+  own (security audit point 12): JavaScript, actions run on opening or on a
+  click (launch a program, open another file, send form data), embedded
+  files, media players and XFA forms. Then content streams are deflated,
+  duplicate objects merged, embedded photos re-encoded at a lower JPEG
+  quality and the document information (author, software) removed. The
+  cleaned copy is always the one stored, even when it is not smaller. A PDF
+  that cannot be read (damaged, or locked with a password) cannot be cleaned,
+  so it is refused (:class:`InvalidPdf`) rather than stored as it came.
 
 Called by :func:`apps.media.services.complete_upload` after the virus scan,
 so only checked files are decoded here.
@@ -132,25 +137,137 @@ def compress_image(data: bytes, profile: ImageProfile, source_mime: str | None =
     return CompressedImage(data=encoded, width=image.width, height=image.height, image=image)
 
 
-def compress_pdf(data: bytes) -> bytes:
-    """Smaller copy of a PDF, or ``data`` itself when it cannot be read or does not shrink."""
-    try:
-        from pypdf import PdfReader, PdfWriter
+class InvalidPdf(ValueError):
+    """The PDF cannot be read, so its active content cannot be removed: it must not be stored."""
 
-        writer = PdfWriter(clone_from=PdfReader(io.BytesIO(data)))
-        for page in writer.pages:
+
+# Actions that run code, open a program or another file, play media or send data away.
+# Plain links (/URI) and moves inside the document (/GoTo) are harmless and kept.
+PDF_ACTIVE_ACTIONS = {
+    "/JavaScript", "/Launch", "/SubmitForm", "/ImportData", "/ResetForm", "/GoToR", "/GoToE",
+    "/Rendition", "/RichMediaExecute", "/Sound", "/Movie", "/Hide", "/SetOCGState",
+}
+# Annotations that embed files, media or 3D content.
+PDF_ACTIVE_ANNOTATIONS = {"/RichMedia", "/Screen", "/Movie", "/Sound", "/FileAttachment", "/3D"}
+# Keys that hold a script or an action run automatically.
+PDF_ACTIVE_KEYS = ("/JS", "/AA", "/OpenAction")
+
+
+def _is_active_action(value) -> bool:
+    from pypdf.generic import DictionaryObject
+
+    action = value.get_object() if hasattr(value, "get_object") else value
+    return isinstance(action, DictionaryObject) and action.get("/S") in PDF_ACTIVE_ACTIONS
+
+
+def _strip_dict(obj, removed: list) -> None:
+    """Remove active keys, actions and annotations from one object and its direct children."""
+    from pypdf.generic import ArrayObject, DictionaryObject, NameObject, StreamObject
+
+    if isinstance(obj, DictionaryObject):
+        # Attachments: drop the link to the file and empty the file itself, so its bytes are not kept.
+        if "/EF" in obj:
+            del obj["/EF"]
+            removed.append("/EF")
+        if isinstance(obj, StreamObject) and obj.get("/Type") == "/EmbeddedFile" and obj.get_data():
+            obj.set_data(b"")
+            removed.append("/EmbeddedFile")
+        for key in PDF_ACTIVE_KEYS:
+            if key in obj:
+                del obj[key]
+                removed.append(key)
+        for key in ("/A", "/Next"):
+            if key in obj:
+                value = obj[key]
+                target = value.get_object() if hasattr(value, "get_object") else value
+                if isinstance(target, ArrayObject):
+                    kept = ArrayObject(item for item in target if not _is_active_action(item))
+                    if len(kept) != len(target):
+                        removed.append(key)
+                        obj[NameObject(key)] = kept
+                elif _is_active_action(value):
+                    del obj[key]
+                    removed.append(key)
+        if "/Annots" in obj:
+            annots = obj["/Annots"].get_object()
+            if isinstance(annots, ArrayObject):
+                kept = ArrayObject(
+                    a for a in annots
+                    if not (isinstance(a.get_object(), DictionaryObject)
+                            and a.get_object().get("/Subtype") in PDF_ACTIVE_ANNOTATIONS)
+                )
+                if len(kept) != len(annots):
+                    removed.append("/Annots")
+                    obj[NameObject("/Annots")] = kept
+        children = list(obj.values())
+    elif isinstance(obj, ArrayObject):
+        children = list(obj)
+    else:
+        return
+    for child in children:  # direct children only: indirect objects are visited from the object list
+        if isinstance(child, (DictionaryObject, ArrayObject)):
+            _strip_dict(child, removed)
+
+
+def strip_active_content(writer) -> int:
+    """Remove scripts, automatic and dangerous actions, embedded files and media from a PdfWriter."""
+    removed: list[str] = []
+    root = writer._root_object
+    names = root.get("/Names")
+    if names is not None:
+        names = names.get_object()
+        for key in ("/JavaScript", "/EmbeddedFiles"):
+            if key in names:
+                del names[key]
+                removed.append(key)
+    form = root.get("/AcroForm")
+    if form is not None and "/XFA" in form.get_object():
+        del form.get_object()["/XFA"]
+        removed.append("/XFA")
+    for obj in list(writer._objects):
+        if obj is not None:
+            _strip_dict(obj, removed)
+    return len(removed)
+
+
+def compress_pdf(data: bytes) -> bytes:
+    """
+    Clean, smaller copy of a PDF: active content removed (see the module notes),
+    then compressed. Raises :class:`InvalidPdf` when the file cannot be read.
+    """
+    from pypdf import PdfReader, PdfWriter
+
+    try:
+        reader = PdfReader(io.BytesIO(data))
+        if reader.is_encrypted and not reader.decrypt(""):
+            raise InvalidPdf("locked with a password")
+        writer = PdfWriter(clone_from=reader)
+        removed = strip_active_content(writer)
+    except InvalidPdf:
+        raise
+    except Exception as exc:  # noqa: BLE001 (any parser failure means "cannot be cleaned")
+        raise InvalidPdf(type(exc).__name__) from exc
+    if removed:
+        logger.warning("Removed %s piece(s) of active content (scripts, actions, attachments) from an uploaded PDF.",
+                       removed)
+    for page in writer.pages:
+        try:
             for picture in page.images:
                 try:
                     picture.replace(picture.image, quality=PDF_IMAGE_QUALITY)
-                except Exception:  # unusual colour spaces or masks: keep that picture as it is
+                except Exception:  # noqa: BLE001 (unusual colour spaces or masks: keep that picture)
                     continue
             page.compress_content_streams(level=9)
-        writer.metadata = None
+        except Exception:  # noqa: BLE001 (compression is a bonus; the cleaning above already happened)
+            continue
+    writer.metadata = None
+    try:
         writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
-        out = io.BytesIO()
+    except Exception:  # noqa: BLE001
+        logger.warning("PDF duplicate merging skipped.")
+    out = io.BytesIO()
+    try:
         writer.write(out)
-        smaller = out.getvalue()
-    except Exception as exc:  # a damaged but clean PDF is still stored, just not compressed
-        logger.warning("PDF compression skipped: %s", exc)
-        return data
-    return smaller if len(smaller) < len(data) else data
+    except Exception as exc:  # noqa: BLE001
+        raise InvalidPdf(type(exc).__name__) from exc
+    return out.getvalue()
