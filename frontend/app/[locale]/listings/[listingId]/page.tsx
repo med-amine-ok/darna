@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { localeAlternates, OG_LOCALE } from "@/lib/site";
-import { cache } from "react";
-import { getListings, getPublicAvailability, getPublicListingById } from "@/lib/data/listings";
+import { getListings, getPublicAvailability } from "@/lib/data/listings";
 import { ORG_PROFILE_PATH, userProfileHref, type HostProfileLink } from "@/lib/host-profile";
 import { getMe, getSessionUser } from "@/lib/server/session";
-import { getHostContext } from "@/lib/server/host-context";
-import { hostOwnsListing } from "@/lib/server/authz";
+import { loadPublicListing } from "@/lib/server/public-detail";
 import { getPublicProfile, toPublicUserFromApi } from "@/lib/api/people";
 import { getReviewsByListingId } from "@/lib/data/reviews";
 import ListingClient from "@/components/listing/ListingClient";
@@ -45,11 +43,8 @@ interface ListingPageProps {
   };
 }
 
-// Draft or paused listings are only visible to their owner. Cached so metadata and page share one lookup.
-const loadListing = cache(async (listingId: string) => {
-  const hostCtx = await getHostContext();
-  return getPublicListingById(listingId, (l) => Boolean(hostCtx && hostOwnsListing(hostCtx, l)));
-});
+// Draft or paused listings are only visible to their owner. Shared with the layout and metadata: one lookup per request.
+const loadListing = loadPublicListing;
 
 function excerpt(text: string | undefined, max = 160): string {
   const clean = (text || "").replace(/\s+/g, " ").trim();

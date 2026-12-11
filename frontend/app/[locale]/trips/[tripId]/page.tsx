@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
-import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { getPublicTripById, getTripSeatsSold } from "@/lib/data/trips";
-import { getHostContext } from "@/lib/server/host-context";
-import { hostOwnsTrip } from "@/lib/server/authz";
+import { getTripSeatsSold } from "@/lib/data/trips";
+import { loadPublicTrip } from "@/lib/server/public-detail";
 import { todayKey } from "@/lib/booking/dates";
 import { getSessionUser } from "@/lib/server/session";
 import { localeAlternates, OG_LOCALE } from "@/lib/site";
@@ -19,12 +17,9 @@ interface TripPageProps {
   };
 }
 
-// Draft trips are only visible to the owning agency. Cached so metadata and
-// page share one lookup per request.
-const loadTrip = cache(async (tripId: string) => {
-  const hostCtx = await getHostContext();
-  return getPublicTripById(tripId, (t) => Boolean(hostCtx && hostOwnsTrip(hostCtx, t)));
-});
+// Draft trips are only visible to the owning agency. Shared with the layout and
+// metadata: one lookup per request.
+const loadTrip = loadPublicTrip;
 
 function excerpt(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();

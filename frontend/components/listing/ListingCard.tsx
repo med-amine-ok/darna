@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useRef } from "react";
+import React, { memo, useState, useMemo, useCallback, useRef } from "react";
 import Image from "next/image";
 import { Link, usePathname } from "@/navigation";
 import { useSearchParams } from "next/navigation";
@@ -49,7 +49,7 @@ const MAX_DOTS = 5;
  * dots fade in on hover/focus, glass "Guest favourite" badge, heart, rating, and price with the
  * unit suffix (or the total for the searched dates). The whole card is one stretched link.
  */
-export default function ListingCard({
+function ListingCard({
   data,
   reservation,
   onAction,
@@ -384,3 +384,7 @@ export default function ListingCard({
     </article>
   );
 }
+
+// Memoized: on /search the parent re-renders on every card hover (hoveredId), which
+// re-rendered every card; with stable props only the two cards whose isHovered flips update.
+export default memo(ListingCard);

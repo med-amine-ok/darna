@@ -138,6 +138,10 @@ def listing_facets(filters: dict, locale: str = "fr") -> dict:
     return {"total": total, "facets": facets, "price_histogram": _price_histogram(_matching(without_price))}
 
 
+# Columns read by a map pin (see map_pins).
+PIN_FIELDS = ("id", "vertical", "public_latitude", "public_longitude", "base_price_minor", "currency", "title")
+
+
 def map_pins(filters: dict) -> dict:
     """
     ``GET /listings/map``: one pin per matching public listing, at most 500 (``truncated`` says more exist).
@@ -149,7 +153,14 @@ def map_pins(filters: dict) -> dict:
     if isinstance(result, list):
         rows = [listing for listing in result if listing.public_latitude is not None]
     else:
-        rows = list(result.filter(public_latitude__isnull=False)[: MAP_PIN_LIMIT + 1])
+        # A pin needs 7 columns: skip the joins, the photo and amenity lists and the long
+        # text columns the search page loads for its cards (up to 501 rows here).
+        pins_qs = (
+            result.filter(public_latitude__isnull=False)
+            .select_related(None).prefetch_related(None)
+            .only(*PIN_FIELDS)
+        )
+        rows = list(pins_qs[: MAP_PIN_LIMIT + 1])
     pins = [
         {
             "id": str(listing.id),

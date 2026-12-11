@@ -1,8 +1,6 @@
 import { notFound } from "next/navigation";
 import ScopedIntlProvider from "@/components/i18n/ScopedIntlProvider";
-import { getPublicTripById } from "@/lib/data/trips";
-import { getHostContext } from "@/lib/server/host-context";
-import { hostOwnsTrip } from "@/lib/server/authz";
+import { loadPublicTrip } from "@/lib/server/public-detail";
 
 /**
  * Existence check above the loading.tsx Suspense boundary: a missing (or draft) trip
@@ -15,8 +13,8 @@ export default async function TripLayout({
   children: React.ReactNode;
   params: { locale: string; tripId: string };
 }) {
-  const hostCtx = await getHostContext();
-  const trip = await getPublicTripById(params.tripId, (t) => Boolean(hostCtx && hostOwnsTrip(hostCtx, t)));
+  // Same cached read as the page and its metadata: one API call per request.
+  const trip = await loadPublicTrip(params.tripId);
   if (!trip) notFound();
   return <ScopedIntlProvider scope="tripDetail">{children}</ScopedIntlProvider>;
 }

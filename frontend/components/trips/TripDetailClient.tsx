@@ -2,7 +2,7 @@
 
 import React, { useCallback, useId, useMemo, useState } from "react";
 import Image from "next/image";
-import dynamic from "next/dynamic";
+import LazyMap from "@/components/map/LazyMap";
 import { Link, useRouter } from "@/navigation";
 import { Trip, User } from "@/types";
 import { getTripCoordinates } from "@/lib/trip-coordinates";
@@ -53,7 +53,6 @@ function MapLoading() {
   );
 }
 
-const Map = dynamic(() => import("@/components/Map"), { ssr: false, loading: () => <MapLoading /> });
 
 interface TripDetailClientProps {
   trip: Trip;
@@ -590,7 +589,8 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
                 </div>
               </div>
               <div className="rounded-3xl overflow-hidden shadow-e2 ring-4 ring-white">
-                <Map
+                <LazyMap
+                  fallback={<MapLoading />}
                   center={trip.meetingLatlng || trip.latlng || getTripCoordinates(trip)}
                   locationValue={trip.meetingPoint || trip.city || trip.locationValue}
                   zoom={trip.meetingLatlng ? 14 : 10}

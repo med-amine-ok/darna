@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useId, useMemo, useState } from "react";
-import dynamic from "next/dynamic";
+import LazyMap from "@/components/map/LazyMap";
 import { AnimatePresence, m } from "framer-motion";
 import { Range } from "react-date-range";
 import { useLocale, useTranslations } from "next-intl";
@@ -58,7 +58,6 @@ function MapLoading() {
   );
 }
 
-const Map = dynamic(() => import("@/components/Map"), { ssr: false, loading: () => <MapLoading /> });
 
 interface HotelHostelDetailClientProps {
   listing: Listing;
@@ -722,7 +721,7 @@ export default function HotelHostelDetailClient({
                 {place}
               </p>
               <div className="rounded-3xl overflow-hidden shadow-e2 ring-4 ring-white">
-                <Map center={listing.latlng || [36.7538, 3.0588]} className="h-[380px]" />
+                <LazyMap fallback={<MapLoading />} center={listing.latlng || [36.7538, 3.0588]} className="h-[380px]" />
               </div>
             </section>
 

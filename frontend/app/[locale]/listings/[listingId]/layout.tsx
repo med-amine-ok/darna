@@ -1,7 +1,5 @@
 import { notFound } from "next/navigation";
-import { getPublicListingById } from "@/lib/data/listings";
-import { getHostContext } from "@/lib/server/host-context";
-import { hostOwnsListing } from "@/lib/server/authz";
+import { loadPublicListing } from "@/lib/server/public-detail";
 
 /**
  * Existence check above the loading.tsx Suspense boundary: a missing (or hidden) listing
@@ -15,8 +13,8 @@ export default async function ListingLayout({
   children: React.ReactNode;
   params: { locale: string; listingId: string };
 }) {
-  const hostCtx = await getHostContext();
-  const listing = await getPublicListingById(params.listingId, (l) => Boolean(hostCtx && hostOwnsListing(hostCtx, l)));
+  // Same cached read as the page and its metadata: one API call per request.
+  const listing = await loadPublicListing(params.listingId);
   if (!listing) notFound();
   return children;
 }

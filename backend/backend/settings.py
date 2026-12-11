@@ -119,13 +119,17 @@ LOCAL_APPS = [
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
-    # First: the visitor's real address when the website or admin server vouches for it (BR-SYS-07).
+    # Outermost: total time of the request (Server-Timing header, slow request log).
+    "apps.core.timing.RequestTimingMiddleware",
+    # The visitor's real address when the website or admin server vouches for it (BR-SYS-07).
     "apps.core.client_ip.TrustedClientIpMiddleware",
     # A fresh per-request memo (settings row and other values read by every row of a list).
     "apps.core.request_cache.RequestCacheMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Serves the Django admin and Swagger static files from gunicorn (no separate file server).
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # After WhiteNoise (static files come pre-compressed): gzip JSON and text answers.
+    "apps.core.compression.ApiGZipMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -539,6 +543,14 @@ if REDIS_URL and "pytest" not in sys.modules:
 # Anonymous public reads (search, map, listing and trip pages) are cached this many
 # seconds (apps.core.public_cache); writes invalidate them at once. 0 switches it off.
 PUBLIC_CACHE_SECONDS = env.int("PUBLIC_CACHE_SECONDS", default=60)
+
+# Outbox messages (emails, SMS, hotel system pushes) are sent by a background thread
+# right after the change commits; run_outbox still retries failures. Off in tests.
+OUTBOX_DELIVER_AFTER_COMMIT = env.bool("OUTBOX_DELIVER_AFTER_COMMIT", default="pytest" not in sys.modules)
+OUTBOX_WORKER_THREADS = env.int("OUTBOX_WORKER_THREADS", default=2)
+
+# Requests slower than this (milliseconds) are logged by apps.core.timing; 0 turns the log off.
+SLOW_REQUEST_MS = env.int("SLOW_REQUEST_MS", default=500)
 
 # Logs go to standard output, where Render (and Docker) collect them.
 LOGGING = {

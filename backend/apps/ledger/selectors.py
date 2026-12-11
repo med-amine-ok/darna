@@ -31,7 +31,7 @@ from django.db.models import (
 )
 from django.db.models.functions import Coalesce, TruncMonth
 
-from apps.hosts.selectors import with_owner
+from apps.hosts.selectors import owner_prefetch, with_owner
 from apps.config import services as config
 from apps.core.errors import DomainError
 from apps.core.timeutils import business_today, business_tz
@@ -260,7 +260,11 @@ def topups(*, status: str | None = None, method: str | None = None, host_account
     """Top-ups for the admin, newest first (``adminListTopups``, BR-PAY-07)."""
     qs = WalletTopup.objects.select_related(
         "host_account", "host_account__organization", "host_account__user", "requested_by", "approved_by",
-    ).prefetch_related("transactions")
+    ).prefetch_related(
+        "transactions",
+        # wallet_owner() reads the organisation's active owner: one query for the page, not one per row.
+        owner_prefetch("host_account__organization"),
+    )
     if statuses := csv(status):
         qs = qs.filter(status__in=statuses)
     if methods := csv(method):

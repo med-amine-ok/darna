@@ -28,7 +28,7 @@ TIMEOUT_SECONDS = 10
 logger = logging.getLogger("bladus.google")
 
 # Google's signing keys, cached by PyJWT between requests.
-_jwks_client = jwt.PyJWKClient(CERTS_URL, cache_keys=True, lifespan=3600)
+_jwks_client = jwt.PyJWKClient(CERTS_URL, cache_keys=True, lifespan=3600, timeout=TIMEOUT_SECONDS)
 
 
 @dataclass(frozen=True)

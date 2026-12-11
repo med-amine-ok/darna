@@ -436,6 +436,8 @@ class AdminHostAccountSerializer(serializers.ModelSerializer):
             commune = account.user.home_commune
         if commune is not None:
             return commune.wilaya_id
+        if hasattr(account, "first_listing_wilaya"):  # annotated by selectors.admin_host_accounts
+            return account.first_listing_wilaya
         # Reverse relation of catalog.Listing (no import: hosts sits below catalog).
         first = account.listings.filter(commune__isnull=False).order_by("created_at").values_list(
             "commune__wilaya_id", flat=True).first()

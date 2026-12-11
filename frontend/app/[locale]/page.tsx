@@ -29,6 +29,10 @@ import { isVerticalEnabled } from "@/lib/verticals";
 // Order of the "Explore by wilaya" bento (first = large feature tile); only keys with curated imagery.
 const WILAYA_ORDER = ["djanet", "algiers", "constantine", "ghardaia", "oran", "taghit"];
 
+// Cards per home rail; "See all" opens the full list on /search. Rendering every listing
+// (21 homes at the time) made the home page the heaviest to parse, lay out and hydrate.
+const RAIL_LIMIT = 12;
+
 interface HomePageProps {
   params: { locale: string };
   searchParams: {
@@ -194,7 +198,7 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
               title={t("sections.homesTitle")}
               subtitle={t("sections.homesSubtitle")}
               badge={t("sections.homesBadge")}
-              listings={homeListings.map(toCardListing)}
+              listings={homeListings.slice(0, RAIL_LIMIT).map(toCardListing)}
               currentUser={currentUser}
               viewMoreHref="/search?vertical=home"
             />
@@ -204,7 +208,7 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
                 title={t("sections.hotelsTitle")}
                 subtitle={t("sections.hotelsSubtitle")}
                 badge={t("sections.hotelsBadge")}
-                listings={hotelAndHostelListings.map(toCardListing)}
+                listings={hotelAndHostelListings.slice(0, RAIL_LIMIT).map(toCardListing)}
                 currentUser={currentUser}
                 viewMoreHref="/search?vertical=hotel"
               />
@@ -214,7 +218,7 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
               title={t("sections.experiencesTitle")}
               subtitle={t("sections.experiencesSubtitle")}
               badge={t("sections.experiencesBadge")}
-              listings={experienceListings.map(toCardListing)}
+              listings={experienceListings.slice(0, RAIL_LIMIT).map(toCardListing)}
               currentUser={currentUser}
               viewMoreHref="/search?vertical=experience"
             />
@@ -244,7 +248,7 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
                 title={t("sections.vehiclesTitle")}
                 subtitle={t("sections.vehiclesSubtitle")}
                 badge={t("sections.vehiclesBadge")}
-                listings={vehicleListings.map(toCardListing)}
+                listings={vehicleListings.slice(0, RAIL_LIMIT).map(toCardListing)}
                 currentUser={currentUser}
                 viewMoreHref="/search?vertical=vehicle"
               />
@@ -257,7 +261,7 @@ export default async function HomePage({ params: { locale }, searchParams }: Hom
             <ListingCarouselSection
               title={t("sections.weekendTitle")}
               subtitle={t("sections.weekendSubtitle")}
-              listings={featuredListings.map(toCardListing)}
+              listings={featuredListings.slice(0, RAIL_LIMIT).map(toCardListing)}
               currentUser={currentUser}
               viewMoreHref="/search?instantBook=true"
             />

@@ -6,8 +6,11 @@ Write side::
     outbox.enqueue("inventory.push", {"room_type_id": "...", "nights": [...]})
 
 Call it inside the same ``transaction.atomic`` block as the change it
-announces. A worker (management command ``run_outbox``, every minute)
-delivers due messages through the handler registered for their topic.
+announces. Right after that transaction commits, the message is handed to a
+small thread pool of the same process (``OUTBOX_DELIVER_AFTER_COMMIT``), so
+an email or SMS leaves within seconds and the visitor never waits for it.
+The worker (management command ``run_outbox``) delivers whatever is still
+due: retries after a failure, and messages of a process that stopped first.
 
 Retry policy: after a failure the next attempt waits 1 min, 5 min, 15 min,
 1 h, 6 h, 24 h, 24 h; after the 8th failed attempt the message is ``dead``
@@ -16,10 +19,14 @@ admin can retry it. Handlers must be idempotent.
 """
 
 import logging
+import os
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
-from django.db import transaction
+from django.conf import settings
+from django.db import connections, transaction
 from django.utils import timezone
 
 from .models import OutboxMessage, OutboxStatus
@@ -41,7 +48,44 @@ def register_handler(topic: str, handler: Callable[[dict], None]) -> None:
 
 def enqueue(topic: str, payload: dict) -> OutboxMessage:
     """Store a message to deliver after the current transaction commits."""
-    return OutboxMessage.objects.create(topic=topic, payload=payload)
+    message = OutboxMessage.objects.create(topic=topic, payload=payload)
+    if getattr(settings, "OUTBOX_DELIVER_AFTER_COMMIT", False):
+        transaction.on_commit(lambda: _submit(message.pk))
+    return message
+
+
+# One small pool per process, made after gunicorn forks (threads do not survive a fork).
+_pool: ThreadPoolExecutor | None = None
+_pool_pid: int | None = None
+_pool_lock = threading.Lock()
+
+
+def _executor() -> ThreadPoolExecutor:
+    global _pool, _pool_pid
+    with _pool_lock:
+        if _pool is None or _pool_pid != os.getpid():
+            workers = int(getattr(settings, "OUTBOX_WORKER_THREADS", 2))
+            _pool, _pool_pid = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="outbox"), os.getpid()
+        return _pool
+
+
+def _submit(message_id) -> None:
+    """Deliver one message in the background (called once the transaction has committed)."""
+    try:
+        _executor().submit(_deliver_in_background, message_id)
+    except RuntimeError:  # the process is shutting down: the worker command sends it later
+        logger.info("Outbox message %s left for the worker (process stopping).", message_id)
+
+
+def _deliver_in_background(message_id) -> None:
+    try:
+        message = OutboxMessage.objects.filter(pk=message_id, status=OutboxStatus.PENDING).first()
+        if message is not None:
+            deliver(message)
+    except Exception:  # never crash the pool; the message stays pending for run_outbox
+        logger.exception("Background delivery of outbox message %s failed.", message_id)
+    finally:
+        connections.close_all()  # this thread's own database connection
 
 
 def next_delay(attempts: int) -> timedelta | None:

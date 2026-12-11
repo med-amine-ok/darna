@@ -6,7 +6,7 @@ import { useRouter } from "@/navigation";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, m } from "framer-motion";
 import { BrandSearchIcon, BrandPinIcon } from "@/components/icons";
-import { Range } from "react-date-range";
+import type { Range } from "react-date-range";
 import { useLocale, useTranslations } from "next-intl";
 import { useVertical } from "@/hook/useVertical";
 import type { ListingVertical } from "@/types";
@@ -18,10 +18,23 @@ import { dur, ease, spring } from "@/lib/motion";
 
 import WherePopover from "./search/WherePopover";
 import { formatDays, parseDays, placeFromParams, placeToQuery, type SearchPlace } from "@/components/search/searchPlace";
-import WhenPopover, { type FlexDays } from "./search/WhenPopover";
+import type { FlexDays } from "./search/WhenPopover";
+import dynamic from "next/dynamic";
 import WhoPopover, { DEFAULT_PARTY, partyGuests, type Party } from "./search/WhoPopover";
 import TypePopover from "./search/TypePopover";
 import { experienceTypeLabel, isExperienceType, isTripType, tripTypeLabel } from "@/lib/catalog-types";
+
+/**
+ * The dates popover carries react-date-range, date-fns locales and their CSS (~120 KB JS).
+ * It only renders once "When" is opened, so it is loaded on demand: fetching starts as soon
+ * as the pointer or keyboard focus reaches the bar, which keeps the first open instant
+ * without putting the calendar on the home page's critical path.
+ */
+const loadWhenPopover = () => import("./search/WhenPopover");
+const WhenPopover = dynamic(loadWhenPopover, {
+  ssr: false,
+  loading: () => <div aria-hidden="true" className="skeleton h-[22rem] w-[min(40rem,calc(100vw-2rem))] rounded-2xl" />,
+});
 
 type PopoverType = "what" | "where" | "when" | "who" | null;
 
@@ -261,6 +274,8 @@ export default function Search({ isHero = false, scrollProgress = 0, inline = fa
   return (
     <div
       ref={containerRef}
+      onPointerEnter={loadWhenPopover}
+      onFocusCapture={loadWhenPopover}
       className={cn("relative", anyOpen || expanded ? "z-[100]" : "z-30")}
       style={
         inline

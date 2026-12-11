@@ -190,13 +190,13 @@ export async function getListingById(id: string): Promise<Listing | null> {
  */
 export async function getPublicListingById(
   id: string,
-  canSeeUnpublished?: (listing: Listing) => boolean,
+  canSeeUnpublished?: (listing: Listing) => boolean | Promise<boolean>,
 ): Promise<Listing | null> {
   const listing = await publicDetail(id);
   if (listing) return listing;
   if (!canSeeUnpublished) return null;
   const own = await getHostListingById(id);
-  return own && canSeeUnpublished(own) ? own : null;
+  return own && (await canSeeUnpublished(own)) ? own : null;
 }
 
 /** Listings with a live featured placement (admin LST-09). */

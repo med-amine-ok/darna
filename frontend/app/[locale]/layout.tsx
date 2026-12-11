@@ -12,6 +12,7 @@ import MotionProvider from "@/components/motion/MotionProvider";
 import { fontVariables } from "@/lib/fonts";
 import { GLOBAL_NAMESPACES, pickMessages } from "@/components/i18n/ScopedIntlProvider";
 import { TopProgressBar } from "@/components/ui/Loader";
+import WebVitals from "@/components/WebVitals";
 
 export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
@@ -71,6 +72,7 @@ export default async function LocaleLayout({
         >
           {t("skipToContent")}
         </a>
+        <WebVitals />
         <NextIntlClientProvider locale={locale} messages={pickMessages(messages, GLOBAL_NAMESPACES)}>
           <MotionProvider>
           <TopProgressBar />

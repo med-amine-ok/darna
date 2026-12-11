@@ -9,10 +9,13 @@ import {
 // the active script in styles/globals.css (--font-ui / --font-display), so
 // `font-sans` / `font-serif` pick the Arabic faces automatically under dir="rtl".
 
-/** UI / body (Latin). */
+/**
+ * UI / body (Latin). One variable file covers every weight the UI uses (400 to 700);
+ * the old static set shipped five files per subset, including an unused 800.
+ */
 export const fontSans = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: "variable",
   variable: "--font-jakarta",
   display: "swap",
 });
@@ -40,10 +43,10 @@ export const fontArabic = IBM_Plex_Sans_Arabic({
   preload: false,
 });
 
-/** Display (Arabic). */
+/** Display (Arabic). Variable: one file instead of four static weights. */
 export const fontArabicDisplay = El_Messiri({
   subsets: ["arabic"],
-  weight: ["400", "500", "600", "700"],
+  weight: "variable",
   variable: "--font-messiri",
   display: "swap",
   preload: false,

@@ -21,13 +21,15 @@ export default async function SettingsPage({
   params: { locale: string };
 }) {
   const locale = params?.locale || "en";
-  const currentUser = await getSessionUser();
+  // Both at once: the preferences need no answer from the session read.
+  const [currentUser, notificationPreferences] = await Promise.all([
+    getSessionUser(),
+    getNotificationPreferences().catch(() => null),
+  ]);
 
   if (!currentUser) {
     redirect(`/${locale}/login?callbackUrl=/${locale}/settings`);
   }
-
-  const notificationPreferences = await getNotificationPreferences().catch(() => null);
 
   return (
     <div className="min-h-[calc(100dvh-5rem)] bg-darnaBg pb-20 pt-8 sm:pt-12">

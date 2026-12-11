@@ -135,6 +135,12 @@ staging shares the same Key Value), `PUBLIC_CACHE_SECONDS` (default `60`, `0`
 turns the public read cache off), `REDIS_CONNECT_TIMEOUT` / `REDIS_SOCKET_TIMEOUT`
 (default `1` second), `REDIS_MAX_CONNECTIONS` (default `50` per process).
 
+Speed settings (all optional): `SLOW_REQUEST_MS` (default `500`; requests slower than
+this are logged as `slow request ...`, `0` turns it off), `OUTBOX_DELIVER_AFTER_COMMIT`
+(default on: emails and SMS leave right after the change, from a background thread)
+and `OUTBOX_WORKER_THREADS` (default `2`). Every answer has a `Server-Timing` header
+with its total and database time.
+
 ## 5. The website and the admin panel
 
 They are separate Next.js apps (not in this Blueprint). Host them on Render web

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { memo } from "react";
 import Image from "next/image";
 import { Link } from "@/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -21,7 +21,7 @@ interface TripCardProps {
  * Editorial portrait card for agency trips: 4:5 cover with scrim, serif title on the
  * photo, glass chips, price row underneath. Lifts and slowly zooms on hover.
  */
-export default function TripCard({ trip, onHover, isHovered = false, customHref }: TripCardProps) {
+function TripCard({ trip, onHover, isHovered = false, customHref }: TripCardProps) {
   const nights = Math.max(1, trip.durationDays - 1);
   const t = useTranslations("trips");
   const locale = useLocale();
@@ -118,3 +118,7 @@ export default function TripCard({ trip, onHover, isHovered = false, customHref 
     </Link>
   );
 }
+
+// Memoized: on /search the parent re-renders on every card hover (hoveredId), which
+// re-rendered every card; with stable props only the two cards whose isHovered flips update.
+export default memo(TripCard);

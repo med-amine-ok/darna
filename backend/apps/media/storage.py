@@ -189,7 +189,9 @@ class S3Storage(StorageBackend):
                 region_name=setting("MEDIA_S3_REGION", "fr-par"),
                 aws_access_key_id=setting("MEDIA_S3_ACCESS_KEY_ID") or None,
                 aws_secret_access_key=setting("MEDIA_S3_SECRET_ACCESS_KEY") or None,
-                config=Config(signature_version="s3v4"),
+                # Explicit limits (botocore waits 60 s per try and retries by default).
+                config=Config(signature_version="s3v4", connect_timeout=5, read_timeout=30,
+                              retries={"max_attempts": 3, "mode": "standard"}),
             )
         self.client = client
         self.buckets = {
@@ -277,6 +279,9 @@ class DatabaseQuarantine:
 
 
 # Extensions Cloudinary stores as images (resizable on the fly); anything else (PDF) is a raw file.
+# A stuck Cloudinary call must not hold a gunicorn thread for minutes (uploads are at most a few MB).
+CLOUDINARY_TIMEOUT_SECONDS = 60
+
 CLOUDINARY_IMAGE_FORMATS = {"webp", "jpg", "jpeg", "png", "gif", "avif", "heic", "bmp", "tiff"}
 
 
@@ -386,6 +391,7 @@ class CloudinaryStorage(StorageBackend):
         cloudinary.uploader.upload(
             io.BytesIO(data), public_id=t["public_id"], resource_type=t["resource_type"], type=t["type"],
             overwrite=True, invalidate=True, unique_filename=False, use_filename=False,
+            timeout=CLOUDINARY_TIMEOUT_SECONDS,
         )
 
     def move(self, from_area, from_key, to_area, to_key):
@@ -401,7 +407,8 @@ class CloudinaryStorage(StorageBackend):
         import cloudinary.uploader
 
         t = self.target(area, key)
-        cloudinary.uploader.destroy(t["public_id"], resource_type=t["resource_type"], type=t["type"], invalidate=True)
+        cloudinary.uploader.destroy(t["public_id"], resource_type=t["resource_type"], type=t["type"], invalidate=True,
+                                    timeout=CLOUDINARY_TIMEOUT_SECONDS)
 
 
 _BACKENDS = {"local": LocalStorage, "s3": S3Storage, "cloudinary": CloudinaryStorage}

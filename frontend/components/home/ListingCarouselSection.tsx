@@ -65,7 +65,13 @@ export default function ListingCarouselSection({
   if (!isLoading && listings.length === 0) return null;
 
   return (
-    <section className="space-y-7" aria-labelledby={headingId}>
+    // cv-auto: the browser skips style/layout/paint for rails until they near the viewport.
+    // It clips paint to this box, so the section carries the same bleed (negative margin +
+    // padding) as the edge-to-edge track below; otherwise the mobile bleed would be cut off.
+    <section
+      className="cv-auto space-y-7 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0"
+      aria-labelledby={headingId}
+    >
       <SectionHeader
         id={headingId}
         eyebrow={badge}

@@ -12,9 +12,23 @@ const apiMediaHost = {
   pathname: "/api/v1/media/**",
 };
 
+// Files of public/ have no hash in their name, so Next.js sends them with max-age=0 and
+// every visit asks for them again. One day in the browser, a week served stale while it
+// refreshes: a changed logo still shows up within a day. (/_next/static is already immutable.)
+const PUBLIC_ASSET_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
+  async headers() {
+    return ["/brand/:path*", "/assets/:path*", "/icons/:path*"].map((source) => ({
+      source,
+      headers: [{ key: "Cache-Control", value: PUBLIC_ASSET_CACHE }],
+    }));
+  },
   images: {
+    // AVIF first (typically 20 to 50% smaller than WebP for photos), WebP for older browsers.
+    formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
         protocol: "https",

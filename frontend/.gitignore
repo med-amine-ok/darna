@@ -45,3 +45,4 @@ AUDIT.md
 !.env.example
 
 .claude
+.lighthouse/

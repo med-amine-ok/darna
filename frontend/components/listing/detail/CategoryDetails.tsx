@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import dynamic from "next/dynamic";
+import LazyMap from "@/components/map/LazyMap";
 import { useTranslations } from "next-intl";
 import type { Listing } from "@/types";
 import { RevealGroup, RevealItem } from "@/components/motion/Reveal";
@@ -48,8 +48,6 @@ function FactGrid({ facts }: { facts: Fact[] }) {
 
 const sectionClass = "scroll-mt-28 border-b border-primary/[0.08] py-10 space-y-5";
 
-// Leaflet touches `window`, so the meeting point map is client-only.
-const MeetingMap = dynamic(() => import("@/components/Map"), { ssr: false });
 
 /**
  * Where and when guests meet the host (experiences) or the group leaves
@@ -108,7 +106,14 @@ export function MeetingPointSection({
       </ul>
       {latlng && (
         <div className="relative isolate h-64 overflow-hidden rounded-3xl shadow-e1" aria-label={t("mapLabel")} role="region">
-          <MeetingMap center={latlng} locationValue={place || undefined} zoom={15} className="h-full w-full" />
+          <LazyMap
+            fallback={<span className="skeleton block h-full w-full" />}
+            slotClassName="h-full w-full"
+            center={latlng}
+            locationValue={place || undefined}
+            zoom={15}
+            className="h-full w-full"
+          />
         </div>
       )}
     </div>

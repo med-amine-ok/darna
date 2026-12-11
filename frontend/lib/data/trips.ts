@@ -143,13 +143,13 @@ export async function getTripById(idOrSlug: string): Promise<Trip | null> {
 /** Public lookup: published trips only, unless the agency itself asks (`canSeeUnpublished`). */
 export async function getPublicTripById(
   idOrSlug: string,
-  canSeeUnpublished?: (trip: Trip) => boolean,
+  canSeeUnpublished?: (trip: Trip) => boolean | Promise<boolean>,
 ): Promise<Trip | null> {
   const found = await publicTrip(idOrSlug);
   if (found) return found.trip;
   if (!canSeeUnpublished) return null;
   const own = await getHostTripById(idOrSlug);
-  return own && canSeeUnpublished(own) ? own : null;
+  return own && (await canSeeUnpublished(own)) ? own : null;
 }
 
 /** Seats taken per departure date of a public trip (from the departures' seats left). */

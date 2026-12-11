@@ -101,6 +101,16 @@ html[data-reduce-motion] *::after {
 }
 
 @layer utilities {
+  /*
+   * Off-screen sections skip style, layout and paint until they near the viewport
+   * (home rails). The intrinsic size is a placeholder height; `auto` keeps the real
+   * height once rendered, so the scrollbar stays steady. Clips paint to the box.
+   */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 520px;
+  }
+
   /* Frosted surface for sticky headers, floating bars and sheets (solid fallback). */
   .glass {
     background-color: rgba(255, 255, 255, 0.96);

@@ -2,7 +2,8 @@
 
 import uuid
 
-from django.db.models import Case, F, Prefetch, Q, QuerySet, When
+from django.apps import apps
+from django.db.models import Case, F, OuterRef, Prefetch, Q, QuerySet, Subquery, When
 
 from .models import (
     HostAccount,
@@ -99,8 +100,32 @@ def with_owner(accounts: QuerySet[HostAccount]) -> QuerySet[HostAccount]:
     One query for the whole page instead of two per row; read it with
     ``account.organization.owner_memberships`` (a list, empty when none).
     """
+    return accounts.prefetch_related(owner_prefetch("organization"))
+
+
+def owner_prefetch(organization_path: str) -> Prefetch:
+    """``Prefetch`` of the active owner (with user) of the organisation at ``organization_path``, as ``owner_memberships``."""
     owners = Membership.objects.filter(role=MembershipRole.OWNER, is_active=True).select_related("user")
-    return accounts.prefetch_related(Prefetch("organization__memberships", queryset=owners, to_attr="owner_memberships"))
+    return Prefetch(f"{organization_path}__memberships", queryset=owners, to_attr="owner_memberships")
+
+
+def _admin_accounts() -> QuerySet[HostAccount]:
+    """
+    Host accounts with what each admin row reads: owner, user and organisation,
+    their communes, and the wilaya of the first listing (``first_listing_wilaya``),
+    so ``wilaya_code`` costs no query per row.
+    """
+    # Reverse relation of catalog.Listing, looked up by name: hosts sits below catalog.
+    listing_model = apps.get_model("catalog", "Listing")
+    first_listing_wilaya = (
+        listing_model.objects.filter(host_account=OuterRef("pk"), commune__isnull=False)
+        .order_by("created_at").values("commune__wilaya_id")[:1]
+    )
+    return with_owner(
+        HostAccount.objects.alive()
+        .select_related("user", "organization", "organization__commune", "user__home_commune")
+        .annotate(first_listing_wilaya=Subquery(first_listing_wilaya))
+    )
 
 
 def admin_host_accounts(*, verification_status: str = "", host_type: str = "") -> QuerySet[HostAccount]:
@@ -109,7 +134,7 @@ def admin_host_accounts(*, verification_status: str = "", host_type: str = "") -
 
     ``host_type`` is ``individual``, ``agency``, ``hotel`` or ``hostel``.
     """
-    accounts = with_owner(HostAccount.objects.alive().select_related("user", "organization"))
+    accounts = _admin_accounts()
     if verification_status:
         accounts = accounts.filter(verification_status=verification_status)
     if host_type == "individual":
@@ -121,7 +146,7 @@ def admin_host_accounts(*, verification_status: str = "", host_type: str = "") -
 
 def admin_host_account(host_account_id) -> HostAccount | None:
     """One host account (not deleted) for the admin detail page, or ``None``."""
-    return with_owner(HostAccount.objects.alive().select_related("user", "organization")).filter(pk=host_account_id).first()
+    return _admin_accounts().filter(pk=host_account_id).first()
 
 
 def public_organizations(*, business_category: str = "") -> QuerySet[Organization]:

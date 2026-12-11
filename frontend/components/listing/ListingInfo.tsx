@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import dynamic from "next/dynamic";
+import LazyMap from "@/components/map/LazyMap";
 import { useLocale, useTranslations } from "next-intl";
 import { formatRating } from "@/lib/i18n/date-locale";
 import { summarizeReviews, type ReviewCategory } from "@/lib/reviews";
@@ -35,10 +35,6 @@ function MapLoading() {
   );
 }
 
-const Map = dynamic(() => import("@/components/Map"), {
-  ssr: false,
-  loading: () => <MapLoading />,
-});
 
 interface ListingInfoProps {
   listing: Listing;
@@ -430,7 +426,8 @@ export default function ListingInfo({
           <span>{t("locationNote", { place: placeLabel })}</span>
         </p>
         <div className="rounded-3xl overflow-hidden shadow-e2">
-          <Map
+          <LazyMap
+            fallback={<MapLoading />}
             center={listing.latlng}
             isApproximate={true}
             className="h-[380px]"

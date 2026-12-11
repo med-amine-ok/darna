@@ -31,5 +31,8 @@ graceful_timeout = 20
 keepalive = 5
 
 accesslog = "-"
+# One line per request with its duration in milliseconds (%(M)s), for example:
+# 10.0.0.1 "GET /api/v1/listings?page=1 HTTP/1.1" 200 5123 87ms
+access_log_format = '%(h)s "%(r)s" %(s)s %(b)s %(M)sms'
 errorlog = "-"
 loglevel = os.environ.get("GUNICORN_LOG_LEVEL", "info")
