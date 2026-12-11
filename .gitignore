@@ -39,7 +39,9 @@ docs/
 **/AUDIT.md
 
 # One-off local helper scripts (not used by the apps or their builds)
-/scripts/
+/scripts/*
+!/scripts/check-secrets.py
+!/scripts/test_check_secrets.py
 frontend/scripts/test_user_requirements.py
 admin/scripts/add-i18n-keys.mjs
 
