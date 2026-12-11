@@ -32,6 +32,7 @@
   "conversationsLabel": "Conversations",
   "defaultHostName": "Host",
   "startedConversation": "Started a conversation",
+  "hostingTag": "Hosting",
   "unreadCount": "{count, plural, one {# unread message} other {# unread messages}}",
   "selectConversationHint": "Choose a guest or host from the list to read messages and reply.",
   "verified": "Verified",

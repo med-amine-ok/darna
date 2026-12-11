@@ -4,9 +4,10 @@ import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/server/session";
 import {
   getConversationForParticipant,
-  getConversationList,
   getMessagePage,
+  getMixedInbox,
 } from "@/lib/data/conversations";
+import { getHostContext } from "@/lib/server/host-context";
 import MessagesClient from "@/components/messages/MessagesClient";
 
 export const dynamic = "force-dynamic";
@@ -36,21 +37,21 @@ export default async function ConversationPage(
     notFound();
   }
 
-  // A thread I answer for a host workspace opens with the host inbox next to it.
+  // The thread opens inside the single inbox (traveller and hosting threads together).
   const side = conversation.myRole === "host" ? "host" : "guest";
-  const [list, firstPage] = await Promise.all([
-    getConversationList(currentUser.id, side),
+  const [inbox, firstPage] = await Promise.all([
+    getHostContext().then((ctx) => getMixedInbox(currentUser.id, Boolean(ctx) || side === "host")),
     getMessagePage(conversation.id, currentUser.id, side).catch(() => null),
   ]);
-  const conversations = list.conversations.some((c) => c.id === conversation.id)
-    ? list.conversations
-    : [conversation, ...list.conversations];
+  const conversations = inbox.conversations.some((c) => c.id === conversation.id)
+    ? inbox.conversations
+    : [conversation, ...inbox.conversations];
 
   return (
     <MessagesClient
-      side={side}
+      sides={inbox.sides}
       initialConversations={conversations}
-      initialNextCursor={list.hasMore ? list.nextCursor : null}
+      initialNextCursors={inbox.cursors}
       initialMessages={firstPage?.messages ?? []}
       initialHasMoreMessages={firstPage?.hasMore ?? false}
       selectedConversationId={conversation.id}

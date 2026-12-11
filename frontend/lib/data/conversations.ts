@@ -182,3 +182,34 @@ export async function syncConversations(viewerId: string, side: InboxSide, after
     pollAfterMs: answer?.poll_after_ms ?? 10_000,
   };
 }
+
+/** Cursor of the next inbox page on each side (null or missing when that side is complete). */
+export type InboxCursors = Partial<Record<InboxSide, string | null>>;
+
+export interface MixedInbox {
+  /** Inbox sides this user has: always "guest", plus "host" when they host. */
+  sides: InboxSide[];
+  conversations: Conversation[];
+  cursors: InboxCursors;
+  failed: boolean;
+}
+
+/**
+ * One inbox for everything: my threads as a traveller plus, when I host, the
+ * threads of my active host workspace, newest activity first. Each thread
+ * keeps its side in ``myRole`` so it is read and answered on the right side.
+ */
+export async function getMixedInbox(viewerId: string, isHost: boolean): Promise<MixedInbox> {
+  const sides: InboxSide[] = isHost ? ["guest", "host"] : ["guest"];
+  const lists = await Promise.all(sides.map((side) => getConversationList(viewerId, side)));
+  const byId = new Map<string, Conversation>();
+  for (const list of lists) for (const conv of list.conversations) if (!byId.has(conv.id)) byId.set(conv.id, conv);
+  const conversations = Array.from(byId.values()).sort((a, b) =>
+    (b.lastMessageAt || "").localeCompare(a.lastMessageAt || ""),
+  );
+  const cursors: InboxCursors = {};
+  sides.forEach((side, i) => {
+    cursors[side] = lists[i].hasMore ? lists[i].nextCursor : null;
+  });
+  return { sides, conversations, cursors, failed: lists.every((list) => list.failed) };
+}

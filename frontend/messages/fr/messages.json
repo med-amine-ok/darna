@@ -32,6 +32,7 @@
   "conversationsLabel": "Conversations",
   "defaultHostName": "Hôte",
   "startedConversation": "A démarré une conversation",
+  "hostingTag": "Hôte",
   "unreadCount": "{count, plural, one {# message non lu} other {# messages non lus}}",
   "selectConversationHint": "Choisissez un voyageur ou un hôte dans la liste pour lire les messages et répondre.",
   "verified": "Vérifié",

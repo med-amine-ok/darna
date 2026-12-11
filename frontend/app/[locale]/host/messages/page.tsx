@@ -1,6 +1,6 @@
 import { hostPageMetadata } from "@/components/host/hostMetadata";
 import { requireHostContext } from "@/lib/server/host-context";
-import { getConversationList, getMessagePage } from "@/lib/data/conversations";
+import { getMessagePage, getMixedInbox } from "@/lib/data/conversations";
 import MessagesClient from "@/components/messages/MessagesClient";
 
 export const dynamic = "force-dynamic";
@@ -14,21 +14,21 @@ export default async function HostMessagesPage(props: { params: Promise<{ locale
   const params = await props.params;
   const ctx = await requireHostContext(params?.locale || "en", "/host/messages");
 
-  // Threads of the active host workspace (the backend checks the messages.reply permission).
-  const list = await getConversationList(ctx.user.id, "host");
-  const initialConvId = list.conversations[0]?.id;
-  const firstPage = initialConvId
-    ? await getMessagePage(initialConvId, ctx.user.id, "host").catch(() => null)
+  // Same single inbox as /messages: threads with my guests and my own trips, mixed.
+  const inbox = await getMixedInbox(ctx.user.id, true);
+  const first = inbox.conversations[0];
+  const firstPage = first
+    ? await getMessagePage(first.id, ctx.user.id, first.myRole === "host" ? "host" : "guest").catch(() => null)
     : null;
 
   return (
     <MessagesClient
-      side="host"
-      initialConversations={list.conversations}
-      initialNextCursor={list.hasMore ? list.nextCursor : null}
+      sides={inbox.sides}
+      initialConversations={inbox.conversations}
+      initialNextCursors={inbox.cursors}
       initialMessages={firstPage?.messages ?? []}
       initialHasMoreMessages={firstPage?.hasMore ?? false}
-      loadFailed={Boolean(list.failed)}
+      loadFailed={inbox.failed}
       currentUser={ctx.user}
     />
   );

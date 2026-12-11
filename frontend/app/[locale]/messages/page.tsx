@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
-import { getConversationList, getMessagePage } from "@/lib/data/conversations";
+import { getMessagePage, getMixedInbox } from "@/lib/data/conversations";
 import { getSessionUser } from "@/lib/server/session";
+import { getHostContext } from "@/lib/server/host-context";
 import MessagesClient from "@/components/messages/MessagesClient";
 
 export const dynamic = "force-dynamic";
@@ -26,23 +27,23 @@ export default async function MessagesPage(
     redirect(`/${locale}/login?callbackUrl=/${locale}/messages`);
   }
 
-  // My own threads as a guest (host threads live in /host/messages).
-  const list = await getConversationList(currentUser.id, "guest");
+  // One inbox: my threads as a traveller and, when I host, the threads with my guests.
+  const inbox = await getMixedInbox(currentUser.id, Boolean(await getHostContext()));
 
   // Latest messages of the first thread, if any (an API failure shows an empty thread, not a crash).
-  const initialConvId = list.conversations[0]?.id;
-  const firstPage = initialConvId
-    ? await getMessagePage(initialConvId, currentUser.id, "guest").catch(() => null)
+  const first = inbox.conversations[0];
+  const firstPage = first
+    ? await getMessagePage(first.id, currentUser.id, first.myRole === "host" ? "host" : "guest").catch(() => null)
     : null;
 
   return (
     <MessagesClient
-      side="guest"
-      initialConversations={list.conversations}
-      initialNextCursor={list.hasMore ? list.nextCursor : null}
+      sides={inbox.sides}
+      initialConversations={inbox.conversations}
+      initialNextCursors={inbox.cursors}
       initialMessages={firstPage?.messages ?? []}
       initialHasMoreMessages={firstPage?.hasMore ?? false}
-      loadFailed={Boolean(list.failed)}
+      loadFailed={inbox.failed}
       currentUser={currentUser}
     />
   );

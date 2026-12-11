@@ -1,7 +1,9 @@
 "use client";
 
 /**
- * Two-pane inbox (guest /messages and host /host/messages).
+ * One inbox for everyone (/messages and /host/messages): my threads as a traveller and, when I
+ * host, the threads with my guests, mixed and sorted by latest activity. Each thread is read
+ * and answered on its own side (its myRole); host threads carry a small "Hosting" tag.
  * Desktop: a white rounded-3xl surface on paper with the conversation list on the reading
  * start side and the thread on the other. Phones: the list, then a full-screen thread that
  * slides in from the reading end edge (the site header is hidden via body.mobile-thread-open).
@@ -66,15 +68,20 @@ interface MessagesClientProps {
   initialMessages?: Message[];
   selectedConversationId?: string;
   currentUser?: User | null;
-  /** guest: my own threads; host: the threads of the active host workspace. */
-  side?: "guest" | "host";
+  /** Inbox sides shown together: "guest" (my own threads), plus "host" (my host workspace) when I host. */
+  sides?: Side[];
   /** Older messages exist before the initial ones. */
   initialHasMoreMessages?: boolean;
-  /** Cursor of the next inbox page (null when the list is complete). */
-  initialNextCursor?: string | null;
+  /** Cursor of the next inbox page on each side (null when that side is complete). */
+  initialNextCursors?: Partial<Record<Side, string | null>>;
   /** The inbox could not be loaded (API down): show an error, not an empty inbox. */
   loadFailed?: boolean;
 }
+
+type Side = "guest" | "host";
+
+/** The side a thread is read and answered on. */
+const sideOf = (conv?: Conversation | null): Side => (conv?.myRole === "host" ? "host" : "guest");
 
 /** Polling interval bounds (the server suggests one in poll_after_ms). */
 const MIN_POLL_MS = 2_000;
@@ -111,15 +118,18 @@ export default function MessagesClient({
   initialMessages = [],
   selectedConversationId,
   currentUser,
-  side = "guest",
+  sides = ["guest"],
   initialHasMoreMessages = false,
-  initialNextCursor = null,
+  initialNextCursors = {},
   loadFailed = false,
 }: MessagesClientProps) {
   const t = useTranslations("messages");
   const format = useFormatter();
   const pathname = usePathname();
-  const isHostMode = side === "host" || pathname?.includes("/host");
+  const isHostMode = Boolean(pathname?.includes("/host"));
+  /** Stable key of the sides, so polling restarts only when they really change. */
+  const sidesKey = sides.join(",");
+  const showsBothSides = sides.length > 1;
   const isRtl = useIsRtl();
   /** Single-pane layout below `md` (list, then a full-screen thread). */
   const isPhone = useMediaQuery("(max-width: 767px)");
@@ -138,7 +148,8 @@ export default function MessagesClient({
   const [isSending, setIsSending] = useState(false);
   const [hasMoreMessages, setHasMoreMessages] = useState(initialHasMoreMessages);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
-  const [listCursor, setListCursor] = useState<string | null>(initialNextCursor);
+  const [listCursors, setListCursors] = useState<Partial<Record<Side, string | null>>>(initialNextCursors);
+  const hasMoreConversations = Object.values(listCursors).some(Boolean);
   const [isLoadingList, setIsLoadingList] = useState(false);
 
   // Filters & Search
@@ -201,7 +212,7 @@ export default function MessagesClient({
       setMessages([]);
       setHasMoreMessages(false);
       setIsLoadingThread(true);
-      getConversationMessagesAction(conv.id, { side })
+      getConversationMessagesAction(conv.id, { side: sideOf(conv) })
         .then((result) => {
           if (result.ok) {
             setMessages(result.data.messages);
@@ -235,7 +246,7 @@ export default function MessagesClient({
     const fromBottom = el ? el.scrollHeight - el.scrollTop : 0;
     setIsLoadingOlder(true);
     try {
-      const result = await getConversationMessagesAction(activeId, { before: first.id, side });
+      const result = await getConversationMessagesAction(activeId, { before: first.id, side: sideOf(activeConversation) });
       if (!result.ok) {
         toast.error(t("loadFailed"));
         return;
@@ -253,21 +264,27 @@ export default function MessagesClient({
     }
   };
 
-  /** Next page of the inbox list. */
+  /** Next page of the inbox list, on every side that has more. */
   const handleLoadMoreConversations = async () => {
-    if (!listCursor || isLoadingList) return;
+    const pending = (Object.entries(listCursors) as [Side, string | null][]).filter(([, cursor]) => cursor);
+    if (!pending.length || isLoadingList) return;
     setIsLoadingList(true);
     try {
-      const result = await getConversationsPageAction(side, listCursor);
-      if (!result.ok) {
-        toast.error(t("loadFailed"));
-        return;
-      }
+      const results = await Promise.all(pending.map(([s, cursor]) => getConversationsPageAction(s, cursor as string)));
+      const nextCursors = { ...listCursors };
+      const fresh: Conversation[] = [];
+      results.forEach((result, i) => {
+        const [s] = pending[i];
+        if (!result.ok) return;
+        fresh.push(...result.data.conversations);
+        nextCursors[s] = result.data.hasMore ? result.data.nextCursor : null;
+      });
+      if (results.some((result) => !result.ok)) toast.error(t("loadFailed"));
       setConversations((prev) => {
         const known = new Set(prev.map((c) => c.id));
-        return [...prev, ...result.data.conversations.filter((c) => !known.has(c.id))];
+        return [...prev, ...fresh.filter((c) => !known.has(c.id))].sort(byActivity);
       });
-      setListCursor(result.data.hasMore ? result.data.nextCursor : null);
+      setListCursors(nextCursors);
     } catch {
       toast.error(t("loadFailed"));
     } finally {
@@ -325,30 +342,39 @@ export default function MessagesClient({
   useEffect(() => {
     if (loadFailed) return;
     let cancelled = false;
-    let cursor: string | null = null;
+    const pollSides = sidesKey.split(",") as Side[];
+    const cursors: Partial<Record<Side, string | null>> = {};
     let timer: ReturnType<typeof setTimeout> | undefined;
     let delay = 10_000;
     const tick = async () => {
       if (cancelled) return;
-      if (typeof document !== "undefined" && document.hidden && cursor) {
+      const started = pollSides.every((s) => cursors[s]);
+      if (typeof document !== "undefined" && document.hidden && started) {
         timer = setTimeout(tick, delay);
         return;
       }
-      try {
-        const result = await syncConversationsAction(side, cursor);
-        if (cancelled) return;
-        if (result.ok) {
-          if (cursor) applySync(result.data.conversations, result.data.messages);
-          cursor = result.data.cursor || cursor;
-          delay = Math.min(MAX_POLL_MS, Math.max(MIN_POLL_MS, result.data.pollAfterMs || delay));
-          if (result.data.hasMore) delay = MIN_POLL_MS;
-        } else {
-          // Signed out or no access any more: slow down instead of hammering the server.
-          delay = Math.min(MAX_POLL_MS, delay * 2);
-        }
-      } catch {
-        delay = Math.min(MAX_POLL_MS, delay * 2);
-      }
+      let next = MAX_POLL_MS;
+      let failed = false;
+      // Each side has its own change feed; ask them together and merge what changed.
+      await Promise.all(
+        pollSides.map(async (s) => {
+          try {
+            const result = await syncConversationsAction(s, cursors[s] ?? null);
+            if (cancelled) return;
+            if (!result.ok) {
+              failed = true;
+              return;
+            }
+            if (cursors[s]) applySync(result.data.conversations, result.data.messages);
+            cursors[s] = result.data.cursor || cursors[s] || null;
+            next = Math.min(next, result.data.hasMore ? MIN_POLL_MS : result.data.pollAfterMs || delay);
+          } catch {
+            failed = true;
+          }
+        }),
+      );
+      // Signed out or no access any more: slow down instead of hammering the server.
+      delay = failed ? Math.min(MAX_POLL_MS, delay * 2) : Math.min(MAX_POLL_MS, Math.max(MIN_POLL_MS, next));
       if (cancelled) return;
       // An open conversation polls faster than the inbox list alone.
       const wait = activeIdRef.current ? Math.min(delay, OPEN_THREAD_POLL_MS) : delay;
@@ -380,7 +406,7 @@ export default function MessagesClient({
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
-  }, [side, loadFailed, applySync]);
+  }, [sidesKey, loadFailed, applySync]);
 
   const handleBack = () => {
     setHasNavigated(true);
@@ -439,7 +465,7 @@ export default function MessagesClient({
 
     try {
       // Sender and receiver are derived from the session on the server.
-      const result = await sendMessageAction(activeId, sentText, { side, clientMessageId });
+      const result = await sendMessageAction(activeId, sentText, { side: sideOf(activeConversation), clientMessageId });
       if (!result.ok) {
         setMessages((prev) => prev.filter((msg) => msg.id !== tempMsg.id));
         toast.error(result.code === "RATE_LIMITED" ? t("rateLimited") : t("sendFailed"));
@@ -532,7 +558,7 @@ export default function MessagesClient({
 
   const hasMaskedMessage = currentMessages.some((msg) => msg.isMasked);
   // Suggested first lines are written for guests; the host side starts from a blank composer.
-  const openers = isHostMode ? [] : [t("openerStay"), t("openerCheckIn"), t("openerDirections")];
+  const openers = sideOf(activeConversation) === "host" ? [] : [t("openerStay"), t("openerCheckIn"), t("openerDirections")];
   const canSend = Boolean(newMessageText.trim()) && !isSending;
 
   // Phone pane transitions (after the first user navigation only).
@@ -794,11 +820,20 @@ export default function MessagesClient({
                             )}
                           </span>
 
-                          {subject && (
-                            <span className="mt-2 flex w-fit max-w-full items-center gap-2 rounded-full bg-white px-2.5 py-0.5 shadow-e1">
-                              <span dir="auto" className="truncate text-[0.75rem] font-medium text-primary-700">
-                                {conv.bookingReference ? `${subject} · ${conv.bookingReference}` : subject}
-                              </span>
+                          {(subject || (showsBothSides && sideOf(conv) === "host")) && (
+                            <span className="mt-2 flex max-w-full items-center gap-1.5">
+                              {showsBothSides && sideOf(conv) === "host" && (
+                                <span className="shrink-0 rounded-full bg-accent-100 px-2 py-0.5 text-[0.6875rem] font-semibold text-accent-800">
+                                  {t("hostingTag")}
+                                </span>
+                              )}
+                              {subject && (
+                                <span className="flex w-fit min-w-0 items-center gap-2 rounded-full bg-white px-2.5 py-0.5 shadow-e1">
+                                  <span dir="auto" className="truncate text-[0.75rem] font-medium text-primary-700">
+                                    {conv.bookingReference ? `${subject} · ${conv.bookingReference}` : subject}
+                                  </span>
+                                </span>
+                              )}
                             </span>
                           )}
                         </span>
@@ -807,7 +842,7 @@ export default function MessagesClient({
                   );
                 })}
               </ul>
-              {listCursor && !searchQuery && filterType === "all" && (
+              {hasMoreConversations && !searchQuery && filterType === "all" && (
                 <div className="flex justify-center py-3">
                   <Button variant="tertiary" size="sm" loading={isLoadingList} onClick={handleLoadMoreConversations}>
                     {t("loadMoreConversations")}
