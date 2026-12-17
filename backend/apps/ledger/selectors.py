@@ -153,9 +153,12 @@ def wallets(*, host_type: str | None = None, wilaya: str | None = None, state: s
     if q := (q or "").strip():
         cond = (Q(organization__display_name__icontains=q) | Q(user__first_name_latin__icontains=q)
                 | Q(user__last_name_latin__icontains=q) | Q(user__full_name_ar__icontains=q)
-                | Q(user__email__icontains=q)
+                | Q(user__email__icontains=q) | Q(user__phone_e164__icontains=q)
+                | Q(organization__business_email__icontains=q) | Q(organization__business_phone_e164__icontains=q)
                 | Q(organization__memberships__role="owner", organization__memberships__is_active=True,
                     organization__memberships__user__email__icontains=q)
+                | Q(organization__memberships__role="owner", organization__memberships__is_active=True,
+                    organization__memberships__user__phone_e164__icontains=q)
                 | Q(organization__memberships__role="owner", organization__memberships__is_active=True,
                     organization__memberships__user__first_name_latin__icontains=q)
                 | Q(organization__memberships__role="owner", organization__memberships__is_active=True,

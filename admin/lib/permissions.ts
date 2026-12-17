@@ -31,6 +31,7 @@ export const ALL_PERMISSIONS: readonly Permission[] = [
   "reviews.delete",
   "users.view",
   "users.suspend",
+  "users.edit",
   "users.ban",
   "users.delete",
   "privacy.handle_requests",

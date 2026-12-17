@@ -90,3 +90,44 @@ def test_commune_autocomplete_never_returns_more_than_20(api, geo):
         Commune.objects.create(wilaya=geo["oran"], name_fr=f"Test commune {n:02d}")
     res = api.get("/api/v1/geo/communes", {"q": "test", "limit": 500})
     assert len(res.data["results"]) == 20
+
+
+def test_division_files_update_blida_without_duplicates():
+    """The official Blida file adds codes, centre points and corrected spellings over communes.json."""
+    call_command("seed_geo", stdout=StringIO())
+    blida = Commune.objects.get(official_code=901)
+    assert (blida.name_fr, blida.wilaya_id, blida.postal_code) == ("Blida", 9, "09000")
+    assert 36.3 < float(blida.latitude) < 36.6 and 2.7 < float(blida.longitude) < 3.0
+    assert Commune.objects.filter(wilaya_id=9).count() == 25
+    assert Commune.objects.filter(wilaya_id=9, official_code__isnull=True).count() == 0
+    assert Commune.objects.filter(wilaya_id=9, name_fr="Oued Djer").count() == 1  # was "Oued  Djer"
+    assert Daira.objects.filter(wilaya_id=9).count() == 10
+
+
+def test_division_files_upgrade_an_already_seeded_database(monkeypatch, tmp_path):
+    """Seeded before the file existed, then again with it: rows are renamed in place, nothing is duplicated."""
+    from apps.geo.management.commands import seed_geo
+
+    monkeypatch.setattr(seed_geo, "load_division_files", lambda: [])
+    call_command("seed_geo", stdout=StringIO())
+    old_daira = Daira.objects.get(wilaya_id=9, name_fr="Oued El Alleug")
+    old_commune = Commune.objects.get(wilaya_id=9, name_fr="Oued  Djer")
+    monkeypatch.undo()
+
+    call_command("seed_geo", stdout=StringIO())
+    assert (Wilaya.objects.count(), Daira.objects.count(), Commune.objects.count()) == (69, 591, 1541)
+    old_daira.refresh_from_db()
+    old_commune.refresh_from_db()
+    assert old_daira.name_fr == "Oued Alleug" and old_daira.name_ar  # renamed, Arabic name kept
+    assert old_commune.name_fr == "Oued Djer" and old_commune.official_code == 922
+
+
+def test_wkt_centre_handles_polygon_and_multipolygon():
+    """The centre of the largest ring is used; a square's centre is its middle."""
+    from apps.geo.divisions import name_key, wkt_centre
+
+    assert wkt_centre("POLYGON ((0 0, 2 0, 2 2, 0 2, 0 0))") == (1, 1)
+    lat, lon = wkt_centre("MULTIPOLYGON (((0 0, 1 0, 1 1, 0 1, 0 0)), ((10 10, 14 10, 14 14, 10 14, 10 10)))")
+    assert (float(lat), float(lon)) == (12.0, 12.0)
+    assert wkt_centre("") is None
+    assert name_key("Mouzaïa") == name_key("mouzaia") == name_key("Mou-za ia")

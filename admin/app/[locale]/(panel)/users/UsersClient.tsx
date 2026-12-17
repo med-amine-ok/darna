@@ -19,6 +19,8 @@ import {
   UserCheck,
   Clock,
   MoreHorizontal,
+  Pencil,
+  ExternalLink,
 } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { KpiStrip } from "@/components/ui/KpiStrip";
@@ -57,6 +59,7 @@ import { unwrap } from "@/lib/actions/result";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { Link, useRouter } from "@/navigation";
 import { useCan } from "@/components/auth/AdminSessionProvider";
+import { publicUserUrl } from "@/lib/public-site";
 
 export interface UsersClientProps {
   initialData: PaginatedResult<GuestUser>;
@@ -428,6 +431,24 @@ export default function UsersClient({
                 icon: <Eye className="w-3.5 h-3.5" aria-hidden="true" />,
                 onClick: () => router.push(`/users/${u.id}`),
               },
+              ...(can("users.edit") && u.status !== "deleted"
+                ? [
+                    {
+                      label: tProfile("actions.edit"),
+                      icon: <Pencil className="w-3.5 h-3.5" aria-hidden="true" />,
+                      onClick: () => router.push(`/users/${u.id}?edit=1`),
+                    },
+                  ]
+                : []),
+              ...(u.status !== "deleted"
+                ? [
+                    {
+                      label: tProfile("actions.viewPublicProfile"),
+                      icon: <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />,
+                      onClick: () => window.open(publicUserUrl({ id: u.id }, locale), "_blank", "noopener,noreferrer"),
+                    },
+                  ]
+                : []),
               ...(can("users.suspend")
                 ? [
                     {

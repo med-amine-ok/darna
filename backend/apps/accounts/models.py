@@ -257,6 +257,7 @@ STAFF_PERMISSIONS: list[tuple[str, str]] = [
     ("reviews.delete", "Remove a review."),
     ("users.view", "See users."),
     ("users.suspend", "Suspend or lift a suspension."),
+    ("users.edit", "Correct a user's profile and contact details."),
     ("users.ban", "Ban a user."),
     ("users.delete", "Soft-delete or restore a user."),
     ("privacy.handle_requests", "Handle data protection requests (BR-PRV-02)."),

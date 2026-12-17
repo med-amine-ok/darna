@@ -37,6 +37,7 @@ import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { StatusPill, type StatusVariant } from "@/components/ui/StatusPill";
 import { useToast } from "@/components/ui/Toast";
 import { formatDate, formatDzd } from "@/lib/utils/format";
+import { HostWalletSelect } from "@/components/finance/HostWalletSelect";
 
 /**
  * Finance queues on the ledger API: top-ups (four-eyes), wallet adjustments,
@@ -300,7 +301,7 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
   const [toReject, setToReject] = useState<AdjustmentRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [hostId, setHostId] = useState("");
+  const [selectedHost, setSelectedHost] = useState<HostWallet | null>(null);
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -313,7 +314,7 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
 
   const parsedAmount = Number(amount);
   const amountValid = amount.trim() !== "" && Number.isInteger(parsedAmount) && parsedAmount !== 0;
-  const formValid = !!hostId && amountValid && reason.trim().length >= 10;
+  const formValid = !!selectedHost && amountValid && reason.trim().length >= 10;
 
   const approve = async (row: AdjustmentRow) => {
     setBusyId(row.id);
@@ -331,10 +332,10 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formValid) return;
+    if (!formValid || !selectedHost) return;
     setSubmitting(true);
     try {
-      unwrap(await requestAdjustment({ hostId, amount: parsedAmount, reason: reason.trim() }));
+      unwrap(await requestAdjustment({ hostId: selectedHost.hostId, amount: parsedAmount, reason: reason.trim() }));
       success(t("adjust.done"), formatDzd(parsedAmount, locale));
       setDialogOpen(false);
       setAmount("");
@@ -366,10 +367,9 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
               variant="primary"
               size="sm"
               onClick={() => {
-                setHostId(wallets[0]?.hostId ?? "");
+                setSelectedHost(null);
                 setDialogOpen(true);
               }}
-              disabled={wallets.length === 0}
             >
               {t("adjust.request")}
             </Button>
@@ -456,11 +456,15 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
         <form onSubmit={submit} className="space-y-4 text-xs text-start">
           <div>
             <label className="block font-semibold text-primary mb-1" htmlFor="adjust-host">{t("adjust.host")}</label>
-            <select id="adjust-host" value={hostId} onChange={(e) => setHostId(e.target.value)} className={`${fieldCls} font-semibold`}>
-              {wallets.map((w) => (
-                <option key={w.hostId} value={w.hostId}>{w.businessName && w.businessName !== w.ownerName ? `${w.ownerName} (${w.businessName})` : w.ownerName}</option>
-              ))}
-            </select>
+            <HostWalletSelect
+              id="adjust-host"
+              locale={locale}
+              value={selectedHost}
+              onChange={setSelectedHost}
+              initialWallets={wallets}
+              defaultOpen={!selectedHost}
+              active={dialogOpen}
+            />
           </div>
           <div>
             <label className="block font-semibold text-primary mb-1" htmlFor="adjust-amount">{t("adjust.amount")}</label>

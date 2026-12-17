@@ -38,6 +38,10 @@ export async function listWallets(params: WalletParams = {}) {
   return runAction("wallets.view", () => data.listWallets(params ?? {}));
 }
 
+export async function listWalletOptions(search?: string) {
+  return runAction("wallets.view", () => data.listWalletOptions(optStr(search, "search")));
+}
+
 export async function listTransactions(params: TxParams = {}) {
   return runAction("wallets.view", () => data.listTransactions(params ?? {}));
 }

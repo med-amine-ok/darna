@@ -1829,6 +1829,12 @@
     "rechargeTitle": "شحن محفظة المضيف",
     "rechargeDescription": "إضافة رصيد يدوياً لمضيف بعد إيداع بريدي أو تحويل بنكي. تُسجل العملية في دفتر الحسابات وسجل التدقيق.",
     "rechargeHost": "المضيف",
+    "rechargeHostPlaceholder": "اختر مضيفاً…",
+    "rechargeHostSearchPlaceholder": "ابحث بالاسم أو المؤسسة أو البريد أو الهاتف…",
+    "rechargeHostLoading": "جارٍ تحميل جميع المضيفين…",
+    "rechargeHostNoMatch": "لم يتم العثور على مضيفين مطابقين.",
+    "rechargeHostClear": "مسح البحث",
+    "rechargeHostCount": "{shown} مضيف",
     "rechargeAmount": "المبلغ المضاف (د.ج)",
     "rechargeAmountHint": "مبلغ صحيح بالدينار بين 1 و {max}.",
     "rechargeMethod": "طريقة الدفع",
@@ -2631,7 +2637,8 @@
         "approved": "تمت الموافقة على الإقامة ونشرها بنجاح",
         "rejected": "تم رفض الإقامة. تم إشعار المضيف.",
         "changesRequested": "تم إرسال طلب استكمال المعلومات إلى المالك."
-      }
+      },
+      "notPublishedYet": "يظهر على الموقع بعد نشر الإعلان"
     },
     "propertyTypeLabels": {
       "apartment": "شقة",
@@ -4365,7 +4372,10 @@
     "actions": {
       "reactivate": "إعادة التفعيل",
       "delete": "حذف الحساب",
-      "restore": "استعادة الحساب"
+      "restore": "استعادة الحساب",
+      "edit": "تعديل المعلومات",
+      "viewPublicProfile": "عرض الملف العام",
+      "newTab": "(يفتح في علامة تبويب جديدة)"
     },
     "toasts": {
       "reactivated": "{name} نشط من جديد",
@@ -4397,6 +4407,19 @@
       "risk_flag": "تنبيه خطر",
       "legal_change": "تغيير قانوني",
       "host_cancellations": "إلغاءات المضيف"
+    },
+    "edit": {
+      "title": "تعديل معلومات المستخدم",
+      "description": "صحّح اسم هذا الشخص أو بيانات الاتصال أو الملف الشخصي. كل تعديل يُسجَّل في سجل التدقيق.",
+      "save": "حفظ التغييرات",
+      "saving": "جارٍ الحفظ...",
+      "cancel": "إلغاء",
+      "saved": "تم تحديث معلومات المستخدم",
+      "failed": "تعذّر تحديث المستخدم",
+      "bio": "نبذة",
+      "noneOption": "غير محدد",
+      "handleHelp": "من 3 إلى 30 حرفًا: a-z و0-9 والشرطات",
+      "contactWarning": "يجب على الشخص تأكيد البريد الإلكتروني أو رقم الهاتف الجديد مرة أخرى."
     }
   }
 }

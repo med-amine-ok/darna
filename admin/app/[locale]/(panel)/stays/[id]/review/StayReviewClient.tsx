@@ -29,7 +29,8 @@ import {
 import { unwrap } from "@/lib/actions/result";
 import { useCan } from "@/components/auth/AdminSessionProvider";
 import { isValidReason, MIN_REASON_LENGTH } from "@/lib/domain/transitions";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { isPubliclyVisible, publicListingUrl } from "@/lib/public-site";
 import { Listing } from "@/lib/types";
 
 interface StayReviewClientProps {
@@ -74,6 +75,7 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
   const { addToast } = useToast();
   const can = useCan();
   const t = useTranslations("stays");
+  const locale = useLocale();
   const tCommon = useTranslations("common");
   const tActions = useTranslations("actions");
   const tHostTypes = useTranslations("hostTypes");
@@ -210,15 +212,27 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => window.open(`/stays/${stay.id}`, "_blank")}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl shadow-e1 hover:shadow-e2 transition duration-fast ${focusRing}`}
-          >
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t("review.viewOnSite")}</span>
-            <span className="sr-only">{t("review.newTab")}</span>
-          </button>
+          {isPubliclyVisible(stay.status) ? (
+            <a
+              href={publicListingUrl(stay, locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl shadow-e1 hover:shadow-e2 transition duration-fast ${focusRing}`}
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("review.viewOnSite")}</span>
+              <span className="sr-only">{t("review.newTab")}</span>
+            </a>
+          ) : (
+            <span
+              title={t("review.notPublishedYet")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary-600 bg-white/60 rounded-xl shadow-e1 cursor-not-allowed"
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("review.viewOnSite")}</span>
+              <span className="sr-only">{t("review.notPublishedYet")}</span>
+            </span>
+          )}
           <button
             type="button"
             onClick={() => setCurrentStep((prev) => Math.min(5, prev + 1))}

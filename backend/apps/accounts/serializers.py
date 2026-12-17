@@ -508,6 +508,31 @@ class AdminUserSerializer(serializers.ModelSerializer):
         return int(self._facts(user).get("open_flags", 0))
 
 
+class AdminUserUpdateSerializer(StrictFieldsMixin, serializers.Serializer):
+    """
+    Body of ``PATCH /admin/users/{user_id}``: the details staff may correct for a person.
+
+    Every field is optional; only the ones sent are changed. A new email or
+    phone loses its verified mark (the person confirms it again).
+    """
+
+    first_name_latin = serializers.CharField(required=False, allow_blank=True, max_length=80)
+    last_name_latin = serializers.CharField(required=False, allow_blank=True, max_length=80)
+    full_name_ar = serializers.CharField(required=False, allow_blank=True, max_length=160)
+    email = serializers.EmailField(required=False, allow_null=True, allow_blank=True, max_length=254)
+    phone_e164 = serializers.CharField(
+        required=False, allow_null=True, allow_blank=True, max_length=16, validators=[phone_validator],
+        help_text="International format, e.g. +213551234567.",
+    )
+    bio = serializers.CharField(required=False, allow_blank=True, max_length=500)
+    spoken_languages = serializers.ListField(child=serializers.RegexField(r"^[a-z]{2}$"), required=False, max_length=10)
+    home_commune = serializers.PrimaryKeyRelatedField(queryset=Commune.objects.all(), required=False, allow_null=True)
+    address_line = serializers.CharField(required=False, allow_blank=True, max_length=255)
+    preferred_locale = serializers.ChoiceField(choices=["en", "fr", "ar"], required=False)
+    date_of_birth = serializers.DateField(required=False, allow_null=True)
+    handle = serializers.CharField(required=False, max_length=30)
+
+
 class UserActionReasonSerializer(serializers.Serializer):
     """Body of the admin user actions (openapi ``Reason``)."""
 

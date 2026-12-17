@@ -1829,6 +1829,12 @@
     "rechargeTitle": "Recharger le portefeuille prestataire",
     "rechargeDescription": "Créditer manuellement un prestataire après un versement CCP ou un virement bancaire. Le crédit est inscrit au grand livre et au journal d'audit.",
     "rechargeHost": "Prestataire",
+    "rechargeHostPlaceholder": "Sélectionner un prestataire…",
+    "rechargeHostSearchPlaceholder": "Rechercher par nom, établissement, e-mail ou téléphone…",
+    "rechargeHostLoading": "Chargement de tous les prestataires…",
+    "rechargeHostNoMatch": "Aucun prestataire trouvé.",
+    "rechargeHostClear": "Effacer la recherche",
+    "rechargeHostCount": "{shown, plural, one {# prestataire} other {# prestataires}}",
     "rechargeAmount": "Montant à créditer (DZD)",
     "rechargeAmountHint": "Montant entier en DZD entre 1 et {max}.",
     "rechargeMethod": "Mode de règlement",
@@ -2631,7 +2637,8 @@
         "approved": "Hébergement approuvé et publié avec succès",
         "rejected": "Hébergement refusé. Notification transmise à l'hôte.",
         "changesRequested": "Demande de compléments envoyée au propriétaire."
-      }
+      },
+      "notPublishedYet": "Visible sur le site une fois l'annonce publiée"
     },
     "propertyTypeLabels": {
       "apartment": "Appartement",
@@ -4365,7 +4372,10 @@
     "actions": {
       "reactivate": "Réactiver",
       "delete": "Supprimer le compte",
-      "restore": "Restaurer le compte"
+      "restore": "Restaurer le compte",
+      "edit": "Modifier les infos",
+      "viewPublicProfile": "Voir le profil public",
+      "newTab": "(s'ouvre dans un nouvel onglet)"
     },
     "toasts": {
       "reactivated": "{name} est de nouveau actif",
@@ -4397,6 +4407,19 @@
       "risk_flag": "Alerte de risque",
       "legal_change": "Changement d'informations légales",
       "host_cancellations": "Annulations par l'hôte"
+    },
+    "edit": {
+      "title": "Modifier les informations",
+      "description": "Corrigez le nom, les coordonnées ou le profil de cette personne. Chaque modification est inscrite au journal d'audit.",
+      "save": "Enregistrer",
+      "saving": "Enregistrement...",
+      "cancel": "Annuler",
+      "saved": "Informations mises à jour",
+      "failed": "Impossible de mettre à jour l'utilisateur",
+      "bio": "À propos",
+      "noneOption": "Non renseigné",
+      "handleHelp": "3 à 30 caractères : a-z, 0-9 et tirets",
+      "contactWarning": "Un nouvel email ou numéro de téléphone devra être confirmé à nouveau par la personne."
     }
   }
 }

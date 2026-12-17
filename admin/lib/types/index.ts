@@ -183,6 +183,7 @@ export type Permission =
   | "listings.feature"
   | "users.view"
   | "users.suspend"
+  | "users.edit"
   | "users.ban"
   | "users.delete"
   | "bookings.view"

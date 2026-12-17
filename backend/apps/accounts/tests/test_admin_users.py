@@ -85,3 +85,37 @@ def test_guest_cannot_manage_users(user_client, user):
     assert user_client.get("/api/v1/admin/users").status_code == 403
     assert user_client.post(f"/api/v1/admin/users/{other.id}/ban", REASON).status_code == 403
     assert client_for(other).get(f"/api/v1/admin/users/{user.id}").status_code == 403
+
+
+def test_admin_edits_user_details_and_audits_field_names_only(admin_client, user):
+    """PATCH changes the sent fields; a new email loses its verified mark; the audit row has names, not values."""
+    user.email_verified_at = user.date_joined
+    user.save(update_fields=["email_verified_at"])
+    res = admin_client.patch(
+        f"/api/v1/admin/users/{user.id}",
+        {"first_name_latin": "Amina", "last_name_latin": "Benali", "email": "Amina@Example.dz"},
+        format="json",
+    )
+    assert res.status_code == 200, res.data
+    assert res.data["display_name"] == "Amina B." and res.data["email"] == "amina@example.dz"
+    assert res.data["email_verified"] is False
+    event = AuditEvent.objects.get(action="USER_UPDATE")
+    assert event.after == {"fields": ["email", "first_name_latin", "last_name_latin"]}
+    assert "amina" not in str(event.after).lower().replace("first_name", "")
+
+
+def test_admin_edit_refuses_taken_email_unknown_fields_and_deleted_users(admin_client, user):
+    """409 when another account has the email, 400 on unknown fields, 409 on a deleted user."""
+    make_user(email="taken@x.dz")
+    url = f"/api/v1/admin/users/{user.id}"
+    res = admin_client.patch(url, {"email": "taken@x.dz"}, format="json")
+    assert res.status_code == 409 and res.data["code"] == "email_taken"
+    assert admin_client.patch(url, {"is_staff": True}, format="json").status_code == 400
+    admin_client.delete(url)
+    res = admin_client.patch(url, {"bio": "Hello"}, format="json")
+    assert res.status_code == 409 and res.data["code"] == "invalid_status"
+
+
+def test_guest_cannot_edit_users(user_client, user):
+    """Only staff with users.edit may correct someone's details."""
+    assert user_client.patch(f"/api/v1/admin/users/{user.id}", {"bio": "x"}, format="json").status_code in (401, 403)

@@ -59,6 +59,10 @@ class Commune(models.Model):
 
     wilaya = models.ForeignKey(Wilaya, on_delete=models.PROTECT, related_name="communes")
     daira = models.ForeignKey(Daira, on_delete=models.SET_NULL, null=True, blank=True, related_name="communes")
+    official_code = models.PositiveIntegerField(
+        null=True, blank=True, unique=True,
+        help_text="Official commune code (e.g. 901 for Blida), when the dataset gives it.",
+    )
     name_fr = models.CharField(max_length=100)
     name_ar = models.CharField(max_length=100, blank=True)
     name_en = models.CharField(max_length=100, blank=True)

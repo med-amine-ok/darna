@@ -14,6 +14,8 @@ import {
   Edit,
   Check,
   RotateCcw,
+  Trash2,
+  ExternalLink,
 } from "lucide-react";
 import { Tabs } from "@/components/ui/Tabs";
 import { StatusPill } from "@/components/ui/StatusPill";
@@ -22,7 +24,8 @@ import { InfoTile } from "@/components/ui/InfoTile";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { approveListing, rejectListing, requestChangesListing, restoreListing, updateListingStatus } from "@/lib/actions/listings";
+import { approveListing, deleteListing, rejectListing, requestChangesListing, restoreListing, updateListingStatus } from "@/lib/actions/listings";
+import { isPubliclyVisible, publicListingUrl } from "@/lib/public-site";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { canTransitionListing } from "@/lib/domain/transitions";
 import { formatDateTime, formatDzd } from "@/lib/utils/format";
@@ -53,11 +56,13 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
   const t = useTranslations("stays");
   const tCommon = useTranslations("common");
   const tActions = useTranslations("actions");
+  const tListings = useTranslations("listings");
 
   const [stay, setStay] = useState<Listing | null>(initialStay);
   const [activeTab, setActiveTab] = useState("overview");
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [decisionModal, setDecisionModal] = useState<"approve" | "reject" | "changes" | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const formattedId = stay?.formattedId || `#H${stayId.replace("lst_", "").padStart(5, "0")}`;
 
@@ -115,6 +120,20 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
     }
   };
 
+  // Soft delete (restorable from this page or the deleted filter of the list).
+  const handleDelete = async () => {
+    if (!stay) return;
+    try {
+      const updated = unwrap(await deleteListing(stay.id));
+      setStay(updated ?? { ...stay, status: "deleted" });
+      addToast({ title: tListings("toasts.deleted", { title: stay.title }), variant: "success" });
+    } catch (err: unknown) {
+      addToast({ title: tListings("toasts.deleteFailed"), description: errorMessage(err), variant: "danger" });
+    } finally {
+      setConfirmDelete(false);
+    }
+  };
+
   if (!stay) {
     return (
       <div className="p-8 text-center bg-white rounded-2xl shadow-e1">
@@ -168,10 +187,31 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
         </div>
 
         <div className="flex items-center gap-2">
+          {isPubliclyVisible(stay.status) ? (
+            <a
+              href={publicListingUrl(stay, locale)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 shadow-e1 hover:shadow-e2 transition duration-fast"
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("review.viewOnSite")}</span>
+              <span className="sr-only">{t("review.newTab")}</span>
+            </a>
+          ) : (
+            <span
+              title={t("review.notPublishedYet")}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary-600 bg-white/60 rounded-xl shadow-e1 cursor-not-allowed"
+            >
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("review.viewOnSite")}</span>
+              <span className="sr-only">{t("review.notPublishedYet")}</span>
+            </span>
+          )}
           <button
             type="button"
             onClick={() => router.push(`/stays/${stay.id}/review`)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 shadow-e1 hover:shadow-e2 transition duration-fast"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 shadow-e1 hover:shadow-e2 transition duration-fast"
           >
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t("detail.reviewModeration")}</span>
@@ -402,6 +442,16 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
                   <span>{stay.status === "deleted" ? tActions("restore") : t("detail.reactivate")}</span>
                 </button>
               )}
+              {can("listings.delete") && canTransitionListing(stay.status, "deleted") && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmDelete(true)}
+                  className="w-full py-2 px-3 border border-accent/40 hover:bg-accent/10 text-accent-700 text-xs font-semibold rounded-xl transition-colors text-center flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 duration-fast"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{tListings("dialogs.deleteConfirm")}</span>
+                </button>
+              )}
             </div>
           </section>
 
@@ -456,6 +506,16 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
           onCancel={() => setDecisionModal(null)}
         />
       )}
+      <ConfirmDialog
+        isOpen={confirmDelete}
+        title={tListings("dialogs.deleteTitle")}
+        description={tListings("dialogs.deleteDescription", { title: stay.title })}
+        confirmLabel={tListings("dialogs.deleteConfirm")}
+        variant="danger"
+        requireTypedConfirmation={stay.title}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
       <ReasonDialog
         isOpen={decisionModal === "reject" || decisionModal === "changes"}
         title={decisionModal === "reject" ? tActions("rejectListingTitle") : tActions("requestChangesTitle")}

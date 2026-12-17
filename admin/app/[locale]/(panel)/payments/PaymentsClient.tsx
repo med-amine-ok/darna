@@ -45,6 +45,7 @@ import {
   SyncPanel,
   TopupsPanel,
 } from "@/components/finance/FinanceQueues";
+import { HostWalletSelect } from "@/components/finance/HostWalletSelect";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { KpiStrip } from "@/components/ui/KpiStrip";
@@ -105,12 +106,6 @@ function useDebounced(value: string, ms = 300): string {
     return () => clearTimeout(timer);
   }, [value, ms]);
   return settled;
-}
-
-/** Account identifier for a payout, masked to its last 4 characters. */
-/** "Person (Business)" for organisation wallets, the person alone otherwise. */
-function walletOptionLabel(w: HostWallet): string {
-  return w.businessName && w.businessName !== w.ownerName ? `${w.ownerName} (${w.businessName})` : w.ownerName;
 }
 
 function payoutAccount(p: PayoutRequest): string {
@@ -312,13 +307,14 @@ export default function PaymentsClient({
   // ---- Recharge ------------------------------------------------------------
   const parsedRecharge = Number(rechargeAmount);
   const rechargeValid =
+    Boolean(selectedWallet) &&
     rechargeAmount.trim() !== "" &&
     isValidDzdAmount(parsedRecharge, 1, MAX_RECHARGE_DZD) &&
     rechargeReceipt.trim().length >= MIN_RECEIPT_CHARS;
   // Shown as soon as something is typed, so a disabled Confirm button always has a visible reason.
   const receiptTooShort = rechargeReceipt.trim().length > 0 && rechargeReceipt.trim().length < MIN_RECEIPT_CHARS;
 
-  const openRecharge = (w: HostWallet) => {
+  const openRecharge = (w: HostWallet | null) => {
     setSelectedWallet(w);
     setRechargeAmount("50000");
     setRechargeReason("");
@@ -557,10 +553,7 @@ export default function PaymentsClient({
             label: t("rechargeWallet"),
             icon: <PlusCircle className="w-4 h-4" aria-hidden="true" />,
             variant: "primary" as const,
-            onClick: () => {
-              if (wallets.length > 0) openRecharge(wallets[0]);
-              else info(t("noWallet"));
-            },
+            onClick: () => openRecharge(null),
           },
         ]
       : []),
@@ -1299,29 +1292,15 @@ export default function PaymentsClient({
             >
               {t("rechargeHost")}
             </label>
-            <select
+            <HostWalletSelect
               id="recharge-host"
-              value={selectedWallet?.hostId ?? ""}
-              onChange={(e) =>
-                setSelectedWallet(
-                  wallets.find((w) => w.hostId === e.target.value) ??
-                    selectedWallet,
-                )
-              }
-              className={`${fieldCls} font-semibold`}
-            >
-              {selectedWallet &&
-                !wallets.some((w) => w.hostId === selectedWallet.hostId) && (
-                  <option value={selectedWallet.hostId}>
-                    {walletOptionLabel(selectedWallet)}
-                  </option>
-                )}
-              {wallets.map((w) => (
-                <option key={w.hostId} value={w.hostId}>
-                  {walletOptionLabel(w)}
-                </option>
-              ))}
-            </select>
+              locale={locale}
+              value={selectedWallet}
+              onChange={setSelectedWallet}
+              initialWallets={wallets}
+              defaultOpen={!selectedWallet}
+              active={rechargeDialogOpen}
+            />
           </div>
 
           <div>

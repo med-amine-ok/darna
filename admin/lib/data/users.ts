@@ -233,3 +233,32 @@ export async function completeDataRequest(
   );
   return toDataRequest(raw);
 }
+
+/** Fields staff may correct for a person (PATCH /admin/users/{id}, backend AdminUserUpdateSerializer). */
+export interface UserDetailsPatch {
+  first_name_latin?: string;
+  last_name_latin?: string;
+  full_name_ar?: string;
+  email?: string | null;
+  phone_e164?: string | null;
+  handle?: string;
+  date_of_birth?: string | null;
+  preferred_locale?: "en" | "fr" | "ar";
+  address_line?: string;
+  home_commune?: number | null;
+  bio?: string;
+}
+
+/** Correct a person's details; a new email or phone loses its verified mark. Audited by the backend (field names only). */
+export async function updateUserDetails(id: string, patch: UserDetailsPatch, _actor: AdminActor): Promise<GuestUser> {
+  const raw = await write(() =>
+    api<ApiAdminUser>(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: patch }),
+  );
+  return toGuestUser(raw);
+}
+
+/** Communes of one wilaya for the address picker (public geo API), French names, ordered by name. */
+export async function listWilayaCommunes(wilayaCode: number): Promise<{ id: number; name: string }[]> {
+  const res = await api<{ results: { id: number; name_fr: string }[] }>(`/geo/wilayas/${wilayaCode}/communes`);
+  return res.results.map((c) => ({ id: c.id, name: c.name_fr }));
+}

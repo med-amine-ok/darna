@@ -1829,6 +1829,12 @@
     "rechargeTitle": "Recharge host wallet",
     "rechargeDescription": "Manually credit a host after a CCP deposit or bank transfer. The credit is written to the ledger and the audit trail.",
     "rechargeHost": "Host",
+    "rechargeHostPlaceholder": "Select a host…",
+    "rechargeHostSearchPlaceholder": "Search by name, business, email or phone…",
+    "rechargeHostLoading": "Loading all hosts…",
+    "rechargeHostNoMatch": "No matching hosts found.",
+    "rechargeHostClear": "Clear search",
+    "rechargeHostCount": "{shown, plural, one {# host} other {# hosts}}",
     "rechargeAmount": "Amount to credit (DZD)",
     "rechargeAmountHint": "Whole DZD between 1 and {max}.",
     "rechargeMethod": "Payment channel",
@@ -2631,7 +2637,8 @@
         "approved": "Stay approved and published successfully",
         "rejected": "Stay rejected. The host has been notified.",
         "changesRequested": "Request for more information sent to the owner."
-      }
+      },
+      "notPublishedYet": "Visible on the site once the listing is published"
     },
     "propertyTypeLabels": {
       "apartment": "Apartment",
@@ -4365,7 +4372,10 @@
     "actions": {
       "reactivate": "Reactivate",
       "delete": "Delete account",
-      "restore": "Restore account"
+      "restore": "Restore account",
+      "edit": "Edit details",
+      "viewPublicProfile": "View public profile",
+      "newTab": "(opens in a new tab)"
     },
     "toasts": {
       "reactivated": "{name} is active again",
@@ -4397,6 +4407,19 @@
       "risk_flag": "Risk flag",
       "legal_change": "Legal change",
       "host_cancellations": "Host cancellations"
+    },
+    "edit": {
+      "title": "Edit user details",
+      "description": "Correct this person's name, contact or profile. Every change is recorded in the audit log.",
+      "save": "Save changes",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "saved": "User details updated",
+      "failed": "Could not update the user",
+      "bio": "About",
+      "noneOption": "Not set",
+      "handleHelp": "3 to 30 characters: a-z, 0-9 and hyphens",
+      "contactWarning": "A new email or phone number must be confirmed again by the person."
     }
   }
 }

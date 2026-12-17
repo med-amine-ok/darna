@@ -1272,6 +1272,66 @@ def _user_for_update(user_id) -> User:
     return user
 
 
+# Details staff may correct with PATCH /admin/users/{id}. Anything else sent is ignored (OWASP API3).
+ADMIN_EDITABLE_USER_FIELDS = frozenset({
+    "first_name_latin", "last_name_latin", "full_name_ar", "email", "phone_e164", "bio",
+    "spoken_languages", "home_commune", "address_line", "preferred_locale", "date_of_birth", "handle",
+})
+
+
+@transaction.atomic
+def admin_update_user(*, actor: User, user_id, fields: dict, ip: str | None = None) -> User:
+    """
+    Correct a person's details on their behalf (support case, typo, wrong contact).
+
+    Same checks as the person's own edits: handle shape and uniqueness, adult
+    birth date, unique email and phone. A changed email or phone loses its
+    verified mark, and a changed email gets a new verification link. Deleted
+    users cannot be edited (409 ``invalid_status``). The audit row lists the
+    changed field names only, never their values (BR-STF-02).
+    """
+    user = _user_for_update(user_id)
+    if user.deleted_at is not None:
+        raise ConflictError("A deleted user cannot be edited. Restore the account first.", code="invalid_status")
+
+    changes: dict = {}
+    for name, value in fields.items():
+        if name not in ADMIN_EDITABLE_USER_FIELDS:
+            continue
+        if name == "handle":
+            value = _checked_handle(user, value)
+        elif name == "date_of_birth" and value is not None:
+            value = _checked_birth_date(value)
+        elif name == "email":
+            value = (value or "").strip().lower() or None
+            if value and User.objects.exclude(pk=user.pk).filter(email__iexact=value).exists():
+                raise ConflictError("This email is already used by another account.", code="email_taken")
+        elif name == "phone_e164":
+            value = (value or "").strip() or None
+            if value and User.objects.exclude(pk=user.pk).filter(phone_e164=value).exists():
+                raise ConflictError("This phone number is already used.", code="phone_taken")
+        if getattr(user, name) != value:
+            changes[name] = value
+
+    if not changes:
+        return user
+    update_fields = list(changes)
+    for name, value in changes.items():
+        setattr(user, name, value)
+    if "email" in changes:
+        user.email_verified_at = None
+        update_fields.append("email_verified_at")
+    if "phone_e164" in changes:
+        user.phone_verified_at = None
+        update_fields.append("phone_verified_at")
+    user.save(update_fields=update_fields)
+    if "email" in changes and user.email:
+        transaction.on_commit(lambda: send_email_verification(user))
+    audit.record(actor=actor, action="USER_UPDATE", obj=user, object_type="user",
+                 after={"fields": sorted(changes)}, ip=ip)
+    return user
+
+
 @transaction.atomic
 def admin_set_user_status(
     *, actor: User, user_id, action: str, reason: str = "", reason_code: str | None = None, ip: str | None = None

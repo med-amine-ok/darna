@@ -161,7 +161,26 @@ export default async function UserProfilePage(
         </div>
         <div className="flex flex-col items-start lg:items-end gap-3">
           <StatusPill status={account.status} />
-          <UserProfileActions userId={identity.id} name={name} status={account.status} />
+          <UserProfileActions
+            userId={identity.id}
+            name={name}
+            status={account.status}
+            editable={{
+              id: identity.id,
+              firstName: identity.first_name,
+              lastName: identity.last_name,
+              fullNameAr: identity.full_name_ar,
+              handle: identity.handle,
+              email: contact.email,
+              phone: contact.phone_e164,
+              dateOfBirth: identity.date_of_birth,
+              preferredLocale: identity.preferred_locale,
+              addressLine: contact.address_line,
+              communeId: contact.commune?.id ?? null,
+              wilayaCode: contact.wilaya?.code ?? null,
+              bio: identity.bio,
+            }}
+          />
         </div>
       </div>
 

@@ -33,6 +33,7 @@ from .serializers import (
     SocialAccountSerializer,
     AdminLoginSerializer,
     AdminUserSerializer,
+    AdminUserUpdateSerializer,
     AuthenticatorCreatedSerializer,
     AuthenticatorSerializer,
     CodeConfirmSerializer,
@@ -900,10 +901,13 @@ class AdminUserListView(APIView):
 
 
 class AdminUserDetailView(APIView):
-    """``GET /admin/users/{user_id}`` and ``DELETE`` (soft delete, anonymisation follows, BR-PRV-02)."""
+    """
+    ``GET /admin/users/{user_id}``, ``PATCH`` (correct the person's details) and
+    ``DELETE`` (soft delete, anonymisation follows, BR-PRV-02).
+    """
 
     permission_classes = [IsAdmin]
-    staff_permissions = {"GET": "users.view", "DELETE": "users.delete"}
+    staff_permissions = {"GET": "users.view", "PATCH": "users.edit", "DELETE": "users.delete"}
     serializer_class = AdminUserSerializer
 
     @extend_schema(responses={200: AdminUserSerializer})
@@ -913,6 +917,16 @@ class AdminUserDetailView(APIView):
         if user is None:
             raise NotFoundError("User not found.")
         return Response(AdminUserSerializer(user).data)
+
+    @extend_schema(request=AdminUserUpdateSerializer, responses={200: AdminUserSerializer})
+    def patch(self, request, user_id):
+        """Change the fields sent; 409 ``email_taken`` / ``phone_taken`` / ``handle_taken`` / ``invalid_status``. Audited."""
+        data = AdminUserUpdateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.admin_update_user(
+            actor=request.user, user_id=user_id, fields=data.validated_data, ip=client_ip(request)
+        )
+        return Response(AdminUserSerializer(selectors.admin_user(user_id)).data)
 
     @extend_schema(responses={204: None})
     def delete(self, request, user_id):

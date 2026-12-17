@@ -40,6 +40,7 @@ export type { AdjustmentRow, ConflictRow, InvoiceRow, OutboxRow, RefundRow, Topu
  */
 
 const HOST_TYPES: readonly HostType[] = ["individual", "agency", "hotel", "hostel"];
+const ALL_WALLET_PAGES = 40;
 
 // ------------------------------------------------------------------ wallets
 
@@ -99,6 +100,29 @@ export async function listWallets(params: WalletFilterParams = {}): Promise<Pagi
     pageSize,
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
     facets,
+  };
+}
+
+/** All live host wallets (optionally filtered by search query) for picker dropdowns. */
+export async function listWalletOptions(search?: string): Promise<{ rows: HostWallet[]; hasMore: boolean }> {
+  const q = search?.trim() || undefined;
+  const maxPages = q ? 4 : ALL_WALLET_PAGES;
+  const first = await api<{ count: number; results: ApiAdminWallet[] }>("/admin/wallets", {
+    query: { q, ordering: "-balance", page: 1, page_size: 50 },
+  });
+  const total = totalOf(first);
+  const allRaw: ApiAdminWallet[] = [...(first?.results ?? [])];
+  for (let page = 2; page <= maxPages && allRaw.length < total; page++) {
+    const next = await api<{ count: number; results: ApiAdminWallet[] }>("/admin/wallets", {
+      query: { q, ordering: "-balance", page, page_size: 50 },
+    });
+    const batch = next?.results ?? [];
+    if (batch.length === 0) break;
+    allRaw.push(...batch);
+  }
+  return {
+    rows: allRaw.map(toWallet),
+    hasMore: allRaw.length < total,
   };
 }
 

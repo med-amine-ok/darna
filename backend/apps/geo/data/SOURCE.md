@@ -27,3 +27,18 @@ The two files were converted to a compact shape; nothing was added or guessed:
   keep their own code.
 
 Load or refresh with `python manage.py seed_geo` (safe to run again).
+
+## Official division files (`divisions/`)
+
+Newer per-wilaya files ("divisions administratives", one JSON per wilaya, with
+`code_commune`, `name_fr`, `name_ar`, `daira`, `postal_code` and the boundary
+as WKT) are laid over `communes.json` by `seed_geo`.
+
+- Add or refresh one: `python manage.py import_geo_divisions path/to/divisions-administratives-NN.json`
+  (several files at once are fine). It saves `divisions/wilaya_NN.json` and runs `seed_geo`.
+- Kept per commune: official code, French and Arabic names, daira, postal code,
+  and the centre of the boundary as `latitude`/`longitude`. The boundary itself is not stored.
+- Matching ignores accents, case, spaces and hyphens, so a corrected spelling
+  updates the existing commune instead of adding a second one.
+- `wilaya_09.json` (Blida, 25 communes): received 2026-12-17. Fixed "Oued  Djer"
+  (double space) and gave the Blida communes their codes and map points.
