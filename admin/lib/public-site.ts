@@ -1,56 +1,19 @@
-import { useSyncExternalStore } from "react";
-
 /**
- * Links to the public guest/host site (the frontend app), for "View on site"
- * and "View public profile" buttons. Pages there are always under a locale
- * prefix (/fr/..., /ar/..., /en/...).
+ * Links to the public guest/host site (the frontend app), for every
+ * "View on site" and "View public profile" button. Pages there are always
+ * under a locale prefix (/fr/..., /ar/..., /en/...).
  *
- * Where the site lives, first match wins:
- *   1. NEXT_PUBLIC_FRONTEND_URL (set it in the hosting settings; Next.js bakes
- *      it in at build time, so redeploy after changing it);
- *   2. in a deployed admin, worked out from the admin's own address:
- *      admin.bladus.dz -> bladus.dz, bladus-admin.vercel.app -> bladus.vercel.app;
- *   3. https://bladus.dz in production, http://localhost:3000 in development.
+ * The site is https://bladus-sdz.vercel.app, also when the admin runs on a
+ * developer machine. NEXT_PUBLIC_FRONTEND_URL overrides it (for example after
+ * a move to bladus.dz); Next.js bakes it in at build time, so redeploy after changing it.
  */
 
-const CONFIGURED = (process.env.NEXT_PUBLIC_FRONTEND_URL || "").replace(/\/+$/, "");
-const PRODUCTION_SITE = "https://bladus.dz";
-const DEV_SITE = "http://localhost:3000";
+export const PUBLIC_SITE_ORIGIN = (process.env.NEXT_PUBLIC_FRONTEND_URL || "https://bladus-sdz.vercel.app").replace(/\/+$/, "");
 const LOCALES = new Set(["en", "fr", "ar"]);
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** Address used before the page knows its own location (server render). */
-function defaultOrigin(): string {
-  if (CONFIGURED) return CONFIGURED;
-  return process.env.NODE_ENV === "production" ? PRODUCTION_SITE : DEV_SITE;
-}
-
-/** Public site address worked out from the admin's own location; null when it cannot be told. */
-export function originFromAdminLocation(protocol: string, hostname: string): string | null {
-  if (LOCAL_HOSTS.has(hostname) || hostname.endsWith(".localhost")) return null;
-  const [first, ...rest] = hostname.split(".");
-  let site: string | null = null;
-  if (first === "admin" && rest.length >= 2) site = rest.join(".");
-  else if (/(^admin-|-admin$|-admin-)/.test(first)) {
-    site = [first.replace(/^admin-|-admin$/, "").replace("-admin-", "-"), ...rest].join(".");
-  }
-  return site ? `${protocol}//${site}` : null;
-}
-
-function browserOrigin(): string {
-  if (CONFIGURED) return CONFIGURED;
-  const { protocol, hostname } = window.location;
-  return originFromAdminLocation(protocol, hostname) ?? defaultOrigin();
-}
-
-const noSubscribe = () => () => {};
-
-/**
- * Public site address for client components. The server render uses the
- * default; right after hydration the browser value takes over (no mismatch warning).
- */
+/** Public site address for client components (kept as a hook so a runtime source can replace it later). */
 export function usePublicSiteOrigin(): string {
-  return useSyncExternalStore(noSubscribe, browserOrigin, defaultOrigin);
+  return PUBLIC_SITE_ORIGIN;
 }
 
 function localized(origin: string, path: string, locale: string): string {
