@@ -214,8 +214,7 @@ async function once<T>(path: string, options: ApiOptions): Promise<T> {
 // minute). If the backend does not answer quickly we stop calling it for a few
 // seconds: reads fail at once with 503 "backend_waking", the data loaders
 // return empty lists and the page renders. The probe itself is what makes
-// Render start the instance, so the next visit (or the client-side refresh of
-// <BackendWakeNotice/>) gets real data.
+// Render start the instance, so the next visit gets real data.
 // ---------------------------------------------------------------------------
 const PROBE_TIMEOUT_MS = 3_000;
 const HEALTHY_FOR_MS = 60_000;
@@ -235,11 +234,6 @@ export async function probeBackend(timeoutMs = PROBE_TIMEOUT_MS): Promise<boolea
   } catch {
     return false;
   }
-}
-
-/** True when a recent probe found the backend asleep (pages use it to show the waking notice). */
-export function isBackendWaking(): boolean {
-  return Boolean(backendState && !backendState.up && backendState.until > Date.now());
 }
 
 async function backendReady(): Promise<boolean> {
