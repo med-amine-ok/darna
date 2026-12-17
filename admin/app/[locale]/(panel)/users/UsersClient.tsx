@@ -59,7 +59,7 @@ import { unwrap } from "@/lib/actions/result";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { Link, useRouter } from "@/navigation";
 import { useCan } from "@/components/auth/AdminSessionProvider";
-import { publicUserUrl } from "@/lib/public-site";
+import { publicUserUrl, usePublicSiteOrigin } from "@/lib/public-site";
 
 export interface UsersClientProps {
   initialData: PaginatedResult<GuestUser>;
@@ -83,6 +83,7 @@ export default function UsersClient({
   // Role the list is pinned to ("guest" = travelers); "all" when the admin may switch it.
   const baseRole = travelersOnly ? "guest" : "all";
   const locale = useLocale() as "en" | "fr" | "ar";
+  const siteOrigin = usePublicSiteOrigin();
   const t = useTranslations("users");
   const tCommon = useTranslations("common");
   const tStatus = useTranslations("status");
@@ -445,7 +446,7 @@ export default function UsersClient({
                     {
                       label: tProfile("actions.viewPublicProfile"),
                       icon: <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />,
-                      onClick: () => window.open(publicUserUrl({ id: u.id }, locale), "_blank", "noopener,noreferrer"),
+                      onClick: () => window.open(publicUserUrl(siteOrigin, { id: u.id }, locale), "_blank", "noopener,noreferrer"),
                     },
                   ]
                 : []),

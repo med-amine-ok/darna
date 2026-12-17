@@ -13,7 +13,7 @@ import { useCan } from "@/components/auth/AdminSessionProvider";
 import { banUser, deleteUser, restoreUser, suspendUser, unsuspendUser } from "@/lib/actions/users";
 import { unwrap } from "@/lib/actions/result";
 import type { GuestStatus } from "@/lib/types";
-import { publicUserUrl } from "@/lib/public-site";
+import { publicUserUrl, usePublicSiteOrigin } from "@/lib/public-site";
 import EditUserDialog, { type EditableUser } from "./EditUserDialog";
 
 const errMsg = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -47,6 +47,7 @@ export default function UserProfileActions({
   const searchParams = useSearchParams();
   const [editing, setEditing] = useState(() => searchParams.get("edit") === "1" && status !== "deleted");
   const locale = useLocale();
+  const siteOrigin = usePublicSiteOrigin();
 
   const run = async (work: () => Promise<unknown>, done: string, failed: string) => {
     setBusy(true);
@@ -75,7 +76,7 @@ export default function UserProfileActions({
     <div className="flex flex-wrap items-center gap-2">
       {status !== "deleted" && (
         <a
-          href={publicUserUrl({ id: userId, handle: editable.handle }, locale)}
+          href={publicUserUrl(siteOrigin, { id: userId, handle: editable.handle }, locale)}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 px-3 min-h-[32px] rounded-xl bg-white shadow-e1 hover:shadow-e2 text-xs font-semibold text-primary-800 transition duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2"

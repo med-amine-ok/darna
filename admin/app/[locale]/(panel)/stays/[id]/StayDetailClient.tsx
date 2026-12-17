@@ -25,7 +25,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { approveListing, deleteListing, rejectListing, requestChangesListing, restoreListing, updateListingStatus } from "@/lib/actions/listings";
-import { isPubliclyVisible, publicListingUrl } from "@/lib/public-site";
+import { isPubliclyVisible, publicListingUrl, usePublicSiteOrigin } from "@/lib/public-site";
 import { ReasonDialog } from "@/components/ui/ReasonDialog";
 import { canTransitionListing } from "@/lib/domain/transitions";
 import { formatDateTime, formatDzd } from "@/lib/utils/format";
@@ -53,6 +53,7 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
   const { addToast } = useToast();
   const can = useCan();
   const locale = useLocale();
+  const siteOrigin = usePublicSiteOrigin();
   const t = useTranslations("stays");
   const tCommon = useTranslations("common");
   const tActions = useTranslations("actions");
@@ -189,7 +190,7 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
         <div className="flex items-center gap-2">
           {isPubliclyVisible(stay.status) ? (
             <a
-              href={publicListingUrl(stay, locale)}
+              href={publicListingUrl(siteOrigin, stay, locale)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 shadow-e1 hover:shadow-e2 transition duration-fast"

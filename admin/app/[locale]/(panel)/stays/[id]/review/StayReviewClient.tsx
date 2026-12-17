@@ -30,7 +30,7 @@ import { unwrap } from "@/lib/actions/result";
 import { useCan } from "@/components/auth/AdminSessionProvider";
 import { isValidReason, MIN_REASON_LENGTH } from "@/lib/domain/transitions";
 import { useLocale, useTranslations } from "next-intl";
-import { isPubliclyVisible, publicListingUrl } from "@/lib/public-site";
+import { isPubliclyVisible, publicListingUrl, usePublicSiteOrigin } from "@/lib/public-site";
 import { Listing } from "@/lib/types";
 
 interface StayReviewClientProps {
@@ -76,6 +76,7 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
   const can = useCan();
   const t = useTranslations("stays");
   const locale = useLocale();
+  const siteOrigin = usePublicSiteOrigin();
   const tCommon = useTranslations("common");
   const tActions = useTranslations("actions");
   const tHostTypes = useTranslations("hostTypes");
@@ -214,7 +215,7 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
         <div className="flex items-center gap-2.5">
           {isPubliclyVisible(stay.status) ? (
             <a
-              href={publicListingUrl(stay, locale)}
+              href={publicListingUrl(siteOrigin, stay, locale)}
               target="_blank"
               rel="noopener noreferrer"
               className={`inline-flex items-center gap-1.5 whitespace-nowrap px-3.5 py-2 text-xs font-semibold text-primary bg-white rounded-xl shadow-e1 hover:shadow-e2 transition duration-fast ${focusRing}`}
