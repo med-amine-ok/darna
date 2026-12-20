@@ -25,7 +25,6 @@ import {
   BrandEyeIcon,
   BrandEyeOffIcon,
   BrandGoogleIcon,
-  BrandPhoneIcon,
   BrandShieldIcon,
 } from "@/components/icons";
 import Dialog from "@/components/ui/Dialog";
@@ -444,32 +443,18 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
 
       <Divider label={t("orContinueWith")} className="my-6" />
 
-      <div className="grid grid-cols-2 gap-2.5">
-        <Button
-          type="button"
-          variant="tertiary"
-          leadingIcon={<BrandGoogleIcon size={18} aria-hidden="true" />}
-          aria-label={t("signInWith", { provider: "Google" })}
-          title={t("signInWith", { provider: "Google" })}
-          onClick={continueWithGoogle}
-          disabled={busy}
-          fullWidth
-        >
-          Google
-        </Button>
-        <Button
-          type="button"
-          variant="tertiary"
-          leadingIcon={<BrandPhoneIcon size={18} className="text-secondary-700" aria-hidden="true" />}
-          aria-label={t("signInWithPhone")}
-          title={t("signInWithPhone")}
-          onClick={() => toast.info(t("phoneSimulated"))}
-          disabled={busy}
-          fullWidth
-        >
-          {t("phone")}
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="tertiary"
+        leadingIcon={<BrandGoogleIcon size={18} aria-hidden="true" />}
+        aria-label={t("signInWith", { provider: "Google" })}
+        title={t("signInWith", { provider: "Google" })}
+        onClick={continueWithGoogle}
+        disabled={busy}
+        fullWidth
+      >
+        Google
+      </Button>
       <p className="mt-3 text-center text-[11px] leading-relaxed text-primary-500">{t("google.terms")}</p>
 
       <p className="mt-6 text-center text-meta text-primary-600">
