@@ -264,7 +264,7 @@ export default function CategoriesClient({ locale }: Props) {
                             setCatToDelete(c);
                             setDeleteModalOpen(true);
                           }}
-                          className={`p-1 rounded-lg text-accent-700 hover:text-accent-800 hover:bg-accent/10 ${FOCUS_RING}`}
+                          className={`p-1 rounded-lg text-red-700 hover:text-red-800 hover:bg-red-600/10 ${FOCUS_RING}`}
                           title={t("deleteCategory", { name: c.name.en })}
                           aria-label={t("deleteCategory", { name: c.name.en })}
                         >

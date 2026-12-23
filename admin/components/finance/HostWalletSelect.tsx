@@ -246,7 +246,7 @@ export const HostWalletSelect: React.FC<HostWalletSelectProps> = ({
           {value && (
             <span
               dir="ltr"
-              className={`tabular-nums text-[11px] font-semibold ${value.balance < 0 ? "text-accent-700" : "text-neutral-500"}`}
+              className={`tabular-nums text-[11px] font-semibold ${value.balance < 0 ? "text-red-700" : "text-neutral-500"}`}
             >
               {formatDzd(value.balance, locale)}
             </span>
@@ -349,7 +349,7 @@ export const HostWalletSelect: React.FC<HostWalletSelectProps> = ({
                     <span
                       dir="ltr"
                       className={`shrink-0 tabular-nums text-[11px] font-semibold ${
-                        w.balance < 0 ? "text-accent-700" : "text-neutral-600"
+                        w.balance < 0 ? "text-red-700" : "text-neutral-600"
                       }`}
                     >
                       {formatDzd(w.balance, locale)}

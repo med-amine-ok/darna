@@ -140,7 +140,7 @@ export const MapPicker: React.FC<MapPickerProps> = ({
             <button
               type="button"
               onClick={onAddressClear}
-              className="p-1 rounded-md text-primary-600 hover:text-accent-700 hover:bg-primary/[0.05] transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+              className="p-1 rounded-md text-primary-600 hover:text-red-700 hover:bg-primary/[0.05] transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
               aria-label={t("clearAddress")}
               title={t("clearAddress")}
             >

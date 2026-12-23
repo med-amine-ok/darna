@@ -82,7 +82,7 @@ export const RichTextField: React.FC<RichTextFieldProps> = ({
         <label htmlFor={textareaId} className="block text-xs font-semibold text-primary-800">
           {label}{" "}
           {required && (
-            <span className="text-accent-700" aria-hidden="true">
+            <span className="text-red-700" aria-hidden="true">
               *
             </span>
           )}
@@ -182,7 +182,7 @@ export const RichTextField: React.FC<RichTextFieldProps> = ({
           <span
             id={counterId}
             className={`text-[11px] tabular-nums font-semibold ${
-              currentLength > charLimit * 0.9 ? "text-accent-700" : "text-primary-600"
+              currentLength > charLimit * 0.9 ? "text-red-700" : "text-primary-600"
             }`}
           >
             <span aria-hidden="true">

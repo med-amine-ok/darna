@@ -3352,7 +3352,7 @@ export default function BecomeHostFlow({
               <p
                 id={STEP_ERROR_ID}
                 role="alert"
-                className="flex items-start gap-2 rounded-xl bg-accent-50 px-4 py-2.5 text-meta font-semibold text-accent-800"
+                className="flex items-start gap-2 rounded-xl bg-red-50 px-4 py-2.5 text-meta font-semibold text-red-800"
               >
                 <BrandAlertCircleIcon size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
                 <span>{stepError.message}</span>

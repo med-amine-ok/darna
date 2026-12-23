@@ -975,7 +975,7 @@ export default function ListingsClient({
                   className="w-full text-xs p-2.5 rounded-xl border border-amber-300 bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-600"
                 />
                 {changesNoteError && (
-                  <p id={revisionErrorId} role="alert" className="text-[11px] font-medium text-accent-700">
+                  <p id={revisionErrorId} role="alert" className="text-[11px] font-medium text-red-700">
                     {tActions("reasonTooShort", { min: 3 })}
                   </p>
                 )}

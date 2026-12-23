@@ -474,7 +474,7 @@ export default function BookingsClient({
                       <button
                         type="button"
                         onClick={() => setConfirmModal({ type: "cancel", booking: selectedBooking })}
-                        className="px-3 min-h-[36px] text-xs font-semibold text-accent-700 bg-white ring-1 ring-inset ring-accent/40 rounded-xl hover:bg-accent-50 transition-colors duration-fast"
+                        className="px-3 min-h-[36px] text-xs font-semibold text-red-700 bg-white ring-1 ring-inset ring-red-600/40 rounded-xl hover:bg-red-50 transition-colors duration-fast"
                       >
                         {tOps("cancel")}
                       </button>
@@ -570,7 +570,7 @@ export default function BookingsClient({
                         <span className="text-secondary-700">{formatDzd(selectedBooking.totalAmountDzd, locale)}</span>
                       </div>
                       {refundedSoFar(selectedBooking) > 0 && (
-                        <div className="flex justify-between text-accent-700">
+                        <div className="flex justify-between text-red-700">
                           <span>{tOps("refundedSoFar")}</span>
                           <span>-{formatDzd(refundedSoFar(selectedBooking), locale)}</span>
                         </div>

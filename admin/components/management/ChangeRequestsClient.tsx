@@ -114,7 +114,7 @@ export default function ChangeRequestsClient({ title, subtitle, backRoute }: Pro
       header: t("columns.diff"),
       render: (row) => (
         <div className="flex items-center gap-2 text-xs">
-          <del className="text-accent-700 bg-accent/10 px-2 py-0.5 rounded">
+          <del className="text-red-700 bg-red-600/10 px-2 py-0.5 rounded">
             <span className="sr-only">{t("before")} </span>
             {renderValue(row.oldValue)}
           </del>
@@ -155,7 +155,7 @@ export default function ChangeRequestsClient({ title, subtitle, backRoute }: Pro
                 type="button"
                 onClick={() => handleAction(row.id, "rejected")}
                 aria-label={t("rejectAria", { field: t(`fields.${row.field}`), listing: row.listingTitle })}
-                className="px-2.5 py-1 text-xs font-medium text-accent-700 ring-1 ring-inset ring-accent/40 rounded-lg hover:bg-accent-50 transition-colors duration-fast"
+                className="px-2.5 py-1 text-xs font-medium text-red-700 ring-1 ring-inset ring-red-600/40 rounded-lg hover:bg-red-50 transition-colors duration-fast"
               >
                 {t("reject")}
               </button>
@@ -165,7 +165,7 @@ export default function ChangeRequestsClient({ title, subtitle, backRoute }: Pro
               className={`text-xs font-semibold px-2 py-0.5 rounded ${
                 row.status === "approved"
                   ? "bg-secondary/15 text-secondary-800"
-                  : "bg-accent/15 text-accent-800"
+                  : "bg-red-600/15 text-red-800"
               }`}
             >
               {row.status === "approved" ? t("approved") : t("rejected")}

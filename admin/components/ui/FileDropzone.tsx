@@ -103,7 +103,7 @@ export const FileDropzone: React.FC<FileDropzoneProps> = ({
                   e.stopPropagation();
                   handleRemove(idx);
                 }}
-                className="absolute top-1 end-1 w-5 h-5 rounded-full bg-primary-950/60 text-white hover:bg-accent-600 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                className="absolute top-1 end-1 w-5 h-5 rounded-full bg-primary-950/60 text-white hover:bg-red-600 flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 aria-label={t("removePhoto", { index: idx + 1 })}
               >
                 <X className="w-3 h-3" aria-hidden="true" />

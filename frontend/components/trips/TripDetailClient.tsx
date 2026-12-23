@@ -286,7 +286,7 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
         </div>
       </div>
       {validationMessage && (
-        <p id={`${errorId}-${suffix}`} role="alert" className="text-meta font-semibold text-accent-700">
+        <p id={`${errorId}-${suffix}`} role="alert" className="text-meta font-semibold text-red-700">
           {validationMessage}
         </p>
       )}
@@ -367,7 +367,7 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
                   </span>
                   {trip.rating ? (
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
-                      <BrandStarIcon size={15} className="text-accent-300" aria-hidden="true" />
+                      <BrandStarIcon size={15} className="text-copper-300" aria-hidden="true" />
                       <span className="sr-only">{t("card.ratingLabel", { rating: ratingText })}</span>
                       <span aria-hidden="true" className="font-semibold text-white">
                         {ratingText}

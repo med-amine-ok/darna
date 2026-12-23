@@ -614,7 +614,7 @@ export default function PaymentsClient({
             </td>
             <td className="py-3 px-4 text-neutral-600">{tx.description}</td>
             <td
-              className={`py-3 px-4 tabular-nums whitespace-nowrap font-semibold text-end ${tx.amount >= 0 ? "text-secondary-700" : "text-accent-700"}`}
+              className={`py-3 px-4 tabular-nums whitespace-nowrap font-semibold text-end ${tx.amount >= 0 ? "text-secondary-700" : "text-red-700"}`}
               dir="ltr"
             >
               {tx.amount >= 0 ? "+" : ""}
@@ -874,7 +874,7 @@ export default function PaymentsClient({
                       {w.wilayaCode ? getWilayaName(w.wilayaCode, locale) : "-"}
                     </td>
                     <td
-                      className={`py-3 px-4 tabular-nums whitespace-nowrap font-semibold text-end ${w.balance < 0 ? "text-accent-700" : "text-primary"}`}
+                      className={`py-3 px-4 tabular-nums whitespace-nowrap font-semibold text-end ${w.balance < 0 ? "text-red-700" : "text-primary"}`}
                       dir="ltr"
                     >
                       {formatDzd(w.balance, locale)}
@@ -1040,7 +1040,7 @@ export default function PaymentsClient({
                       className={`w-20 text-center font-mono font-semibold text-xs rounded-lg border py-1 bg-white ${
                         valid
                           ? "border-tertiary/70"
-                          : "border-accent-700 text-accent-700"
+                          : "border-red-700 text-red-700"
                       } focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600/40`}
                     />
                     <span
@@ -1056,7 +1056,7 @@ export default function PaymentsClient({
             {!ratesValid && (
               <p
                 id="commission-rates-error"
-                className="text-[11px] text-accent-700"
+                className="text-[11px] text-red-700"
                 role="alert"
               >
                 {t("invalidRate")}
@@ -1337,7 +1337,7 @@ export default function PaymentsClient({
               className={`mt-1 text-[11px] ${
                 rechargeAmount &&
                 !isValidDzdAmount(parsedRecharge, 1, MAX_RECHARGE_DZD)
-                  ? "text-accent-700"
+                  ? "text-red-700"
                   : "text-neutral-500"
               }`}
             >
@@ -1393,7 +1393,7 @@ export default function PaymentsClient({
             />
             <p
               id="recharge-receipt-hint"
-              className={`mt-1 text-[11px] ${receiptTooShort ? "text-accent-700 font-semibold" : "text-neutral-500"}`}
+              className={`mt-1 text-[11px] ${receiptTooShort ? "text-red-700 font-semibold" : "text-neutral-500"}`}
             >
               {t("rechargeReceiptHint", { min: MIN_RECEIPT_CHARS })}
             </p>

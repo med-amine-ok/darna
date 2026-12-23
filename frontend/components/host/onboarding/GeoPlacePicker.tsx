@@ -198,7 +198,7 @@ export default function GeoPlacePicker({
       </div>
 
       {loadError && (
-        <p role="alert" className="text-meta font-medium text-accent-700">
+        <p role="alert" className="text-meta font-medium text-red-700">
           {t("loadFailed")}
         </p>
       )}

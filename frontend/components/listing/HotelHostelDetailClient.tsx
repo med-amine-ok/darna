@@ -448,7 +448,7 @@ export default function HotelHostelDetailClient({
       )}
 
       {validationMessage && (
-        <p role="alert" className="text-meta font-semibold text-accent-700">
+        <p role="alert" className="text-meta font-semibold text-red-700">
           {validationMessage}
         </p>
       )}

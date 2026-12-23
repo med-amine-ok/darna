@@ -180,8 +180,8 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
     },
     {
       id: "reject" as const,
-      selected: "bg-accent/10 border-accent",
-      accent: "accent-accent",
+      selected: "bg-red-600/10 border-red-600",
+      accent: "accent-red-600",
     },
   ];
 
@@ -579,7 +579,7 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
               <p
                 id={notesErrorId}
                 role="alert"
-                className="text-[11px] font-medium text-accent-700"
+                className="text-[11px] font-medium text-red-700"
               >
                 {tActions("reasonTooShort", { min: MIN_REASON_LENGTH })}
               </p>
@@ -641,7 +641,7 @@ export default function StayReviewClient({ stay }: StayReviewClientProps) {
                   selectedDecision === "approve"
                     ? "bg-secondary-700 hover:bg-secondary-800"
                     : selectedDecision === "reject"
-                      ? "bg-accent-600 hover:bg-accent-700"
+                      ? "bg-red-600 hover:bg-red-700"
                       : "bg-primary hover:bg-primary-900"
                 }`}
               >

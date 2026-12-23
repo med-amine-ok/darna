@@ -217,7 +217,7 @@ export default function HostWalletWidget({ className = "", variant = "full" }: H
               aria-hidden="true"
               className={cn(
                 "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-                isNegative ? "bg-accent-100 text-accent-700" : "bg-secondary-100 text-secondary-800"
+                isNegative ? "bg-red-100 text-red-700" : "bg-secondary-100 text-secondary-800"
               )}
             >
               <BrandCashIcon size={20} />
@@ -229,7 +229,7 @@ export default function HostWalletWidget({ className = "", variant = "full" }: H
               <p
                 className={cn(
                   "font-serif text-heading leading-tight tabular-nums",
-                  isNegative ? "text-accent-700" : "text-primary-900"
+                  isNegative ? "text-red-700" : "text-primary-900"
                 )}
               >
                 {formatDzd(wallet.balance, locale)}
@@ -320,7 +320,7 @@ export default function HostWalletWidget({ className = "", variant = "full" }: H
               <p
                 className={cn(
                   "font-serif text-heading tabular-nums",
-                  isNegative ? "text-accent-700" : "text-primary-900"
+                  isNegative ? "text-red-700" : "text-primary-900"
                 )}
               >
                 {formatDzd(wallet.balance, locale)}

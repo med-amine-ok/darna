@@ -50,7 +50,7 @@ export default function HostBlockedGuard({ status, hostType }: { status: string;
       onClose={() => setOpen(false)}
       size="sm"
       title={
-        <span className="flex items-center gap-2 text-accent-900">
+        <span className="flex items-center gap-2 text-red-900">
           <BrandAlertCircleIcon size={20} aria-hidden="true" />
           {t(`${kind}.title`)}
         </span>

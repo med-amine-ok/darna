@@ -123,9 +123,9 @@ export default function Footer() {
             <Link
               href="/search"
               className={cn(
-                "inline-flex h-12 items-center gap-2 rounded-full bg-cta px-6 text-sm font-semibold text-white shadow-glow transition-[filter] duration-fast hover:brightness-110",
+                "inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-primary-900 shadow-e2 transition-colors duration-fast hover:bg-darnaBg-300",
                 linkFocus,
-                "focus-visible:ring-offset-primary-900"
+                "focus-visible:!ring-white focus-visible:ring-offset-primary-900"
               )}
             >
               {t("exploreStays")}
@@ -136,7 +136,7 @@ export default function Footer() {
               className={cn(
                 "inline-flex h-12 items-center rounded-full px-6 text-sm font-semibold text-darnaBg ring-1 ring-inset ring-darnaBg/30 transition-colors duration-fast hover:bg-white/10",
                 linkFocus,
-                "focus-visible:ring-offset-primary-900"
+                "focus-visible:!ring-white focus-visible:ring-offset-primary-900"
               )}
             >
               {t("hostHome")}

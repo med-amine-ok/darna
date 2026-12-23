@@ -133,7 +133,7 @@ function keysBetween(a: string, b: string): string[] {
 // Listing colours for multi-listing indicators (five BLADUS hues).
 const LISTING_COLORS = [
   { dot: "bg-secondary-600", pill: "bg-secondary-100 text-secondary-800" },
-  { dot: "bg-accent-600", pill: "bg-accent-100 text-accent-800" },
+  { dot: "bg-copper-600", pill: "bg-copper-100 text-copper-800" },
   { dot: "bg-primary-700", pill: "bg-primary/[0.08] text-primary-800" },
   { dot: "bg-amber-600", pill: "bg-amber-100 text-amber-800" },
   { dot: "bg-tertiary-600", pill: "bg-tertiary-200 text-tertiary-900" },
@@ -577,7 +577,7 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
         {t("legend.blocked")}
       </li>
       <li className="flex items-center gap-2">
-        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-accent-600" />
+        <span aria-hidden="true" className="h-2 w-2 rounded-full bg-copper-500" />
         {t("legend.special")}
       </li>
       <li className="flex items-center gap-2">
@@ -698,7 +698,7 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
                           isCustomPrice ? "font-semibold text-accent-700" : "font-medium text-primary-500"
                         )}
                       >
-                        {isCustomPrice && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-600" />}
+                        {isCustomPrice && <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-copper-500" />}
                         <span className="truncate xl:hidden">{compactMoney(price)}</span>
                         <span className="hidden truncate xl:inline">{money(price)}</span>
                       </span>
@@ -740,7 +740,7 @@ export default function HostCalendarClient({ hostListings, reservations, overrid
                           className={cn("h-1.5 w-1.5 rounded-full", (listingColorMap[b.listingId] || LISTING_COLORS[0]).dot)}
                         />
                       ))}
-                      {!booked && <span className="h-1.5 w-1.5 rounded-full bg-accent-600" />}
+                      {!booked && <span className="h-1.5 w-1.5 rounded-full bg-copper-500" />}
                     </span>
                   )}
                   {inMonth && !past && isBlocked && (

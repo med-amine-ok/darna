@@ -1007,7 +1007,7 @@ export default function TripCreationClient({ organization }: TripCreationClientP
                           endLabel={tOnb("trip.returnTime")}
                         />
                         {errors.departure && (
-                          <p role="alert" className="text-meta font-medium text-accent-700">
+                          <p role="alert" className="text-meta font-medium text-red-700">
                             {errors.departure}
                           </p>
                         )}

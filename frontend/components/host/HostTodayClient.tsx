@@ -475,7 +475,7 @@ export default function HostTodayClient({
             <p className="mt-2 text-pretty text-meta leading-relaxed text-white/90">{t(`tip.${kind}.body`)}</p>
             <Link
               href="/host/calendar"
-              className="mt-4 inline-flex items-center gap-1 rounded-full text-meta font-semibold text-accent-200 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-800"
+              className="mt-4 inline-flex items-center gap-1 rounded-full text-meta font-semibold text-copper-200 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-800"
             >
               {t("tip.cta")}
               <BrandChevronRightIcon size={14} aria-hidden="true" className="rtl:rotate-180" />

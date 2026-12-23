@@ -299,7 +299,7 @@ export default function PromotionsClient({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-accent-700 hover:bg-accent/10"
+                        className="text-red-700 hover:bg-red-600/10"
                         aria-label={t("deleteCode", { code: p.code })}
                         title={t("deleteCode", { code: p.code })}
                         onClick={() => {

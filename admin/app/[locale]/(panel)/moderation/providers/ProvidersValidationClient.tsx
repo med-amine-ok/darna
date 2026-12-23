@@ -267,7 +267,7 @@ export default function ProvidersValidationClient() {
       id: "rejected",
       value: facets.status?.rejected ?? 0,
       label: t("kpi.rejected"),
-      icon: <XCircle className="w-5 h-5 text-accent-800" aria-hidden="true" />,
+      icon: <XCircle className="w-5 h-5 text-red-800" aria-hidden="true" />,
       iconBg: "accent",
       isActive: currentStatus === "rejected",
       onClick: () => handleKpiClick("rejected"),
@@ -629,7 +629,7 @@ export default function ProvidersValidationClient() {
                     <button
                       type="button"
                       onClick={() => setDecisionModal("reject")}
-                      className={`px-3.5 min-h-[38px] rounded-xl ring-1 ring-inset ring-accent/40 bg-white text-accent-700 hover:bg-accent-50 text-xs font-semibold transition-colors duration-fast cursor-pointer ${FOCUS_RING}`}
+                      className={`px-3.5 min-h-[38px] rounded-xl ring-1 ring-inset ring-red-600/40 bg-white text-red-700 hover:bg-red-50 text-xs font-semibold transition-colors duration-fast cursor-pointer ${FOCUS_RING}`}
                     >
                       {t("actions.reject")}
                     </button>
@@ -1054,7 +1054,7 @@ export default function ProvidersValidationClient() {
               onClick={handleConfirmDecision}
               disabled={reasonTooShort}
               className={`px-4 py-2 rounded-xl text-xs font-semibold text-white transition ${FOCUS_RING} ${
-                decisionModal === "changes" ? "bg-amber-700 hover:bg-amber-800" : "bg-accent-600 hover:bg-accent-700"
+                decisionModal === "changes" ? "bg-amber-700 hover:bg-amber-800" : "bg-red-600 hover:bg-red-700"
               } ${reasonTooShort ? "opacity-50 cursor-not-allowed" : "cursor-pointer"}`}
             >
               {decisionModal === "changes" ? t("decision.sendRequest") : t("decision.confirmReject")}
@@ -1080,7 +1080,7 @@ export default function ProvidersValidationClient() {
           />
           <p
             id="providers-decision-reason-hint"
-            className={`mt-1 text-[11px] ${showReasonHint ? "text-accent-700" : "text-primary-600"}`}
+            className={`mt-1 text-[11px] ${showReasonHint ? "text-red-700" : "text-primary-600"}`}
             aria-live="polite"
           >
             {tActions("reasonTooShort", { min: MIN_REASON_LENGTH })}

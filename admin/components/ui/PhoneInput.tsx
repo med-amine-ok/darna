@@ -46,7 +46,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
         <label htmlFor={inputId} className="block text-xs font-semibold text-primary-800">
           {label}{" "}
           {required && (
-            <span className="text-accent-700" aria-hidden="true">
+            <span className="text-red-700" aria-hidden="true">
               *
             </span>
           )}
@@ -55,7 +55,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
       <div
         dir="ltr"
         className={`flex items-center rounded-xl border bg-white overflow-hidden shadow-2xs hover:border-primary/25 focus-within:border-primary-600 focus-within:ring-4 focus-within:ring-primary/[0.08] transition duration-fast ease-standard ${
-          invalid ? "border-accent-600" : "border-tertiary-300"
+          invalid ? "border-red-600" : "border-tertiary-300"
         }`}
       >
         {/* Algerian dialling prefix */}

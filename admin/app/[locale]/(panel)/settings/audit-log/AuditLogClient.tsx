@@ -381,7 +381,7 @@ export default function AuditLogClient({ locale }: Props) {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <h3 className="text-xs font-semibold text-accent-700 mb-1.5 flex items-center gap-1">
+              <h3 className="text-xs font-semibold text-red-700 mb-1.5 flex items-center gap-1">
                 <span>{t("diff.before")}</span>
               </h3>
               <pre

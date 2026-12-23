@@ -58,9 +58,9 @@ module.exports = {
     extend: {
       colors: {
         // BLADUS logo palette (2026-12): navy #022450, copper #BE723B, olive #4D5C31, cream #FDF9EE.
-        // Contrast on white: primary-800 15.3:1, secondary-600 7.3:1, accent-600 5.2:1,
-        // neutral-500 5.6:1. The logo copper is accent-500 (3.7:1): icons and decoration only,
-        // text and buttons start at accent-600. Danger is always red, never copper.
+        // Contrast on white: primary-800 15.3:1, secondary-600 7.3:1, accent-600 15.3:1,
+        // neutral-500 5.6:1. Buttons, links and focus are navy (accent). Copper is decoration only:
+        // copper-500 is 3.7:1, so copper text starts at copper-600. Danger is always red.
         // primary = navy ink (text, dark surfaces, secondary buttons)
         primary: {
           DEFAULT: "#022450",
@@ -106,8 +106,23 @@ module.exports = {
           900: "#41382C",
           950: "#29231B",
         },
-        // accent = logo copper (primary buttons, links, focus, selected states)
+        // accent = logo navy (primary buttons, links, focus, selected states)
         accent: {
+          DEFAULT: "#022450",
+          50: "#F1F4F9",
+          100: "#E1E8F2",
+          200: "#C2D0E4",
+          300: "#94ACCD",
+          400: "#5D7DAC",
+          500: "#365B91",
+          600: "#022450",
+          700: "#0F3464",
+          800: "#01193A",
+          900: "#01142E",
+          950: "#010F24",
+        },
+        // copper = logo copper, small decorative touches only (500 = exact logo colour)
+        copper: {
           DEFAULT: "#A15A28",
           50: "#FDF6F0",
           100: "#F9E9DC",
@@ -335,7 +350,7 @@ module.exports = {
         e4: "0 0 0 1px rgba(1,25,58,0.05), 0 12px 24px rgba(1,25,58,0.08), 0 32px 64px -12px rgba(1,25,58,0.24)",
         e5: "0 0 0 1px rgba(1,25,58,0.05), 0 12px 24px rgba(1,25,58,0.08), 0 32px 64px -12px rgba(1,25,58,0.24), 0 48px 96px -24px rgba(1,25,58,0.30)",
         highlight: "inset 0 1px 0 rgba(255,255,255,0.6)",
-        glow: "0 0 0 1px rgba(161,90,40,0.18), 0 8px 24px -6px rgba(161,90,40,0.45)",
+        glow: "0 0 0 1px rgba(2,36,80,0.18), 0 8px 24px -6px rgba(2,36,80,0.45)",
         "2xs": "0 0 0 1px rgba(1,25,58,0.04), 0 1px 2px rgba(1,25,58,0.05)",
         xs: "0 0 0 1px rgba(1,25,58,0.05), 0 1px 2px rgba(1,25,58,0.05), 0 2px 6px rgba(1,25,58,0.05)",
         sm: "0 0 0 1px rgba(1,25,58,0.05), 0 1px 2px rgba(1,25,58,0.05), 0 2px 6px rgba(1,25,58,0.05)",

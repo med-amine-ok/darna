@@ -16,7 +16,7 @@ type RefundableBooking = Pick<
   Partial<Pick<Booking, "disputeReason" | "disputeEvidence">>;
 
 const fieldCls =
-  "w-full rounded-xl bg-white border border-primary/[0.12] p-2.5 text-primary-900 focus:outline-none focus:border-primary-600 focus:ring-4 focus:ring-primary/[0.08] aria-[invalid=true]:border-accent-700 hover:border-primary/25";
+  "w-full rounded-xl bg-white border border-primary/[0.12] p-2.5 text-primary-900 focus:outline-none focus:border-primary-600 focus:ring-4 focus:ring-primary/[0.08] aria-[invalid=true]:border-red-700 hover:border-primary/25";
 
 function AmountBreakdown({ booking }: { booking: RefundableBooking }) {
   const t = useTranslations("bookingOps");
@@ -138,7 +138,7 @@ export function RefundDialog({
             />
             <p
               id="refund-reason-hint"
-              className={`text-[11px] mt-1 ${invalidReason && reason !== "" ? "text-accent-700" : "text-primary-600"}`}
+              className={`text-[11px] mt-1 ${invalidReason && reason !== "" ? "text-red-700" : "text-primary-600"}`}
             >
               {tActions("reasonTooShort", { min: MIN_REASON_LENGTH })}
             </p>
@@ -199,7 +199,7 @@ function DisputeEvidence({ statement, evidence }: { statement?: string; evidence
             ))}
           </div>
           {failed && (
-            <p className="text-accent-700 mt-1" role="alert">
+            <p className="text-red-700 mt-1" role="alert">
               {t("evidenceFailed")}
             </p>
           )}
@@ -339,7 +339,7 @@ export function DisputeDialog({
             />
             <p
               id="dispute-note-hint"
-              className={`text-[11px] mt-1 ${invalidNote && note !== "" ? "text-accent-700" : "text-primary-600"}`}
+              className={`text-[11px] mt-1 ${invalidNote && note !== "" ? "text-red-700" : "text-primary-600"}`}
             >
               {tActions("reasonTooShort", { min: MIN_REASON_LENGTH })}
             </p>

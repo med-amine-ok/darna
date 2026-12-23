@@ -424,7 +424,7 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
                 <button
                   type="button"
                   onClick={() => setDecisionModal("reject")}
-                  className="w-full py-2 px-3 border border-accent/40 hover:bg-accent/10 text-accent-700 text-xs font-semibold rounded-xl transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 duration-fast"
+                  className="w-full py-2 px-3 border border-red-600/40 hover:bg-red-600/10 text-red-700 text-xs font-semibold rounded-xl transition-colors text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 duration-fast"
                 >
                   {tActions("reject")}
                 </button>
@@ -447,7 +447,7 @@ export default function StayDetailClient({ initialStay, stayId }: StayDetailClie
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="w-full py-2 px-3 border border-accent/40 hover:bg-accent/10 text-accent-700 text-xs font-semibold rounded-xl transition-colors text-center flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 duration-fast"
+                  className="w-full py-2 px-3 border border-red-600/40 hover:bg-red-600/10 text-red-700 text-xs font-semibold rounded-xl transition-colors text-center flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 duration-fast"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{tListings("dialogs.deleteConfirm")}</span>

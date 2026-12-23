@@ -141,7 +141,7 @@ export default function Calendar({
       ) : (
         <DateRange
           {...shared}
-          rangeColors={["#A15A28"]}
+          rangeColors={["#022450"]}
           ranges={[value ?? { startDate: undefined, endDate: undefined, key: "selection" }]}
           date={new Date()}
           onChange={(ranges) => onChange?.(ranges)}

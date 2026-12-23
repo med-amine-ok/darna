@@ -212,7 +212,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
             <button
               type="button"
               onClick={() => onChange([])}
-              className="hover:text-accent-700 transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+              className="hover:text-red-700 transition rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
             >
               {tUi("reset")}
             </button>

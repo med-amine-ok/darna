@@ -400,7 +400,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                       aria-hidden="true"
                       className="absolute inset-0 rounded-[10px] bg-white/[0.09] ring-1 ring-inset ring-white/[0.06]"
                     >
-                      <span className="absolute start-0 top-2 bottom-2 w-[3px] rounded-e-full bg-accent-400" />
+                      <span className="absolute start-0 top-2 bottom-2 w-[3px] rounded-e-full bg-copper-400" />
                     </m.span>
                   )}
                   <Link
@@ -417,7 +417,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                   >
                     <Icon
                       className={`w-[18px] h-[18px] shrink-0 transition-colors duration-fast ${
-                        isParentActive ? "text-accent-300" : "text-tertiary-300/80 group-hover:text-white"
+                        isParentActive ? "text-copper-300" : "text-tertiary-300/80 group-hover:text-white"
                       }`}
                       aria-hidden="true"
                     />
@@ -436,7 +436,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                           aria-hidden="true"
                           className={`shrink-0 min-w-[20px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full text-[11px] font-semibold leading-none tabular-nums text-white ${
                             isCollapsed ? "absolute -top-0.5 -end-0.5 ring-2 ring-primary-800" : ""
-                          } ${item.id === "moderation" ? "bg-accent-600" : "bg-secondary-700"}`}
+                          } ${item.id === "moderation" ? "bg-red-600" : "bg-secondary-700"}`}
                         >
                           {format.number(item.badge)}
                         </span>
@@ -497,7 +497,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
                                   <span
                                     aria-hidden="true"
                                     className={`w-1.5 h-1.5 rounded-full shrink-0 transition-colors duration-fast ${
-                                      active ? "bg-accent-400" : "bg-white/20 group-hover:bg-white/50"
+                                      active ? "bg-copper-400" : "bg-white/20 group-hover:bg-white/50"
                                     }`}
                                   />
                                   <span className="truncate">{subLabel}</span>

@@ -3,11 +3,10 @@
 /**
  * Last-resort boundary for errors thrown in the root/locale layouts, where the
  * next-intl provider and the stylesheet may not exist: static trilingual copy and
- * inline styles in the BLADUS palette (paper, ink, copper) with the logo symbol.
+ * inline styles in the BLADUS palette (paper, ink) with the logo symbol.
  */
 const ink = "#022450";
 const paper = "#FDF9EE";
-const copper = "#A15A28";
 
 export default function GlobalError({
   reset,
@@ -60,13 +59,13 @@ export default function GlobalError({
               minHeight: 48,
               padding: "0 28px",
               borderRadius: 999,
-              background: `linear-gradient(135deg, #A15A28 0%, ${copper} 55%, #84481F 100%)`,
+              background: `linear-gradient(135deg, #0F3464 0%, ${ink} 55%, #01193A 100%)`,
               color: "#fff",
               border: 0,
               fontWeight: 600,
               fontSize: 15,
               cursor: "pointer",
-              boxShadow: "0 8px 24px -6px rgba(161,90,40,0.45)",
+              boxShadow: "0 8px 24px -6px rgba(2,36,80,0.45)",
             }}
           >
             Try again · Réessayer · حاول مرة أخرى

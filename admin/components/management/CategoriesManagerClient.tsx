@@ -246,7 +246,7 @@ export default function CategoriesManagerClient({
               className={inputClass}
             />
             {nameFrError && (
-              <p id={nameFrErrorId} role="alert" className="mt-1 text-[11px] text-accent-700">
+              <p id={nameFrErrorId} role="alert" className="mt-1 text-[11px] text-red-700">
                 {t("nameFrRequired")}
               </p>
             )}

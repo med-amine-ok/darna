@@ -357,7 +357,7 @@ export default function TripsListClient() {
               },
               {
                 label: t("menu.reject"),
-                icon: <XCircle className="w-3.5 h-3.5 text-accent-700" />,
+                icon: <XCircle className="w-3.5 h-3.5 text-red-700" />,
                 disabled: !statusActions.allowed(row, "rejected"),
                 variant: "danger",
                 onClick: () => statusActions.changeStatus(row, "rejected"),
@@ -612,7 +612,7 @@ export default function TripsListClient() {
                     <button
                       type="button"
                       onClick={() => setConfirmAction({ type: "delete", trip: selectedTrip })}
-                      className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-accent-700 bg-white ring-1 ring-inset ring-accent/40 rounded-xl hover:bg-accent-50 transition-colors duration-fast"
+                      className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white ring-1 ring-inset ring-red-600/40 rounded-xl hover:bg-red-50 transition-colors duration-fast"
                     >
                       {tCommon("delete")}
                     </button>

@@ -6,7 +6,7 @@
   --color-primary: #022450;
   --color-secondary: #4D5C31;
   --color-tertiary: #DCCDB2;
-  --color-accent: #A15A28;
+  --color-accent: #022450;
   --color-bg: #FDF9EE;
   --color-surface: #FFFFFF;
   --ink-rgb: 1, 25, 58;
@@ -209,7 +209,7 @@ html[data-reduce-motion] *::after {
 
   /* Action blue CTA gradient (accent family only). */
   .bg-cta {
-    background-image: linear-gradient(135deg, #A96029 0%, #A15A28 55%, #84481F 100%);
+    background-image: linear-gradient(135deg, #0F3464 0%, #022450 55%, #01193A 100%);
   }
 
   /* Skeleton with travelling shimmer. */
@@ -377,7 +377,7 @@ html:not(.reveal-ready) .reveal-bar {
 }
 
 .darna-admin-scrollbar::-webkit-scrollbar-thumb:active {
-  background: #A15A28;
+  background: #022450;
 }
 
 /* Hide scrollbar / slider utility */
@@ -402,7 +402,7 @@ html:not(.reveal-ready) .reveal-bar {
 
 /* Focus styles */
 *:focus-visible {
-  outline: 2px solid #A15A28;
+  outline: 2px solid #022450;
   outline-offset: 2px;
 }
 
@@ -447,8 +447,8 @@ input, textarea, select {
 }
 input:focus, textarea:focus, select:focus {
   outline: none;
-  border-color: #A15A28;
-  box-shadow: 0 0 0 3px rgba(161, 90, 40, 0.18);
+  border-color: #022450;
+  box-shadow: 0 0 0 3px rgba(2, 36, 80, 0.18);
 }
 
 /* Minimum accessible touch target helper */
@@ -550,13 +550,13 @@ input:focus, textarea:focus, select:focus {
   width: 3px;
   border-start-end-radius: 9999px;
   border-end-end-radius: 9999px;
-  background-color: var(--toast-accent, #A15A28);
+  background-color: var(--toast-accent, #022450);
 }
 .darna-toast--success { --toast-accent: #047857; }
 .darna-toast--error { --toast-accent: #B91C1C; }
 .darna-toast--warning { --toast-accent: #B45309; }
 .darna-toast--info { --toast-accent: #1F4478; }
-.darna-toast--default { --toast-accent: #A15A28; }
+.darna-toast--default { --toast-accent: #022450; }
 
 .darna-toast-body {
   display: flex;
@@ -588,7 +588,7 @@ input:focus, textarea:focus, select:focus {
   height: 2px;
   bottom: 0;
   opacity: 0.85 !important;
-  background: var(--toast-accent, #A15A28) !important;
+  background: var(--toast-accent, #022450) !important;
 }
 .darna-toast .Toastify__progress-bar--rtl {
   right: 0;
@@ -720,16 +720,16 @@ input:focus, textarea:focus, select:focus {
   height: 4px;
   bottom: 2px;
   border-radius: 9999px;
-  background: #A15A28;
+  background: #022450;
 }
 /* Range: tint band + solid edges (inline rangeColors are overridden). */
 .darna-calendar-wrapper .rdrInRange {
-  background: #F9E9DC !important;
+  background: #E1E8F2 !important;
 }
 .darna-calendar-wrapper .rdrStartEdge,
 .darna-calendar-wrapper .rdrEndEdge,
 .darna-calendar-wrapper .rdrSelected {
-  background: #84481F !important;
+  background: #0F3464 !important;
 }
 .darna-calendar-wrapper .rdrDay:not(.rdrDayPassive) .rdrInRange ~ .rdrDayNumber span {
   color: #01193A;
@@ -745,11 +745,11 @@ input:focus, textarea:focus, select:focus {
 .darna-calendar-wrapper .rdrDayToday:not(.rdrDayPassive) .rdrSelected ~ .rdrDayNumber span::after {
   background: #fff;
 }
-/* Hover preview: soft terracotta outline. */
+/* Hover preview: soft navy outline. */
 .darna-calendar-wrapper .rdrDayStartPreview,
 .darna-calendar-wrapper .rdrDayInPreview,
 .darna-calendar-wrapper .rdrDayEndPreview {
-  border-color: rgba(161, 90, 40, 0.45) !important;
+  border-color: rgba(2, 36, 80, 0.45) !important;
 }
 /* Past / unavailable: no fill, muted + struck number, not-allowed cursor. */
 .darna-calendar-wrapper .rdrDayDisabled {
@@ -778,7 +778,7 @@ input:focus, textarea:focus, select:focus {
   text-decoration: none;
 }
 .darna-calendar-wrapper .rdrDay:focus-visible {
-  outline: 2px solid #84481F;
+  outline: 2px solid #0F3464;
   outline-offset: -2px;
   border-radius: 9999px;
 }
@@ -836,11 +836,11 @@ input:focus, textarea:focus, select:focus {
   font-weight: 500;
 }
 .darna-calendar-wrapper--days .rdrDayToday .rdrDayNumber span::after {
-  background: #A15A28;
+  background: #022450;
 }
 .darna-calendar-wrapper--days .rdrDay:not(.rdrDayPassive):not(.rdrDayDisabled):hover .rdrDayNumber span {
   border-radius: 9999px;
-  box-shadow: inset 0 0 0 1.5px rgba(132, 72, 31, 0.45);
+  box-shadow: inset 0 0 0 1.5px rgba(15, 52, 100, 0.45);
 }
 .darna-calendar-wrapper--days .rdrDayNumber span {
   display: inline-flex;
@@ -852,7 +852,7 @@ input:focus, textarea:focus, select:focus {
   transition: background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
 }
 .darna-calendar-wrapper--days .rdrDay:not(.rdrDayPassive) .rdrDayNumber span.darna-day-picked {
-  background: #84481F;
+  background: #0F3464;
   color: #fff;
   font-weight: 600;
   animation: darna-cal-pop 180ms cubic-bezier(0.2, 0, 0, 1);
@@ -890,7 +890,7 @@ input:focus, textarea:focus, select:focus {
 .field-control:focus-visible {
   outline: none;
   border: 0;
-  box-shadow: 0 0 0 1.5px #84481F, 0 0 0 5px rgba(161, 90, 40, 0.16);
+  box-shadow: 0 0 0 1.5px #0F3464, 0 0 0 5px rgba(2, 36, 80, 0.16);
 }
 .field-control[aria-invalid="true"] {
   box-shadow: 0 0 0 1.5px #B91C1C, 0 1px 2px rgba(1, 25, 58, 0.04);

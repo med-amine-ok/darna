@@ -380,7 +380,7 @@ export default function TeamClient({ locale }: Props) {
             <p
               id={inviteErrorId}
               role="alert"
-              className="p-2.5 rounded-xl bg-accent/10 ring-1 ring-inset ring-accent/30 text-xs font-medium text-accent-700"
+              className="p-2.5 rounded-xl bg-red-600/10 ring-1 ring-inset ring-red-600/30 text-xs font-medium text-red-700"
             >
               {inviteError}
             </p>

@@ -31,7 +31,7 @@ const toneClasses: Record<BadgeTone, { bg: string; dot: string }> = {
     bg: "bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200",
     dot: "bg-emerald-600",
   },
-  terracotta: { bg: "bg-accent-100 text-accent-800", dot: "bg-accent-600" },
+  terracotta: { bg: "bg-copper-100 text-copper-800", dot: "bg-copper-600" },
   danger: { bg: "bg-red-50 text-red-800 ring-1 ring-inset ring-red-200", dot: "bg-red-600" },
   ochre: { bg: "bg-amber-100 text-amber-800", dot: "bg-amber-600" },
   warning: { bg: "bg-amber-50 text-amber-900 ring-1 ring-inset ring-amber-200", dot: "bg-amber-500" },

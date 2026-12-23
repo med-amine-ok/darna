@@ -396,7 +396,7 @@ export default function ReviewsClient({
                         </p>
 
                         {r.flagReason && (
-                          <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-accent/10 ring-1 ring-inset ring-accent/20 text-accent-700 text-[11px]">
+                          <div className="flex items-center gap-1.5 p-1.5 rounded-lg bg-red-600/10 ring-1 ring-inset ring-red-600/20 text-red-700 text-[11px]">
                             <Flag className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                             <span>{t("flagReasonInline", { reason: r.flagReason })}</span>
                           </div>
@@ -496,8 +496,8 @@ export default function ReviewsClient({
                 </div>
 
                 {selectedReview.flagReason && (
-                  <div className="p-3 rounded-xl bg-accent/10 ring-1 ring-inset ring-accent/20 space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-accent-700">
+                  <div className="p-3 rounded-xl bg-red-600/10 ring-1 ring-inset ring-red-600/20 space-y-1">
+                    <div className="flex items-center gap-1.5 font-semibold text-red-700">
                       <Flag className="w-4 h-4" aria-hidden="true" /> {t("flagReasonTitle")}
                     </div>
                     <p className="text-neutral-700">{selectedReview.flagReason}</p>

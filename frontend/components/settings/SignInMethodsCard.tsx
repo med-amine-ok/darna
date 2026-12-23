@@ -111,7 +111,7 @@ export default function SignInMethodsCard({ email }: { email: string }) {
             </Badge>
           </div>
           {error && (
-            <p role="alert" className="text-meta font-medium text-accent-700">
+            <p role="alert" className="text-meta font-medium text-red-700">
               {error}
             </p>
           )}

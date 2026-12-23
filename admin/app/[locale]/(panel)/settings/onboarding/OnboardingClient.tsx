@@ -370,7 +370,7 @@ export default function OnboardingClient({ locale }: Props) {
                 <button
                   type="button"
                   onClick={() => handleRemoveStep(index)}
-                  className={`${ICON_BUTTON} border-accent/30 bg-accent/10 text-accent-700 hover:bg-accent-600 hover:text-white transition`}
+                  className={`${ICON_BUTTON} border-red-600/30 bg-red-600/10 text-red-700 hover:bg-red-600 hover:text-white transition`}
                   title={t("removeStep")}
                   aria-label={t("removeStepLabel", { name: stepName })}
                 >

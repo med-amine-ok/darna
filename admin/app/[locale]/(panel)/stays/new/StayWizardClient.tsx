@@ -284,13 +284,13 @@ export default function StayWizardClient() {
               ref={summaryRef}
               tabIndex={-1}
               role="alert"
-              className="p-4 rounded-2xl bg-accent-50 ring-1 ring-inset ring-accent-200 text-xs text-primary-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+              className="p-4 rounded-2xl bg-red-50 ring-1 ring-inset ring-red-200 text-xs text-primary-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
             >
-              <p className="font-semibold text-accent-800">{t("errors.summary", { count: errorEntries.length })}</p>
+              <p className="font-semibold text-red-800">{t("errors.summary", { count: errorEntries.length })}</p>
               <ul className="mt-1.5 list-disc ps-5 space-y-0.5">
                 {errorEntries.map(([name, message]) => (
                   <li key={name}>
-                    <a href={`#${fieldId(name)}`} className="underline hover:no-underline text-accent-800">
+                    <a href={`#${fieldId(name)}`} className="underline hover:no-underline text-red-800">
                       {message}
                     </a>
                   </li>

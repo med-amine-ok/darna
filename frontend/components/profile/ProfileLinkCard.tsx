@@ -122,7 +122,7 @@ export default function ProfileLinkCard({ userId, handle }: { userId: string; ha
               {t("profileLink.rules")}
             </p>
             {error && (
-              <p role="alert" className="mt-1 text-[11px] font-medium text-accent-700">
+              <p role="alert" className="mt-1 text-[11px] font-medium text-red-700">
                 {error}
               </p>
             )}

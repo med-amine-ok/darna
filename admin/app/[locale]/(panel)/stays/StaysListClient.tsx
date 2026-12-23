@@ -395,14 +395,14 @@ export default function StaysListClient() {
               },
               {
                 label: t("list.actions.reject"),
-                icon: <XCircle className="w-3.5 h-3.5 text-accent-700" aria-hidden="true" />,
+                icon: <XCircle className="w-3.5 h-3.5 text-red-700" aria-hidden="true" />,
                 disabled: !statusActions.allowed(row, "rejected"),
                 variant: "danger",
                 onClick: () => statusActions.changeStatus(row, "rejected"),
               },
               {
                 label: t("list.actions.delete"),
-                icon: <Trash2 className="w-3.5 h-3.5 text-accent-700" aria-hidden="true" />,
+                icon: <Trash2 className="w-3.5 h-3.5 text-red-700" aria-hidden="true" />,
                 variant: "danger",
                 disabled: !can("listings.delete"),
                 onClick: () => setConfirmAction({ type: "delete", stay: row }),
@@ -653,7 +653,7 @@ export default function StaysListClient() {
                     <button
                       type="button"
                       onClick={() => setConfirmAction({ type: "delete", stay: selectedStay })}
-                      className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-accent-700 bg-white ring-1 ring-inset ring-accent/40 rounded-xl hover:bg-accent-50 transition-colors duration-fast"
+                      className="px-3 py-1.5 min-h-[34px] text-xs font-semibold text-red-700 bg-white ring-1 ring-inset ring-red-600/40 rounded-xl hover:bg-red-50 transition-colors duration-fast"
                     >
                       {tCommon("delete")}
                     </button>

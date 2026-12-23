@@ -492,7 +492,7 @@ export function GpsLocationField({
           {t("location.gpsUseCurrent")}
         </Button>
         {gpsError && (
-          <p role="alert" className="text-meta font-medium text-accent-700">
+          <p role="alert" className="text-meta font-medium text-red-700">
             {gpsError}
           </p>
         )}

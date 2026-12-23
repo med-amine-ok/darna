@@ -80,7 +80,7 @@ export function HostDocumentsList({ documents }: { documents: HostDocument[] }) 
                   {t("uploaded", { date: formatDate(doc.uploadedAt, locale) })} ·{" "}
                   {tStatus.has(doc.status) ? tStatus(doc.status) : doc.status}
                 </span>
-                {doc.rejectionReason && <span className="block text-[11px] text-accent-700">{doc.rejectionReason}</span>}
+                {doc.rejectionReason && <span className="block text-[11px] text-red-700">{doc.rejectionReason}</span>}
               </div>
             </div>
             <div className="flex items-center gap-1.5">

@@ -265,7 +265,7 @@ export default function LoginForm({
             {/* Live region stays mounted so screen readers announce each new error. */}
             <div role="alert" aria-live="assertive" aria-atomic="true">
               {error && (
-                <div className="mb-4 p-3 rounded-xl bg-accent-50 ring-1 ring-inset ring-accent-200 text-xs text-accent-800 flex items-start gap-2.5 animate-in fade-in slide-in-from-top-1">
+                <div className="mb-4 p-3 rounded-xl bg-red-50 ring-1 ring-inset ring-red-200 text-xs text-red-800 flex items-start gap-2.5 animate-in fade-in slide-in-from-top-1">
                   <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                   <p id={errorId} className="leading-snug">
                     {error}
@@ -373,7 +373,7 @@ export default function LoginForm({
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-accent-800">{t("recoveryWarning")}</p>
+                <p className="text-xs text-red-800">{t("recoveryWarning")}</p>
                 <Button
                   type="button"
                   variant="secondary"

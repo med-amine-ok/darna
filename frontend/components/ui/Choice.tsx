@@ -108,7 +108,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
                 "peer-checked:bg-primary-800 peer-checked:shadow-none",
                 "peer-checked:[&_.check]:[stroke-dashoffset:0]",
                 indeterminate && "bg-primary-800 shadow-none",
-                error && "shadow-[0_0_0_1.5px_#84481F]",
+                error && "shadow-[0_0_0_1.5px_#B91C1C]",
                 peerFocus,
               )}
             >

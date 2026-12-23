@@ -43,7 +43,7 @@ export const DocumentTile: React.FC<DocumentTileProps> = ({
   return (
     <div
       className={`relative p-3 rounded-xl flex flex-col justify-between transition-shadow duration-fast ease-standard group ${
-        isRejected ? "bg-accent-50 ring-1 ring-inset ring-accent-200" : "bg-white shadow-e1 hover:shadow-e2"
+        isRejected ? "bg-red-50 ring-1 ring-inset ring-red-200" : "bg-white shadow-e1 hover:shadow-e2"
       } ${className}`}
     >
       {/* Status indicator badge */}
@@ -57,7 +57,7 @@ export const DocumentTile: React.FC<DocumentTileProps> = ({
             <span className="sr-only">{t("valid")}</span>
           </span>
         ) : isRejected ? (
-          <span className="w-5 h-5 rounded-full bg-accent-600 text-white flex items-center justify-center">
+          <span className="w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center">
             <XCircle className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="sr-only">{t("rejected")}</span>
           </span>
@@ -118,7 +118,7 @@ export const DocumentTile: React.FC<DocumentTileProps> = ({
               <button
                 type="button"
                 onClick={onReject}
-                className="px-2 py-0.5 rounded text-[11px] font-semibold text-accent-700 hover:bg-accent/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                className="px-2 py-0.5 rounded text-[11px] font-semibold text-red-700 hover:bg-red-600/10 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
               >
                 {t("reject")}
               </button>

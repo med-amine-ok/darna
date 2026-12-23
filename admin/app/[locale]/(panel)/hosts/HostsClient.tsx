@@ -556,7 +556,7 @@ export default function HostsClient({
               ? "text-secondary-700"
               : h.verificationStatus === "pending"
                 ? "text-amber-700"
-                : "text-accent-700"
+                : "text-red-700"
           }`}
         >
           <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -605,7 +605,7 @@ export default function HostsClient({
       render: (h) => (
         <span
           className={`font-mono font-semibold tabular-nums ${
-            h.walletBalance < 0 ? "text-accent-700" : "text-primary"
+            h.walletBalance < 0 ? "text-red-700" : "text-primary"
           }`}
         >
           {formatDzd(h.walletBalance, locale)}
@@ -1222,7 +1222,7 @@ export default function HostsClient({
                       {t("drawer.overview.walletBalance")}
                     </dt>
                     <dd
-                      className={`font-mono font-semibold ${detailHost.walletBalance < 0 ? "text-accent-700" : "text-primary"}`}
+                      className={`font-mono font-semibold ${detailHost.walletBalance < 0 ? "text-red-700" : "text-primary"}`}
                     >
                       {formatDzd(detailHost.walletBalance, locale)}
                     </dd>
@@ -1473,7 +1473,7 @@ export default function HostsClient({
                   {!isValidCommissionRate(overrideRateInput) && (
                     <p
                       id={ids.rateError}
-                      className="text-[11px] font-semibold text-accent-700"
+                      className="text-[11px] font-semibold text-red-700"
                     >
                       {tActions("invalidRate")}
                     </p>
@@ -1544,7 +1544,7 @@ export default function HostsClient({
                     {!isValidDzdAmount(rechargeAmount, 1, MAX_RECHARGE_DZD) && (
                       <p
                         id={ids.amountError}
-                        className="mt-1 text-[11px] font-semibold text-accent-700"
+                        className="mt-1 text-[11px] font-semibold text-red-700"
                       >
                         {tActions("invalidAmount", {
                           max: formatDzd(MAX_RECHARGE_DZD, locale),

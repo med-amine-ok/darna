@@ -491,7 +491,7 @@ export default function UsersClient({
                       label: t("menu.banAccount"),
                       icon: (
                         <Ban
-                          className="w-3.5 h-3.5 text-accent"
+                          className="w-3.5 h-3.5 text-red-600"
                           aria-hidden="true"
                         />
                       ),
@@ -507,7 +507,7 @@ export default function UsersClient({
                       label: t("delete"),
                       icon: (
                         <Trash2
-                          className="w-3.5 h-3.5 text-accent"
+                          className="w-3.5 h-3.5 text-red-600"
                           aria-hidden="true"
                         />
                       ),
@@ -657,7 +657,7 @@ export default function UsersClient({
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-accent-700 border-accent/40 hover:bg-accent/10"
+                        className="text-red-700 border-red-600/40 hover:bg-red-600/10"
                         onClick={() => handleSuspend(detailUser)}
                       >
                         {t("detail.suspend")}

@@ -94,7 +94,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
                   {item.badge !== undefined && item.badge > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-0.5 -end-2.5 min-w-[16px] h-4 px-1 rounded-full bg-accent-600 text-white text-[11px] font-semibold tabular-nums flex items-center justify-center leading-none ring-2 ring-darnaBg"
+                      className="absolute top-0.5 -end-2.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[11px] font-semibold tabular-nums flex items-center justify-center leading-none ring-2 ring-darnaBg"
                     >
                       {item.badge > 99 ? `${format.number(99)}+` : format.number(item.badge)}
                     </span>

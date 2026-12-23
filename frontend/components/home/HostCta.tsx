@@ -28,7 +28,7 @@ export default function HostCta() {
             <m.span {...pressable} className="inline-flex">
               <Link
                 href="/become-a-host"
-                className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-cta text-white font-semibold shadow-glow hover:brightness-110 transition duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary-200 focus-visible:ring-offset-2 focus-visible:ring-offset-primary-800"
+                className="inline-flex items-center gap-2 h-12 px-6 rounded-full bg-white text-primary-900 font-semibold shadow-e2 hover:bg-darnaBg-300 transition duration-fast ease-standard focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary-200 focus-visible:ring-offset-2 focus-visible:ring-offset-primary-800"
               >
                 {t("hostCta")}
                 <BrandArrowRightIcon size={16} className="rtl:rotate-180" />

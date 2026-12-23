@@ -123,7 +123,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
                 item.disabled
                   ? "opacity-40 pointer-events-none"
                   : item.variant === "danger"
-                  ? "text-accent-700 hover:bg-accent-50"
+                  ? "text-red-700 hover:bg-red-50"
                   : "text-primary-800 hover:bg-primary/[0.05] hover:text-primary-900"
               }`}
             >

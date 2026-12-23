@@ -3,7 +3,7 @@
 /**
  * Button / IconButton, the BLADUS action primitives.
  *
- *   <Button>Reserve</Button>                                   // primary terracotta glow pill
+ *   <Button>Reserve</Button>                                   // primary navy glow pill
  *   <Button variant="secondary" size="lg" fullWidth>Continue</Button>
  *   <Button variant="tertiary" leadingIcon={<BrandShareIcon size={16} />}>Share</Button>
  *   <Button loading={saving} success={saved}>Save</Button>    // spinner → check morph

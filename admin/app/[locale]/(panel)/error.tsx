@@ -24,7 +24,7 @@ export default function PanelError({
 
   return (
     <div role="alert" className="max-w-lg mx-auto my-12 p-8 sm:p-10 rounded-2xl bg-white shadow-e1 text-center flex flex-col items-center">
-      <div className="w-20 h-20 rounded-full bg-accent-50 grid place-items-center mb-5" aria-hidden="true">
+      <div className="w-20 h-20 rounded-full bg-red-50 grid place-items-center mb-5" aria-hidden="true">
         <ArchRosette className="w-14 h-14" />
       </div>
       <h1 className="font-serif text-heading text-primary-900">{t("title")}</h1>

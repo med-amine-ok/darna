@@ -85,7 +85,7 @@ export default function HomeHero(_props: { promoData?: PromoData }) {
             id="home-hero-title"
             className="mt-2 max-w-[22ch] font-serif text-display-md font-semibold text-white text-balance"
           >
-            {t("headlineLead")} <span className="text-accent-200">{t("headlineAccent")}</span>
+            {t("headlineLead")} <span className="text-copper-200">{t("headlineAccent")}</span>
           </h1>
           <p className="mt-3 max-w-[60ch] text-body-lg text-white/90 text-pretty">{t("lede")}</p>
         </div>

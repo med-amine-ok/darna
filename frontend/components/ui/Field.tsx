@@ -190,7 +190,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         >
           {label}
           {rest.required && (
-            <span aria-hidden="true" className="text-accent-700">
+            <span aria-hidden="true" className="text-red-700">
               {" "}
               *
             </span>
@@ -284,7 +284,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           >
             {label}
             {rest.required && (
-              <span aria-hidden="true" className="text-accent-700">
+              <span aria-hidden="true" className="text-red-700">
                 {" "}
                 *
               </span>

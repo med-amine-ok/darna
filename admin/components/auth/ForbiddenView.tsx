@@ -13,7 +13,7 @@ export async function ForbiddenView() {
       <div className="w-20 h-20 rounded-full bg-darnaBg-300/70 grid place-items-center mb-4" aria-hidden="true">
         <ArchRosette className="w-14 h-14" />
       </div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-accent-700">403</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-red-700">403</p>
       <h1 className="font-serif text-heading text-primary-900 mt-1">{t("title")}</h1>
       <p className="text-meta text-primary-600 mt-2 max-w-sm">{t("description")}</p>
       <Link

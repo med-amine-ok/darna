@@ -855,7 +855,7 @@ export default function ApprovalsClient({ initialTab = "hosts", locale }: Props)
                         </span>
                         <StatusPill status={item.status} size="sm" />
                         {item.waitingDays > 2 && (
-                          <span className="flex items-center gap-1 text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-accent-100 text-accent-800 ring-1 ring-inset ring-accent-200">
+                          <span className="flex items-center gap-1 text-[11px] font-semibold tabular-nums px-2 py-0.5 rounded-full bg-red-100 text-red-800 ring-1 ring-inset ring-red-200">
                             <Clock className="w-3 h-3" aria-hidden="true" />
                             {t("waitingDays", { count: item.waitingDays })}
                           </span>
@@ -920,7 +920,7 @@ export default function ApprovalsClient({ initialTab = "hosts", locale }: Props)
                         }}
                         title={t("rejectItem", { title: item.title })}
                         aria-label={t("rejectItem", { title: item.title })}
-                        className={`w-9 h-9 flex items-center justify-center rounded-xl bg-accent-100 text-accent-800 hover:bg-accent-600 hover:text-white transition-colors duration-fast cursor-pointer ${FOCUS_RING}`}
+                        className={`w-9 h-9 flex items-center justify-center rounded-xl bg-red-100 text-red-800 hover:bg-red-600 hover:text-white transition-colors duration-fast cursor-pointer ${FOCUS_RING}`}
                       >
                         <XCircle className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -1061,8 +1061,8 @@ export default function ApprovalsClient({ initialTab = "hosts", locale }: Props)
                 )}
 
                 {selectedCase.type === "review" && (
-                  <div className="space-y-2 p-3.5 rounded-xl bg-accent-50 ring-1 ring-inset ring-accent-200">
-                    <div className="flex items-center gap-1.5 text-accent-700 font-semibold">
+                  <div className="space-y-2 p-3.5 rounded-xl bg-red-50 ring-1 ring-inset ring-red-200">
+                    <div className="flex items-center gap-1.5 text-red-700 font-semibold">
                       <AlertTriangle className="w-4 h-4" aria-hidden="true" />
                       <span>{t("detail.reportedContent")}</span>
                     </div>
@@ -1071,7 +1071,7 @@ export default function ApprovalsClient({ initialTab = "hosts", locale }: Props)
                     </p>
                     <div className="text-[11px] text-primary-600 flex justify-between gap-2">
                       <span>{t("detail.flaggedByCommunity")}</span>
-                      <span className="font-semibold text-accent-700">
+                      <span className="font-semibold text-red-700">
                         {t("detail.reason", {
                           reason: selectedCase.details?.flagReason || t("detail.offensiveDefault"),
                         })}

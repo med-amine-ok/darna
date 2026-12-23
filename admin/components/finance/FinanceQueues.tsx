@@ -395,7 +395,7 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
               <tr key={row.id} className="hover:bg-darnaBg-100">
                 <td className={`${tdCls} tabular-nums text-neutral-500 whitespace-nowrap`}>{formatDate(row.createdAt, locale)}</td>
                 <td className={`${tdCls} font-semibold text-primary`}>{row.hostName}</td>
-                <td className={`${tdCls} tabular-nums font-semibold text-end whitespace-nowrap ${row.amountDzd >= 0 ? "text-secondary-700" : "text-accent-700"}`} dir="ltr">
+                <td className={`${tdCls} tabular-nums font-semibold text-end whitespace-nowrap ${row.amountDzd >= 0 ? "text-secondary-700" : "text-red-700"}`} dir="ltr">
                   {row.amountDzd >= 0 ? "+" : ""}
                   {formatDzd(row.amountDzd, locale)}
                 </td>
@@ -480,7 +480,7 @@ export function AdjustmentsPanel({ locale, wallets, onChanged }: { locale: strin
               className={`${fieldCls} font-mono font-semibold`}
             />
             {amount !== "" && !amountValid && (
-              <p className="mt-1 text-[11px] text-accent-700" role="alert">{t("adjust.invalidAmount")}</p>
+              <p className="mt-1 text-[11px] text-red-700" role="alert">{t("adjust.invalidAmount")}</p>
             )}
           </div>
           <div>
@@ -575,10 +575,10 @@ export function RefundsPanel({ locale, title, onTotal }: { locale: string; title
                 <td className={`${tdCls} tabular-nums text-neutral-500 whitespace-nowrap`}>{formatDate(r.date, locale)}</td>
                 <td className={`${tdCls} tabular-nums font-semibold text-primary whitespace-nowrap`}>{r.reference}</td>
                 <td className={`${tdCls} text-neutral-600`}>{r.hostName || "-"}</td>
-                <td className={`${tdCls} tabular-nums font-semibold text-end text-accent-700 whitespace-nowrap`} dir="ltr">{formatDzd(r.amountDzd, locale)}</td>
+                <td className={`${tdCls} tabular-nums font-semibold text-end text-red-700 whitespace-nowrap`} dir="ltr">{formatDzd(r.amountDzd, locale)}</td>
                 <td className={`${tdCls} tabular-nums text-neutral-600 whitespace-nowrap`}>
                   {r.dueAt ? formatDate(r.dueAt, locale) : "-"}
-                  {r.isOverdue && <span className="ms-1.5 text-[11px] font-semibold text-accent-700">{t("refunds.overdue")}</span>}
+                  {r.isOverdue && <span className="ms-1.5 text-[11px] font-semibold text-red-700">{t("refunds.overdue")}</span>}
                 </td>
                 <td className={tdCls}>
                   <StatusPill label={t(`refunds.status.${r.status}`)} variant={REFUND_VARIANT[r.status] ?? "neutral"} />

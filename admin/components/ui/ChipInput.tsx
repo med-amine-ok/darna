@@ -63,7 +63,7 @@ export const ChipInput: React.FC<ChipInputProps> = ({
           <label htmlFor={inputId} className="text-xs font-semibold text-primary-800">
             {label}{" "}
             {required && (
-              <span className="text-accent-700" aria-hidden="true">
+              <span className="text-red-700" aria-hidden="true">
                 *
               </span>
             )}
@@ -116,7 +116,7 @@ export const ChipInput: React.FC<ChipInputProps> = ({
               <button
                 type="button"
                 onClick={() => handleRemove(idx)}
-                className="hover:text-accent-700 p-0.5 rounded transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                className="hover:text-red-700 p-0.5 rounded transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
                 aria-label={t("chipInput.remove", { value: chip })}
               >
                 <X className="w-3 h-3" aria-hidden="true" />

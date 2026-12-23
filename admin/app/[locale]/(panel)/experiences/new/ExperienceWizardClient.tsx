@@ -230,7 +230,7 @@ export default function ExperienceWizardClient({ kind = "experience" }: { kind?:
       </p>
     ) : null;
   const Required = () => (
-    <span aria-hidden="true" className="text-accent-700">
+    <span aria-hidden="true" className="text-red-700">
       {" *"}
     </span>
   );
@@ -366,7 +366,7 @@ export default function ExperienceWizardClient({ kind = "experience" }: { kind?:
           {errorCount > 0 && (
             <div
               role="alert"
-              className="p-3 rounded-xl bg-accent-50 ring-1 ring-inset ring-accent-200 text-xs text-accent-800"
+              className="p-3 rounded-xl bg-red-50 ring-1 ring-inset ring-red-200 text-xs text-red-800"
             >
               {t("errors.summary", { count: errorCount })}
             </div>
@@ -596,7 +596,7 @@ export default function ExperienceWizardClient({ kind = "experience" }: { kind?:
                           }
                           aria-label={t("general.removeHighlight", { item: h })}
                           title={t("general.removeHighlight", { item: h })}
-                          className="p-1 rounded text-accent-700 hover:text-accent-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                          className="p-1 rounded text-red-700 hover:text-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
                         >
                           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -813,7 +813,7 @@ export default function ExperienceWizardClient({ kind = "experience" }: { kind?:
                         }
                         aria-label={t("poi.remove", { name: poi.name })}
                         title={t("poi.remove", { name: poi.name })}
-                        className="p-1 rounded text-accent-700 hover:text-accent-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                        className="p-1 rounded text-red-700 hover:text-red-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
