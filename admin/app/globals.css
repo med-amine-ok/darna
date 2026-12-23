@@ -5,13 +5,13 @@
 /* BLADUS admin foundation, ported from frontend/styles/globals.css (docs/design/DESIGN-DIRECTION.md §9). */
 
 :root {
-  --color-primary: #152C52;
-  --color-secondary: #0E6FAD;
-  --color-tertiary: #D3DCE8;
-  --color-accent: #0B57D0;
-  --color-bg: #FFFFFF;
+  --color-primary: #022450;
+  --color-secondary: #4D5C31;
+  --color-tertiary: #DCCDB2;
+  --color-accent: #A15A28;
+  --color-bg: #FDF9EE;
   --color-surface: #FFFFFF;
-  --ink-rgb: 14, 31, 59;
+  --ink-rgb: 1, 25, 58;
 
   /* Active type faces; swapped for the Arabic pair under dir="rtl". */
   --font-ui: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -95,7 +95,7 @@ input[type="checkbox"],
 input[type="radio"],
 input[type="range"],
 progress {
-  accent-color: #152C52;
+  accent-color: #022450;
 }
 
 /* Touch ergonomics & manipulation */
@@ -186,7 +186,7 @@ textarea,
 
   /* Terracotta CTA gradient (accent family only). */
   .bg-cta {
-    background-image: linear-gradient(135deg, #0B57D0 0%, #0B57D0 55%, #0846AB 100%);
+    background-image: linear-gradient(135deg, #A15A28 0%, #A15A28 55%, #84481F 100%);
   }
 
   /* Skeleton with travelling shimmer. */
@@ -254,11 +254,11 @@ textarea,
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D3DCE8;
+  background: #DCCDB2;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #A8916D;
 }
 
 /* Sidebar / dark-surface scrollbar */
@@ -278,7 +278,7 @@ textarea,
   border-radius: 9999px;
 }
 .darna-admin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #3FA5E2;
+  background: #91A468;
 }
 
 /* Hide scrollbar utility */
@@ -294,7 +294,7 @@ textarea,
 
 /* Focus styles */
 *:focus-visible {
-  outline: 2px solid #0B57D0;
+  outline: 2px solid #A15A28;
   outline-offset: 2px;
 }
 
@@ -330,7 +330,7 @@ textarea,
 
 .custom-price-pin .price-pin-btn {
   transform: translate3d(0, 0, 0) scale(1);
-  box-shadow: 0 2px 8px -1px rgba(21, 44, 82, 0.12), 0 1px 3px 0 rgba(21, 44, 82, 0.06);
+  box-shadow: 0 2px 8px -1px rgba(2, 36, 80, 0.12), 0 1px 3px 0 rgba(2, 36, 80, 0.06);
   transition: transform 240ms cubic-bezier(0.2, 0, 0, 1),
               box-shadow 240ms cubic-bezier(0.2, 0, 0, 1),
               background-color 160ms ease,
@@ -345,10 +345,10 @@ textarea,
 .custom-price-pin.is-active .price-pin-btn,
 .custom-price-pin.is-hovered .price-pin-btn {
   transform: translate3d(0, -3px, 0) scale(1.09);
-  box-shadow: 0 12px 24px -4px rgba(21, 44, 82, 0.28), 0 4px 8px -2px rgba(21, 44, 82, 0.14);
-  background-color: #152C52 !important;
+  box-shadow: 0 12px 24px -4px rgba(2, 36, 80, 0.28), 0 4px 8px -2px rgba(2, 36, 80, 0.14);
+  background-color: #022450 !important;
   color: #ffffff !important;
-  border-color: #0B57D0 !important;
+  border-color: #A15A28 !important;
 }
 
 /* KPI sparkline / chart line draw-in (decorative; reduced motion shows the final state). */

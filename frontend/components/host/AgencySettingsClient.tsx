@@ -307,16 +307,16 @@ export default function AgencySettingsClient({
 
       {/* Danger zone (owner only) */}
       {canDelete && (
-        <section aria-labelledby={`${baseId}-danger-title`} className="rounded-3xl bg-accent-50 p-6 ring-1 ring-inset ring-accent-200 sm:p-8">
+        <section aria-labelledby={`${baseId}-danger-title`} className="rounded-3xl bg-red-50 p-6 ring-1 ring-inset ring-red-200 sm:p-8">
           <div className="mb-5 flex items-start gap-3">
-            <span aria-hidden="true" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-100 text-accent-700">
+            <span aria-hidden="true" className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-700">
               <BrandExclamationIcon size={20} />
             </span>
             <div>
-              <h2 id={`${baseId}-danger-title`} className="font-serif text-heading text-accent-900">
+              <h2 id={`${baseId}-danger-title`} className="font-serif text-heading text-red-900">
                 {t("dangerZone")}
               </h2>
-              <p className="mt-1 text-meta leading-relaxed text-accent-800">{t("danger.description", { name: org.name })}</p>
+              <p className="mt-1 text-meta leading-relaxed text-red-800">{t("danger.description", { name: org.name })}</p>
             </div>
           </div>
           <Button variant="destructive" size="md" aria-haspopup="dialog" onClick={() => setIsDeleteModalOpen(true)}>

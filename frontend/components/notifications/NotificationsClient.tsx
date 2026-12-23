@@ -211,7 +211,7 @@ export default function NotificationsClient({
                         initial={{ scale: 0 }}
                         animate={{ scale: 1 }}
                         exit={{ scale: 0, opacity: 0, transition: { ...spring.press, delay } }}
-                        className="absolute h-2.5 w-2.5 rounded-full bg-accent-600 shadow-[0_0_0_4px_rgba(201,111,79,0.16)]"
+                        className="absolute h-2.5 w-2.5 rounded-full bg-accent-600 shadow-[0_0_0_4px_rgba(190,114,59,0.16)]"
                       >
                         <span className="sr-only">{t("unread")}</span>
                       </m.span>

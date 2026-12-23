@@ -66,7 +66,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   const iconBadges = {
     danger: (
-      <div className="w-12 h-12 rounded-2xl bg-accent-100 flex items-center justify-center text-accent-700 mb-3" aria-hidden="true">
+      <div className="w-12 h-12 rounded-2xl bg-red-100 flex items-center justify-center text-red-700 mb-3" aria-hidden="true">
         <Trash2 className="w-6 h-6" />
       </div>
     ),
@@ -94,8 +94,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
         </p>
 
         {requireTypedConfirmation && (
-          <div className="mt-4 space-y-1.5 p-3 rounded-xl bg-accent-50 ring-1 ring-inset ring-accent-200">
-            <label htmlFor={typedId} className="block text-[11px] font-semibold text-accent-700">
+          <div className="mt-4 space-y-1.5 p-3 rounded-xl bg-red-50 ring-1 ring-inset ring-red-200">
+            <label htmlFor={typedId} className="block text-[11px] font-semibold text-red-700">
               {t.rich("typeToConfirm", {
                 value: requireTypedConfirmation,
                 strong: (chunks) => <span className="font-semibold underline">{chunks}</span>,
@@ -108,7 +108,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
               value={typedInput}
               onChange={(e) => setTypedInput(e.target.value)}
               placeholder={requireTypedConfirmation}
-              className="w-full text-xs font-mono px-3 py-1.5 rounded-lg border border-accent/40 bg-white focus:outline-none focus:ring-4 focus:ring-accent/15"
+              className="w-full text-xs font-mono px-3 py-1.5 rounded-lg border border-red-600/40 bg-white focus:outline-none focus:ring-4 focus:ring-red-600/15"
             />
           </div>
         )}

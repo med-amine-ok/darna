@@ -351,7 +351,7 @@ export function DataTable<T>({
                         onRowClick ? "cursor-pointer" : ""
                       } ${
                         isSelected
-                          ? "bg-secondary-50 hover:bg-secondary-100/70 [&>td:first-child]:shadow-[inset_3px_0_0_#0E6FAD] rtl:[&>td:first-child]:shadow-[inset_-3px_0_0_#0E6FAD]"
+                          ? "bg-secondary-50 hover:bg-secondary-100/70 [&>td:first-child]:shadow-[inset_3px_0_0_#4D5C31] rtl:[&>td:first-child]:shadow-[inset_-3px_0_0_#4D5C31]"
                           : "hover:bg-darnaBg-100 active:bg-darnaBg-200"
                       }`}
                     >

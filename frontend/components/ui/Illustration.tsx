@@ -22,11 +22,11 @@ export type IllustrationVariant =
   | "error"
   | "success";
 
-const INK = "#152C52";
-const OLIVE = "#0E6FAD";
-const TERRACOTTA = "#0B57D0";
-const SAND = "#F1F5F9";
-const SAND_DEEP = "#E4EAF2";
+const INK = "#022450";
+const OLIVE = "#4D5C31";
+const TERRACOTTA = "#BE723B";
+const SAND = "#F5EFE2";
+const SAND_DEEP = "#EBE1CE";
 
 // The logo arch (public/brand/arch-mask.svg, 100×125) scaled into a 160×140 canvas.
 const ARCH =

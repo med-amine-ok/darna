@@ -370,7 +370,7 @@ export default function PromotionsClient({
               className={`${FIELD} font-mono font-semibold`}
             />
             {codeError && (
-              <p id="promo-code-error" role="alert" className="mt-1 text-[11px] text-accent-700">
+              <p id="promo-code-error" role="alert" className="mt-1 text-[11px] text-red-700">
                 {t("form.codeMissing")}
               </p>
             )}

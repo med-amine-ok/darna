@@ -260,7 +260,7 @@ export function SegmentedControl<T extends string = string>({
         if (v) onChange(v);
       }}
       className={cn(
-        "relative inline-flex gap-1 rounded-full bg-darnaBg-300 p-1 shadow-[inset_0_1px_2px_rgba(30,38,31,0.08)]",
+        "relative inline-flex gap-1 rounded-full bg-darnaBg-300 p-1 shadow-[inset_0_1px_2px_rgba(1,25,58,0.08)]",
         fullWidth && "flex w-full",
         className,
       )}

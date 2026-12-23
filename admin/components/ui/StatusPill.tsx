@@ -85,11 +85,11 @@ export const StatusPill: React.FC<StatusPillProps> = ({
   }
 
   // Palette-derived status tones (docs/design-reference/ANALYSIS.md §2): olive = done/positive,
-  // ochre = waiting, terracotta = refused/danger, ink tint = in progress, warm grey = neutral.
+  // ochre = waiting, red = refused/danger, ink tint = in progress, warm grey = neutral.
   const variantStyles: Record<StatusVariant, string> = {
     success: "bg-secondary-100 text-secondary-900 ring-secondary-200",
     warning: "bg-amber-100 text-amber-800 ring-amber-200",
-    danger: "bg-accent-100 text-accent-800 ring-accent-200",
+    danger: "bg-red-100 text-red-800 ring-red-200",
     info: "bg-primary-100 text-primary-800 ring-primary-200",
     neutral: "bg-neutral-100 text-neutral-700 ring-neutral-200",
   };

@@ -19,7 +19,7 @@ export const Badge: React.FC<BadgeProps> = ({
     accent: "bg-accent-600 text-white",
     tertiary: "bg-tertiary-100 text-tertiary-900 ring-1 ring-inset ring-tertiary-300/70",
     outline: "ring-1 ring-inset ring-primary/15 text-primary-800 bg-white",
-    danger: "bg-accent-100 text-accent-800 ring-1 ring-inset ring-accent-200",
+    danger: "bg-red-100 text-red-800 ring-1 ring-inset ring-red-200",
     success: "bg-secondary-100 text-secondary-900 ring-1 ring-inset ring-secondary-200",
     warning: "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200",
   };

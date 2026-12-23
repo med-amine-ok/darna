@@ -34,7 +34,7 @@ export default function AlgeriaMap({ className = "" }: { className?: string }) {
         viewBox="0 0 740 730"
         role="img"
         aria-label={t("mapAlt")}
-        className="absolute inset-0 h-full w-full overflow-visible [filter:drop-shadow(0_24px_36px_rgba(30,38,31,0.22))_drop-shadow(0_2px_4px_rgba(30,38,31,0.12))]"
+        className="absolute inset-0 h-full w-full overflow-visible [filter:drop-shadow(0_24px_36px_rgba(1,25,58,0.22))_drop-shadow(0_2px_4px_rgba(1,25,58,0.12))]"
       >
         <defs>
           <clipPath id="darna-algeria-shape">
@@ -53,7 +53,7 @@ export default function AlgeriaMap({ className = "" }: { className?: string }) {
         </defs>
 
         <g clipPath="url(#darna-algeria-shape)">
-          <rect width="740" height="730" fill="#E4EAF2" />
+          <rect width="740" height="730" fill="#EBE1CE" />
           <image
             href={`${imagery.dunesGolden}?auto=format&fit=crop&w=1100&q=75`}
             x="0"
@@ -72,7 +72,7 @@ export default function AlgeriaMap({ className = "" }: { className?: string }) {
             mask="url(#darna-coast-mask)"
           />
           {/* Warm light so both photos read as one picture. */}
-          <rect width="740" height="730" fill="#0B57D0" opacity="0.08" />
+          <rect width="740" height="730" fill="#A15A28" opacity="0.08" />
         </g>
         <path d={OUTLINE} fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round" />
       </svg>

@@ -116,7 +116,7 @@ export function RefundDialog({
               className={`${fieldCls} font-mono font-semibold`}
             />
             {invalidAmount && amount !== "" && (
-              <p id="refund-amount-error" className="text-accent-700 text-[11px] mt-1" role="alert">
+              <p id="refund-amount-error" className="text-red-700 text-[11px] mt-1" role="alert">
                 {t("amountRange", { max: formatDzd(max, locale) })}
               </p>
             )}
@@ -316,7 +316,7 @@ export function DisputeDialog({
                 className={`${fieldCls} font-mono font-semibold`}
               />
               {invalidAmount && (
-                <p id="dispute-amount-error" className="text-accent-700 text-[11px] mt-1" role="alert">
+                <p id="dispute-amount-error" className="text-red-700 text-[11px] mt-1" role="alert">
                   {t("partialRange", { max: formatDzd(max, locale) })}
                 </p>
               )}

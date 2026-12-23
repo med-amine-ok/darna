@@ -36,7 +36,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
   const cardList = cards || items || [];
 
   // Icon tiles on palette tints (no borders): olive = positive, ochre = waiting,
-  // terracotta = refused/alert, ink tint = neutral counts.
+  // red = refused/alert, ink tint = neutral counts.
   const getIconBg = (bg?: string, variant?: string) => {
     const val = variant || bg;
     switch (val) {
@@ -48,7 +48,7 @@ export const KpiStrip: React.FC<KpiStripProps> = ({
         return "bg-amber-100 text-amber-800";
       case "accent":
       case "danger":
-        return "bg-accent-100 text-accent-800";
+        return "bg-red-100 text-red-800";
       case "blue":
       case "primary":
         return "bg-primary-100 text-primary-800";

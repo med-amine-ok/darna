@@ -130,10 +130,10 @@ export default function StayWizardClient() {
     "aria-describedby": errors[name] ? errorId(name) : undefined,
   });
   const inputClass = (name?: FieldName) =>
-    `${inputBase} ${name && errors[name] ? "border-accent-600" : "border-primary/[0.12]"}`;
+    `${inputBase} ${name && errors[name] ? "border-red-600" : "border-primary/[0.12]"}`;
   const fieldError = (name: FieldName) =>
     errors[name] ? (
-      <p id={errorId(name)} className="mt-1 text-[11px] font-medium text-accent-700">
+      <p id={errorId(name)} className="mt-1 text-[11px] font-medium text-red-700">
         {errors[name]}
       </p>
     ) : null;

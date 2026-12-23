@@ -112,7 +112,7 @@ export default function ProfileHero({
             {/* Arch portrait: white frame + inner arch, overlapping the cover */}
             <div
               className="enter-pop relative -mt-20 w-28 shrink-0 sm:-mt-24 sm:w-36"
-              style={{ animationDelay: "120ms", filter: "drop-shadow(0 14px 22px rgba(30,38,31,0.18)) drop-shadow(0 2px 4px rgba(30,38,31,0.08))" }}
+              style={{ animationDelay: "120ms", filter: "drop-shadow(0 14px 22px rgba(1,25,58,0.18)) drop-shadow(0 2px 4px rgba(1,25,58,0.08))" }}
             >
               <div className="relative aspect-[4/5] w-full mask-arch bg-white">
                 <div

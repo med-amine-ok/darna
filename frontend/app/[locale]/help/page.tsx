@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import HelpClient from "@/components/help/HelpClient";
-import { OG_LOCALE, localeAlternates } from "@/lib/site";
+import { OG_IMAGE, OG_LOCALE, localeAlternates } from "@/lib/site";
 
 export async function generateMetadata(props: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const params = await props.params;
@@ -18,6 +18,7 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
       url: `/${params.locale}/help`,
       locale: OG_LOCALE[params.locale],
       type: "website",
+      images: [OG_IMAGE],
     },
   };
 }

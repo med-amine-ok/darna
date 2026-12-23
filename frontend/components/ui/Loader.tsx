@@ -54,10 +54,10 @@ export function BrandLoader({
         fill="none"
         aria-hidden="true"
       >
-        <path d={`${ARCH}Z`} fill="#F1F5F9" />
+        <path d={`${ARCH}Z`} fill="#F5EFE2" />
         <path
           d={ARCH}
-          stroke="#E4EAF2"
+          stroke="#EBE1CE"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -66,21 +66,21 @@ export function BrandLoader({
           d={ARCH}
           pathLength={1}
           className="loader-arch"
-          stroke="#0B57D0"
+          stroke="#BE723B"
           strokeWidth="2.25"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
         <path
           d="M2 60h53"
-          stroke="#152C52"
+          stroke="#022450"
           strokeOpacity="0.25"
           strokeWidth="1.5"
           strokeLinecap="round"
         />
         <path
           d="M28.5 26l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z"
-          fill="#0E6FAD"
+          fill="#4D5C31"
           className="loader-rosette"
         />
       </svg>

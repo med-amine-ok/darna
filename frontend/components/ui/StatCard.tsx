@@ -61,15 +61,15 @@ function Sparkline({ values }: { values: number[] }) {
     >
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#0E6FAD" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#0E6FAD" stopOpacity="0" />
+          <stop offset="0%" stopColor="#4D5C31" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#4D5C31" stopOpacity="0" />
         </linearGradient>
       </defs>
       <path d={area} fill={`url(#${id})`} />
       <path
         d={line}
         fill="none"
-        stroke="#0E6FAD"
+        stroke="#4D5C31"
         strokeWidth="1.75"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -80,7 +80,7 @@ function Sparkline({ values }: { values: number[] }) {
         cx={lx}
         cy={ly}
         r="2.75"
-        fill="#0B57D0"
+        fill="#BE723B"
         stroke="#fff"
         strokeWidth="1.5"
       />

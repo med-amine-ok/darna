@@ -60,7 +60,7 @@ export function FieldMessages({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: dur.fast, ease: ease.out }}
-            className="mt-1.5 flex items-start gap-1.5 text-meta font-medium text-accent-700"
+            className="mt-1.5 flex items-start gap-1.5 text-meta font-medium text-red-700"
           >
             <BrandAlertCircleIcon size={14} className="mt-0.5 shrink-0" />
             <span>{error}</span>

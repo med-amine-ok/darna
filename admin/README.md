@@ -18,12 +18,12 @@ darna/
 
 - **Framework:** Next.js 14.2.35 (App Router)
 - **Runtime:** React 18.3.1 (SSR + Client Components with strict boundary segregation)
-- **Styling:** Tailwind CSS 3.3.1 using BLADUS's Earthy Minimal palette:
-  - Primary: `#2E3A2F` (Deep Forest)
-  - Secondary: `#6B7F5B` (Sage Green)
-  - Tertiary: `#D9C9B2` (Warm Sand)
-  - Accent: `#C96F4F` (Terracotta)
-  - Background: `#F8F6EE` (Warm Cream)
+- **Styling:** Tailwind CSS 3.3.1 using BLADUS's logo palette:
+  - Primary: `#022450` (Navy)
+  - Secondary: `#4D5C31` (Olive)
+  - Tertiary: `#DCCDB2` (Warm Sand)
+  - Accent: `#BE723B` (Copper; buttons and text use the deeper `#A15A28`)
+  - Background: `#FDF9EE` (Warm Cream)
 - **Typography:** DM Sans (Latin) + IBM Plex Sans Arabic (Arabic)
 - **Icons:** Lucide React (Chrome UI) + Custom BLADUS Brand SVGs (no emojis)
 - **Internationalization:** `next-intl` (English `en`, French `fr`, Arabic `ar` with full RTL layout)

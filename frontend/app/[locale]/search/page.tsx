@@ -5,7 +5,7 @@ import { getListings } from "@/lib/data/listings";
 import { SearchParams } from "@/types";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { localeAlternates, OG_LOCALE } from "@/lib/site";
+import { localeAlternates, OG_IMAGE, OG_LOCALE } from "@/lib/site";
 import SearchResultsClient from "@/components/search/SearchResultsClient";
 import {
   hasSideFilters,
@@ -67,6 +67,7 @@ export async function generateMetadata(props: SearchPageProps): Promise<Metadata
       description: t("meta.description"),
       locale: OG_LOCALE[locale] ?? "en_US",
       type: "website",
+      images: [OG_IMAGE],
     },
     ...(isFiltered ? { robots: { index: false, follow: true } } : {}),
   };

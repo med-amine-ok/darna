@@ -56,15 +56,15 @@ export const KpiCard: React.FC<KpiCardProps> = ({
       ? isPositiveDelta ? "good" : "bad"
       : deltaType === "increase" ? "good" : deltaType === "decrease" ? "bad" : "neutral");
 
-  // Colour semantics (IHM T10): olive = good, terracotta only for alert/bad, ink tint = neutral.
+  // Colour semantics (IHM T10): olive = good, red only for alert/bad, ink tint = neutral.
   const badgeClasses =
     effectiveVariant === "good"
       ? "text-secondary-800 [&_svg]:text-secondary-700"
       : effectiveVariant === "bad"
-      ? "text-accent-800 [&_svg]:text-accent-700"
+      ? "text-red-800 [&_svg]:text-red-700"
       : "text-primary-600 [&_svg]:text-primary-500";
 
-  const sparklineTone = effectiveVariant === "good" ? "olive" : effectiveVariant === "bad" ? "terracotta" : "ink";
+  const sparklineTone = effectiveVariant === "good" ? "olive" : effectiveVariant === "bad" ? "red" : "ink";
 
   return (
     <div

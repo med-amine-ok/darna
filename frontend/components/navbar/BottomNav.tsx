@@ -60,7 +60,7 @@ export default function BottomNav({ currentUser }: BottomNavProps) {
     <LazyMotion features={loadMaxFeatures}>
       <nav
         aria-label={t("mobileNavigation")}
-        className="glass fixed inset-x-0 bottom-0 z-40 border-t border-primary/[0.08] px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(30,38,31,0.18)] md:hidden"
+        className="glass fixed inset-x-0 bottom-0 z-40 border-t border-primary/[0.08] px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgba(1,25,58,0.18)] md:hidden"
       >
         <div className="mx-auto flex max-w-md items-stretch justify-around">
           {items.map(({ href, label, Icon, active, requiresAuth }) => {

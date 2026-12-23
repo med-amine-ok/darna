@@ -222,10 +222,10 @@ export default function ExperienceWizardClient({ kind = "experience" }: { kind?:
     };
   };
   const borderClass = (field: FieldName) =>
-    errors[field] ? "border-accent-700" : "border-primary/[0.12]";
+    errors[field] ? "border-red-700" : "border-primary/[0.12]";
   const FieldError = ({ field }: { field: FieldName }) =>
     errors[field] ? (
-      <p id={errorId(field)} className="text-[11px] text-accent-700 mt-1">
+      <p id={errorId(field)} className="text-[11px] text-red-700 mt-1">
         {errors[field]}
       </p>
     ) : null;

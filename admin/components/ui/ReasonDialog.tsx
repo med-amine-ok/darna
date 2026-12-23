@@ -75,7 +75,7 @@ export function ReasonDialog({
           className="w-full rounded-xl bg-white border border-primary/[0.12] p-2.5 text-primary-900 focus:outline-none focus:border-primary-600 focus:ring-4 focus:ring-primary/[0.08] hover:border-primary/25"
         />
         {showError && (
-          <p id="reason-dialog-error" className="text-accent-700 text-[11px]" role="alert">
+          <p id="reason-dialog-error" className="text-red-700 text-[11px]" role="alert">
             {t("reasonTooShort", { min: MIN_REASON_LENGTH })}
           </p>
         )}

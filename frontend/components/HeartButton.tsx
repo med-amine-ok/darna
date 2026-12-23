@@ -63,7 +63,7 @@ export default function HeartButton({ listingId, currentUser, variant = "overlay
               ? "fill-rose-600 text-rose-600 drop-shadow-[0_2px_6px_rgba(225,29,72,0.45)]"
               : isCircle
                 ? "text-primary-800"
-                : "text-white fill-primary-900/30 drop-shadow-[0_1px_3px_rgba(30,38,31,0.45)]"
+                : "text-white fill-primary-900/30 drop-shadow-[0_1px_3px_rgba(1,25,58,0.45)]"
           }`}
         />
       </m.span>

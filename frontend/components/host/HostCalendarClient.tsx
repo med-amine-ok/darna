@@ -90,7 +90,7 @@ const VIEW_ORDER: CalendarView[] = ["day", "week", "month", "year"];
 /** Diagonal hatching for blocked days (ink at low alpha, palette only). */
 const HATCH: React.CSSProperties = {
   backgroundImage:
-    "repeating-linear-gradient(135deg, rgba(46,58,47,0.07) 0px, rgba(46,58,47,0.07) 2px, transparent 2px, transparent 7px)",
+    "repeating-linear-gradient(135deg, rgba(2,36,80,0.07) 0px, rgba(2,36,80,0.07) 2px, transparent 2px, transparent 7px)",
 };
 
 /**

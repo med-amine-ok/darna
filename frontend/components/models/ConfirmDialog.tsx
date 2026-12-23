@@ -195,7 +195,7 @@ export default function ConfirmDialog({
       case "destructive":
         return {
           icon: customIcon || <BrandTrashIcon size={22} strokeWidth={1.75} />,
-          badgeStyle: "bg-accent-100 text-accent-700 animate-badge-shake",
+          badgeStyle: "bg-red-100 text-red-700 animate-badge-shake",
           confirmVariant: "destructive" as const,
         };
       case "discard":
@@ -293,7 +293,7 @@ export default function ConfirmDialog({
             variant="tertiary"
             disabled={busy}
             onClick={handleDiscardAction}
-            className="!text-accent-700"
+            className="!text-red-700"
           >
             {discardLabel ?? t("discardChanges")}
           </KitButton>

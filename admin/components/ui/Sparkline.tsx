@@ -5,11 +5,11 @@ import React, { useId } from "react";
 export interface SparklineProps {
   data: number[];
   /** Palette tone of the line. */
-  tone?: "olive" | "terracotta" | "ink";
+  tone?: "olive" | "red" | "ink";
   className?: string;
 }
 
-const STROKE = { olive: "#0E6FAD", terracotta: "#0B57D0", ink: "#5F86C0" } as const;
+const STROKE = { olive: "#4D5C31", red: "#B91C1C", ink: "#5D7DAC" } as const;
 
 /**
  * Tiny trend line for KPI cards: one palette colour, soft area wash, end-point dot,

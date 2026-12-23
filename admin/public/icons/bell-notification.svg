@@ -9,5 +9,5 @@
   />
   <!-- Clapper with terracotta accent dot -->
   <path d="M10 18.5C10.5 19.8 11.2 20.5 12 20.5C12.8 20.5 13.5 19.8 14 18.5" stroke="currentColor" stroke-width="1.5"/>
-  <circle cx="12" cy="18.5" r="1.1" fill="#C96F4F"/>
+  <circle cx="12" cy="18.5" r="1.1" fill="#BE723B"/>
 </svg>

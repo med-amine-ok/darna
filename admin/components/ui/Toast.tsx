@@ -96,14 +96,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const icons: Record<ToastType, React.ReactNode> = {
     success: <CheckCircle2 className="w-4 h-4 text-secondary-700 shrink-0" aria-hidden="true" />,
-    error: <AlertCircle className="w-4 h-4 text-accent-700 shrink-0" aria-hidden="true" />,
+    error: <AlertCircle className="w-4 h-4 text-red-700 shrink-0" aria-hidden="true" />,
     warning: <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" aria-hidden="true" />,
     info: <Info className="w-4 h-4 text-primary-700 shrink-0" aria-hidden="true" />,
   };
 
   const badgeBgs: Record<ToastType, string> = {
     success: "bg-secondary-100",
-    error: "bg-accent-100",
+    error: "bg-red-100",
     warning: "bg-amber-100",
     info: "bg-primary-100",
   };
@@ -184,7 +184,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                     item.type === "success"
                       ? "bg-secondary"
                       : item.type === "error"
-                      ? "bg-accent"
+                      ? "bg-red-600"
                       : item.type === "warning"
                       ? "bg-amber-500"
                       : "bg-primary-400"

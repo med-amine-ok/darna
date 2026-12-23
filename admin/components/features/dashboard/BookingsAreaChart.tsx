@@ -34,25 +34,25 @@ export default function BookingsAreaChart({ bookingsData, isRtl, locale }: Booki
         >
           <stop
             offset="0%"
-            stopColor="#0E6FAD"
+            stopColor="#4D5C31"
             stopOpacity={0.22}
           />
           <stop
             offset="100%"
-            stopColor="#0E6FAD"
+            stopColor="#4D5C31"
             stopOpacity={0}
           />
         </linearGradient>
       </defs>
       <CartesianGrid
         vertical={false}
-        stroke="#152C52"
+        stroke="#022450"
         strokeOpacity={0.06}
       />
       <XAxis
         dataKey="day"
         reversed={isRtl}
-        tick={{ fontSize: 12, fill: "#3A63A3" }}
+        tick={{ fontSize: 12, fill: "#365B91" }}
         axisLine={false}
         tickLine={false}
         tickMargin={8}
@@ -62,14 +62,14 @@ export default function BookingsAreaChart({ bookingsData, isRtl, locale }: Booki
         tickFormatter={(v: number) =>
           new Intl.NumberFormat(intlLocale(locale), { notation: "compact" }).format(v)
         }
-        tick={{ fontSize: 12, fill: "#3A63A3" }}
+        tick={{ fontSize: 12, fill: "#365B91" }}
         axisLine={false}
         tickLine={false}
         width={52}
       />
       <RechartsTooltip
         cursor={{
-          stroke: "#152C52",
+          stroke: "#022450",
           strokeOpacity: 0.18,
           strokeWidth: 1,
         }}
@@ -95,13 +95,13 @@ export default function BookingsAreaChart({ bookingsData, isRtl, locale }: Booki
       <Area
         type="monotone"
         dataKey="bookings"
-        stroke="#0E6FAD"
+        stroke="#4D5C31"
         strokeWidth={2}
         fillOpacity={1}
         fill="url(#bookingsGrad)"
         activeDot={{
           r: 5,
-          fill: "#0E6FAD",
+          fill: "#4D5C31",
           stroke: "#FFFFFF",
           strokeWidth: 2,
         }}

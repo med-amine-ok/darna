@@ -29,7 +29,7 @@ export default function ListingsMapView({ listings, onSelectListing }: ListingsM
     <div className="relative w-full h-[600px] rounded-3xl overflow-hidden border border-primary/[0.08] shadow-darna-card bg-darnaBg-400 flex flex-col md:flex-row text-start">
       {/* Map Interactive Canvas / Stylized View */}
       <div className="flex-1 relative bg-darnaBg-300 overflow-hidden p-6 flex flex-col justify-between">
-        <div className="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#2E3A2F_1px,transparent_1px)] [background-size:16px_16px]" />
+        <div className="absolute inset-0 opacity-15 pointer-events-none bg-[radial-gradient(#022450_1px,transparent_1px)] [background-size:16px_16px]" />
 
         {/* Top Floating Controls */}
         <div className="relative z-10 flex items-center justify-between gap-3 bg-white/90 backdrop-blur-md p-3 rounded-2xl border border-primary/[0.08] shadow-xs max-w-sm">

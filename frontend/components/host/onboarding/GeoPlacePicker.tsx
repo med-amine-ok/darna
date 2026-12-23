@@ -218,7 +218,7 @@ export default function GeoPlacePicker({
           {gpsMessage && (
             <p
               role={gpsMessage.tone === "error" ? "alert" : "status"}
-              className={gpsMessage.tone === "error" ? "text-meta font-medium text-accent-700" : "text-meta text-primary-600"}
+              className={gpsMessage.tone === "error" ? "text-meta font-medium text-red-700" : "text-meta text-primary-600"}
             >
               {gpsMessage.text}
             </p>

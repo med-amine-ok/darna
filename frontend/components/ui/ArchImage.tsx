@@ -31,7 +31,7 @@ export default function ArchImage({
   return (
     <div
       className={`relative ${className}`}
-      style={shadow ? { filter: "drop-shadow(0 18px 28px rgba(30,38,31,0.18)) drop-shadow(0 2px 4px rgba(30,38,31,0.08))" } : undefined}
+      style={shadow ? { filter: "drop-shadow(0 18px 28px rgba(1,25,58,0.18)) drop-shadow(0 2px 4px rgba(1,25,58,0.08))" } : undefined}
     >
       <div className="absolute inset-0 mask-arch bg-tertiary-200 overflow-hidden">
         <Image

@@ -7,7 +7,7 @@ import { toCardListing, toCardTrip } from "@/lib/server/card-dto";
 
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { localeAlternates, OG_LOCALE } from "@/lib/site";
+import { localeAlternates, OG_IMAGE, OG_LOCALE } from "@/lib/site";
 import HomeHero from "@/components/home/HomeHero";
 import ListingCarouselSection from "@/components/home/ListingCarouselSection";
 import ListingCard from "@/components/listing/ListingCard";
@@ -59,6 +59,7 @@ export async function generateMetadata(props: HomePageProps): Promise<Metadata> 
       description: t("meta.description"),
       locale: OG_LOCALE[locale] ?? "en_US",
       type: "website",
+      images: [OG_IMAGE],
     },
     // Filtered variations of the home feed are not separate pages for search engines.
     ...(isFiltered ? { robots: { index: false, follow: true } } : {}),

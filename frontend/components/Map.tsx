@@ -73,8 +73,8 @@ export default function Map({
               center={center as L.LatLngExpression}
               radius={850}
               pathOptions={{
-                color: "#0B57D0",
-                fillColor: "#0B57D0",
+                color: "#A15A28",
+                fillColor: "#A15A28",
                 fillOpacity: 0.2,
                 weight: 2,
                 dashArray: "6, 6",

@@ -347,7 +347,7 @@ export default function HostWalletWidget({ className = "", variant = "full" }: H
             <div className="max-h-80 overflow-auto rounded-2xl ring-1 ring-primary/[0.08]">
               <table className="w-full border-collapse text-meta">
                 <caption className="sr-only">{t("table.caption")}</caption>
-                <thead className="sticky top-0 bg-white text-primary-600 shadow-[0_1px_0_rgba(30,38,31,0.08)]">
+                <thead className="sticky top-0 bg-white text-primary-600 shadow-[0_1px_0_rgba(1,25,58,0.08)]">
                   <tr>
                     <th scope="col" className="px-3 py-2.5 text-start font-semibold">
                       {t("table.date")}

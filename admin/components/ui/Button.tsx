@@ -30,7 +30,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       "inline-flex items-center justify-center font-semibold rounded-xl transition-[background-color,box-shadow,color,transform] duration-fast ease-standard active:scale-[0.98] active:duration-micro focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer";
 
     // BLADUS kit (docs/design/ROLLOUT-GUIDE.md §2): ink solid primary, olive positive,
-    // white e1 tertiary, terracotta only for destructive/alert.
+    // white e1 tertiary, red only for destructive/alert.
     const variantStyles = {
       primary:
         "bg-primary-800 text-white hover:bg-primary-900 shadow-e1 shadow-highlight focus-visible:ring-primary-700",
@@ -41,9 +41,9 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ghost:
         "text-primary-800 hover:bg-primary/[0.06] active:bg-primary/10 focus-visible:ring-primary-700",
       danger:
-        "bg-accent-600 text-white hover:bg-accent-700 shadow-e1 focus-visible:ring-accent-600",
+        "bg-red-600 text-white hover:bg-red-700 shadow-e1 focus-visible:ring-red-600",
       dangerOutline:
-        "bg-white text-accent-700 ring-1 ring-inset ring-accent/40 hover:bg-accent-50 focus-visible:ring-accent-600",
+        "bg-white text-red-700 ring-1 ring-inset ring-red-600/40 hover:bg-red-50 focus-visible:ring-red-600",
     };
 
     const sizeStyles = {

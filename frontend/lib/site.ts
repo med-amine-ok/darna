@@ -15,3 +15,6 @@ export function localeAlternates(locale: string, path: string) {
 }
 
 export const OG_LOCALE: Record<string, string> = { en: "en_US", fr: "fr_FR", ar: "ar_DZ" };
+
+/** Branded share image. A page that sets its own `openGraph` replaces the layout one, so it must repeat this. */
+export const OG_IMAGE = { url: "/assets/og-logo.png", width: 1200, height: 630, alt: "BLADUS" };

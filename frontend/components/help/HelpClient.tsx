@@ -186,7 +186,7 @@ export default function HelpClient() {
         <div aria-hidden="true" className="texture-zellige-dark zellige-fade-edges pointer-events-none absolute inset-0 -z-10 opacity-70" />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(201,111,79,0.28),transparent_60%)]"
+          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(190,114,59,0.28),transparent_60%)]"
         />
         <div className="mx-auto max-w-2xl text-center">
           <div className="enter-up flex justify-center">

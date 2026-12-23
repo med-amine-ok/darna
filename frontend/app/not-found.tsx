@@ -2,8 +2,8 @@ import Link from "next/link";
 
 // Only reached for paths outside a locale prefix; localized 404s live in app/[locale]/not-found.tsx.
 // No providers or stylesheet here, so the copy is static and trilingual with inline palette styles.
-const ink = "#152C52";
-const muted = "#2A4C85";
+const ink = "#022450";
+const muted = "#1F4478";
 
 const linkStyle = {
   display: "inline-flex",
@@ -15,7 +15,7 @@ const linkStyle = {
   color: ink,
   fontWeight: 600,
   textDecoration: "none",
-  boxShadow: "0 0 0 1px rgba(30,38,31,0.05), 0 1px 2px rgba(30,38,31,0.05), 0 2px 6px rgba(30,38,31,0.05)",
+  boxShadow: "0 0 0 1px rgba(1,25,58,0.05), 0 1px 2px rgba(1,25,58,0.05), 0 2px 6px rgba(1,25,58,0.05)",
 } as const;
 
 export default function RootNotFound() {
@@ -32,14 +32,12 @@ export default function RootNotFound() {
           padding: 24,
           textAlign: "center",
           fontFamily: "system-ui, -apple-system, 'Segoe UI', sans-serif",
-          background: "#FFFFFF",
+          background: "#FDF9EE",
           color: ink,
         }}
       >
-        <svg width="72" height="88" viewBox="0 0 72 88" fill="none" aria-hidden="true" style={{ marginBottom: 20 }}>
-          <path d="M6 86V40C6 21 19 6 36 6s30 15 30 34v46" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
-          <path d="M18 86V44c0-11 8-20 18-20s18 9 18 20v42" stroke="#0B57D0" strokeWidth="2.5" strokeLinecap="round" />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/bladus-symbol.svg" alt="" width={88} height={88} style={{ display: "block", margin: "0 auto 20px" }} />
         <h1 style={{ fontFamily: "Georgia, 'Times New Roman', serif", fontWeight: 400, fontSize: 32, margin: "0 0 10px" }}>
           404: Page not found
         </h1>

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import type { Metadata } from "next";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import { localeAlternates, OG_LOCALE } from "@/lib/site";
+import { localeAlternates, OG_IMAGE, OG_LOCALE } from "@/lib/site";
 import { locales, Locale } from "@/i18n";
 import { getSessionUser } from "@/lib/server/session";
 import ToastContainerBar from "@/components/ToastContainerBar";
@@ -36,8 +36,9 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
       siteName: "BLADUS",
       locale: OG_LOCALE[locale] ?? "en_US",
       type: "website",
-      images: [{ url: "/assets/og-logo.png", width: 1200, height: 630, alt: "BLADUS" }],
+      images: [OG_IMAGE],
     },
+    twitter: { card: "summary_large_image" },
   };
 }
 
