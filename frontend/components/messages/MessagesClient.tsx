@@ -32,7 +32,6 @@ import {
   BrandSearchIcon,
   BrandSettingsIcon,
   BrandMoreIcon,
-  BrandPaperclipIcon,
   BrandSendIcon,
   BrandCheckIcon,
   BrandCheckDoubleIcon,
@@ -170,6 +169,8 @@ export default function MessagesClient({
   const freshKeys = useRef(new Set<string>());
   /** Distance from the bottom to restore after older messages were prepended. */
   const keepScroll = useRef<number | null>(null);
+  /** The newest message is in view: keep it there when the keyboard or the composer grows. */
+  const atBottom = useRef(true);
 
   const activeConversation = conversations.find((c) => c.id === activeId);
   const activeHref = subjectHref(activeConversation);
@@ -194,6 +195,40 @@ export default function MessagesClient({
     document.body.classList.toggle("mobile-thread-open", mobileShowThread);
     return () => document.body.classList.remove("mobile-thread-open");
   }, [mobileShowThread]);
+
+  // Phones: the keyboard covers the page without resizing it (100dvh ignores it), so the open
+  // thread follows the visual viewport: header at the top, composer right above the keyboard.
+  useLayoutEffect(() => {
+    const viewport = window.visualViewport;
+    if (!isPhone || !mobileShowThread || !viewport) return;
+    const root = document.documentElement;
+    const update = () => {
+      if (viewport.scale > 1.01) return; // pinch zoom, not a keyboard
+      root.style.setProperty("--thread-top", `${Math.max(0, viewport.offsetTop)}px`);
+      root.style.setProperty("--thread-height", `${viewport.height}px`);
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      root.style.removeProperty("--thread-top");
+      root.style.removeProperty("--thread-height");
+    };
+  }, [isPhone, mobileShowThread]);
+
+  // Keep the newest message visible when the message area shrinks (keyboard, longer draft).
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    atBottom.current = true;
+    const observer = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [activeId, isPhone, mobileShowThread]);
 
   // Autosize the composer (up to ~6 lines, then it scrolls).
   useLayoutEffect(() => {
@@ -862,7 +897,9 @@ export default function MessagesClient({
           animate="show"
           aria-label={activeConversation ? t("threadLabel", { name: otherName(activeConversation) }) : undefined}
           className={cn(
-            "h-full min-w-0 flex-1 flex-col overflow-hidden bg-darnaBg/60",
+            "h-full min-w-0 flex-1 flex-col overflow-hidden bg-darnaBg md:bg-darnaBg/60",
+            // Phones: pinned to the visible part of the screen (above the keyboard, see --thread-*).
+            "max-md:fixed max-md:inset-x-0 max-md:top-[var(--thread-top,0px)] max-md:z-header max-md:h-[var(--thread-height,100dvh)]",
             !mobileShowThread ? "hidden md:flex" : "flex"
           )}
         >
@@ -951,6 +988,10 @@ export default function MessagesClient({
               {/* Message stream */}
               <div
                 ref={scrollerRef}
+                onScroll={(e) => {
+                  const el = e.currentTarget;
+                  atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+                }}
                 className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-5 sm:px-8"
                 role="log"
                 aria-live="polite"
@@ -1077,12 +1118,6 @@ export default function MessagesClient({
                   onSubmit={handleSendMessage}
                   className="mx-auto flex max-w-3xl items-end gap-1.5 rounded-[1.625rem] bg-white p-1.5 shadow-e2 ring-1 ring-transparent transition-shadow duration-fast ease-standard focus-within:ring-2 focus-within:ring-accent-600/70"
                 >
-                  <IconButton
-                    label={t("attach")}
-                    icon={<BrandPaperclipIcon size={19} />}
-                    onClick={() => toast.info(t("attachSimulated"))}
-                  />
-
                   <label htmlFor={composerId} className="sr-only">
                     {t("messageLabel", { name: otherName(activeConversation) })}
                   </label>
@@ -1095,9 +1130,10 @@ export default function MessagesClient({
                     onChange={(e) => setNewMessageText(e.target.value)}
                     onKeyDown={handleKeyDown}
                     rows={1}
+                    enterKeyHint="send"
                     placeholder={t("typeMessage")}
                     aria-describedby={`${composerId}-hint`}
-                    className="max-h-[168px] min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 text-base leading-6 text-primary-900 placeholder:text-primary-400 !border-0 !shadow-none !outline-none focus:!shadow-none focus-visible:!outline-none sm:text-body"
+                    className="max-h-[168px] min-h-11 min-w-0 flex-1 resize-none bg-transparent pe-1 ps-4 py-2.5 text-base leading-6 text-primary-900 placeholder:text-primary-400 !border-0 !shadow-none !outline-none focus:!shadow-none focus-visible:!outline-none sm:text-body"
                   />
                   <span id={`${composerId}-hint`} className="sr-only">
                     {t("composerHint")}
@@ -1106,6 +1142,8 @@ export default function MessagesClient({
                   <m.button
                     type="submit"
                     disabled={!canSend}
+                    // Keep the focus in the field, so the phone keyboard stays open after sending.
+                    onMouseDown={(e) => e.preventDefault()}
                     aria-label={t("send")}
                     title={t("send")}
                     animate={{ scale: canSend || isSending ? 1 : 0.9 }}

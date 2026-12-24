@@ -398,6 +398,12 @@ html:not(.reveal-ready) .reveal-bar {
   body.mobile-thread-open header[data-site-header] {
     display: none !important;
   }
+  /* The page behind an open conversation never scrolls; only its messages do. */
+  html:has(body.mobile-thread-open),
+  body.mobile-thread-open {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 }
 
 /* Focus styles */
