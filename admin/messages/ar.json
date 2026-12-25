@@ -196,7 +196,7 @@
       "moderation": "ابحث عن مقدّم خدمة",
       "default": "ابحث في كل شيء"
     },
-    "markAllRead": "تعليم الكل كمقروء",
+    "markAllRead": "تحديد الكل كمقروء",
     "unread": "غير مقروء",
     "accountMenu": "{name}، قائمة الحساب",
     "adminFallback": "المسؤول",
@@ -1691,7 +1691,8 @@
       "EXPORT_DOWNLOAD": "تنزيل ملف تصدير",
       "ADMIN_REQUEST": "تغيير آخر",
       "CONVERSATION_VIEW": "فتح محادثة خاصة",
-      "SUPPORT_MESSAGE_SEND": "إرسال رسالة"
+      "SUPPORT_MESSAGE_SEND": "إرسال رسالة",
+      "NOTIFICATION_SEND": "إرسال إشعار"
     }
   },
   "settings": {
@@ -2159,15 +2160,12 @@
     },
     "notifications": {
       "colDate": "التاريخ والوقت",
-      "colTitle": "عنوان الإشعار",
-      "colChannel": "القناة",
+      "colTitle": "الإشعار",
       "colRecipients": "المستلمون",
-      "colStatus": "الحالة",
-      "channelEmailInApp": "بريد إلكتروني + داخل التطبيق",
-      "channelBroadcast": "بث داخل التطبيق",
-      "recipientHost": "{name} (مضيف)",
-      "allProviders": "جميع مقدّمي الخدمات ({count})",
-      "delivered": "تم التسليم"
+      "colSentBy": "المرسل",
+      "reached": "{count, plural, zero {لا أحد} one {شخص واحد} two {شخصان} few {# أشخاص} many {# شخصًا} other {# شخص}}",
+      "none": "لم يُرسل أي إشعار بعد",
+      "noneHint": "ستظهر هنا الإشعارات التي ترسلها."
     },
     "templates": {
       "languages": "FR / EN / AR",
@@ -2179,9 +2177,9 @@
       "docsBody": "«مرحبًا {hostName}، ملفك يحتاج إلى تحديث: {reasonText}. يرجى رفع الوثيقة المطلوبة.»"
     },
     "broadcast": {
-      "title": "بث إشعار",
-      "description": "إرسال إشعار فوري أو عبر البريد الإلكتروني إلى المستخدمين أو مقدّمي الخدمات.",
-      "target": "الفئة المستهدفة",
+      "title": "إرسال إشعار",
+      "description": "يظهر ضمن إشعارات حساب BLADUS لكل شخص. لا يُرسل بالبريد الإلكتروني ولا برسالة SMS.",
+      "target": "المستلمون",
       "targetAllUsers": "جميع المستخدمين",
       "targetAllProviders": "جميع مقدّمي الخدمات",
       "targetHomeHosts": "مضيفو الإقامات فقط",
@@ -2190,8 +2188,16 @@
       "notifTitlePlaceholder": "مثال: صيانة مبرمجة للمنصة",
       "message": "الرسالة",
       "messagePlaceholder": "محتوى الإشعار...",
-      "submit": "إرسال الإشعار",
-      "sent": "تم بث الإشعار إلى المستلمين"
+      "submit": "{count, plural, zero {إرسال} one {إرسال إلى شخص واحد} two {إرسال إلى شخصين} few {إرسال إلى # أشخاص} many {إرسال إلى # شخصًا} other {إرسال إلى # شخص}}",
+      "sent": "{count, plural, zero {لم يُرسل الإشعار} one {أُرسل الإشعار إلى شخص واحد} two {أُرسل الإشعار إلى شخصين} few {أُرسل الإشعار إلى # أشخاص} many {أُرسل الإشعار إلى # شخصًا} other {أُرسل الإشعار إلى # شخص}}",
+      "targetPerson": "شخص واحد",
+      "targetMe": "أنا فقط (تجربة)",
+      "person": "الشخص",
+      "changePerson": "تغيير",
+      "limit": "{used}/{max}",
+      "failed": "لم يُرسل الإشعار",
+      "countsFailed": "تعذر تحميل المجموعات.",
+      "cannotUndo": "لا يمكن سحب الإشعار بعد إرساله."
     },
     "host": "مضيف",
     "traveler": "مسافر",

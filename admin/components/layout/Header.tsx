@@ -18,6 +18,8 @@ import { LocaleSwitcher } from "./LocaleSwitcher";
 import { Avatar } from "@/components/ui/Avatar";
 import type { AdminSessionValue } from "@/components/auth/AdminSessionProvider";
 import { logoutAction } from "@/lib/actions/auth";
+import { useMyNotifications } from "@/hooks/useMyNotifications";
+import { formatDateTime } from "@/lib/utils/format";
 import { canAccessPath } from "@/lib/route-permissions";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 
@@ -112,9 +114,10 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  // The bell shows what really waits for staff: open moderation cases
-  // (the same count as the sidebar badge, from GET /admin/moderation/counts).
-  const unreadCount = approvalsCount > 0 ? approvalsCount : 0;
+  // The bell shows what waits for this admin: open moderation cases (the same
+  // count as the sidebar badge) and the notifications sent to their account.
+  const mine = useMyNotifications(isNotificationsOpen);
+  const unreadCount = Math.max(0, approvalsCount) + mine.unreadCount;
 
   const placeholderKey =
     SEARCH_PLACEHOLDER_KEYS.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "default";
@@ -229,9 +232,18 @@ export const Header: React.FC<HeaderProps> = ({
                 <h2 id={notificationsTitleId} className="text-sm font-semibold text-primary-900">
                   {tUi("notifications")}
                 </h2>
+                {mine.unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={mine.markAllRead}
+                    className="text-[11px] font-semibold text-primary-700 underline underline-offset-2 hover:text-primary-900 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                  >
+                    {tHeader("markAllRead")}
+                  </button>
+                )}
               </div>
               <ul className="space-y-2 mt-2 max-h-72 overflow-y-auto">
-                {approvalsCount > 0 ? (
+                {approvalsCount > 0 && (
                   <li className="relative p-2.5 ps-4 rounded-xl text-xs bg-darnaBg-100 text-primary-800">
                     <span aria-hidden="true" className="absolute start-1.5 top-4 w-1.5 h-1.5 rounded-full bg-accent-500" />
                     <Link href="/approvals" onClick={closePopover} className="block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600">
@@ -241,7 +253,22 @@ export const Header: React.FC<HeaderProps> = ({
                       <p className="text-xs text-primary-600 mt-0.5">{tHeader("reviewQueueBody")}</p>
                     </Link>
                   </li>
-                ) : (
+                )}
+                {mine.items.map((item) => (
+                  <li key={item.id} className={`relative p-2.5 ps-4 rounded-xl text-xs text-primary-800 ${item.read_at ? "" : "bg-darnaBg-100"}`}>
+                    {!item.read_at && (
+                      <span className="absolute start-1.5 top-4 w-1.5 h-1.5 rounded-full bg-accent-500">
+                        <span className="sr-only">{tHeader("unread")}</span>
+                      </span>
+                    )}
+                    <span dir="auto" className="block font-semibold text-primary-900 break-words">{item.title}</span>
+                    <p dir="auto" className="text-xs text-primary-600 mt-0.5 whitespace-pre-wrap break-words">{item.body}</p>
+                    <time dateTime={item.created_at} className="block text-[11px] text-primary-500 mt-1">
+                      {formatDateTime(item.created_at, locale)}
+                    </time>
+                  </li>
+                ))}
+                {approvalsCount <= 0 && mine.items.length === 0 && (
                   <li className="p-2.5 text-xs text-primary-600">{tHeader("noNotifications")}</li>
                 )}
               </ul>

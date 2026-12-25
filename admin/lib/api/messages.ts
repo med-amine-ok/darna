@@ -55,3 +55,44 @@ export interface MessageRange {
   after?: string;
   before?: string;
 }
+
+/** Groups a notification can go to, with the number of people in each. */
+export const NOTIFICATION_GROUPS = ["all_users", "all_providers", "home_hosts", "agencies"] as const;
+export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
+export const NOTIFICATION_AUDIENCES = [...NOTIFICATION_GROUPS, "person", "me"] as const;
+export type NotificationAudience = (typeof NOTIFICATION_AUDIENCES)[number];
+
+export interface NotificationInput {
+  /** Made by the screen: the same id is never sent twice. */
+  id: string;
+  audience: NotificationAudience;
+  user_id: string | null;
+  title: string;
+  body: string;
+}
+
+/** A notification an admin sent. */
+export interface SentNotification {
+  id: string;
+  sent_at: string;
+  title: string;
+  body: string;
+  audience: NotificationAudience;
+  recipients: number;
+  person_name: string | null;
+  sent_by: string;
+}
+
+/** A notification received by the signed-in admin (GET /me/notifications). */
+export interface MyNotification {
+  id: string;
+  title: string;
+  body: string;
+  read_at: string | null;
+  created_at: string;
+}
+
+export interface MyNotifications {
+  results: MyNotification[];
+  unread_count: number;
+}

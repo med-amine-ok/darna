@@ -19,4 +19,8 @@ urlpatterns = [
     path("admin/messages/contacts", staff_views.StaffContactListView.as_view(), name="admin-messages-contacts"),
     path("admin/messages/contacts/<uuid:user_id>", staff_views.StaffContactThreadView.as_view(),
          name="admin-messages-contact"),
+    path("admin/messages/notifications", staff_views.StaffAnnouncementListView.as_view(),
+         name="admin-messages-notifications"),
+    path("admin/messages/notifications/audiences", staff_views.StaffAudienceView.as_view(),
+         name="admin-messages-audiences"),
 ]

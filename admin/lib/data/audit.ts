@@ -106,7 +106,7 @@ const ENTITY_OBJECT_TYPES: Record<AuditEntry["entityType"], string[]> = {
   auth: ["staff_session", "sessiontoken", "mfaauthenticator"],
   export: ["exportjob"],
   team: ["staffprofile", "staff_profile"],
-  message: ["conversation"],
+  message: ["conversation", "notification"],
 };
 
 function entityTypeOf(objectType: string): AuditEntry["entityType"] {

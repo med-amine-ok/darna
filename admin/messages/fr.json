@@ -1691,7 +1691,8 @@
       "EXPORT_DOWNLOAD": "Export téléchargé",
       "ADMIN_REQUEST": "Autre modification",
       "CONVERSATION_VIEW": "Conversation privée consultée",
-      "SUPPORT_MESSAGE_SEND": "Message envoyé"
+      "SUPPORT_MESSAGE_SEND": "Message envoyé",
+      "NOTIFICATION_SEND": "Notification envoyée"
     }
   },
   "settings": {
@@ -2158,16 +2159,13 @@
       "moreInfoText": "Merci de nous fournir un justificatif de domicile récent."
     },
     "notifications": {
-      "colDate": "Date & heure",
-      "colTitle": "Titre de la notification",
-      "colChannel": "Canal",
+      "colDate": "Date et heure",
+      "colTitle": "Notification",
       "colRecipients": "Destinataires",
-      "colStatus": "Statut",
-      "channelEmailInApp": "Email + in-app",
-      "channelBroadcast": "Diffusion in-app",
-      "recipientHost": "{name} (hôte)",
-      "allProviders": "Tous les prestataires ({count})",
-      "delivered": "Délivrée"
+      "colSentBy": "Envoyée par",
+      "reached": "{count, plural, one {# personne} other {# personnes}}",
+      "none": "Aucune notification envoyée",
+      "noneHint": "Celles que vous envoyez apparaîtront ici."
     },
     "templates": {
       "languages": "FR / EN / AR",
@@ -2179,9 +2177,9 @@
       "docsBody": "« Bonjour {hostName}, votre dossier nécessite une mise à jour : {reasonText}. Merci de déposer le document requis. »"
     },
     "broadcast": {
-      "title": "Diffuser une notification",
-      "description": "Envoyer une notification push ou email ciblée aux utilisateurs ou prestataires.",
-      "target": "Cible des destinataires",
+      "title": "Envoyer une notification",
+      "description": "Elle apparaît dans les notifications du compte BLADUS de chaque personne. Elle n'est pas envoyée par email ni par SMS.",
+      "target": "Destinataires",
       "targetAllUsers": "Tous les utilisateurs",
       "targetAllProviders": "Tous les prestataires",
       "targetHomeHosts": "Hôtes hébergements uniquement",
@@ -2190,8 +2188,16 @@
       "notifTitlePlaceholder": "ex : Maintenance planifiée de la plateforme",
       "message": "Message",
       "messagePlaceholder": "Contenu de la notification...",
-      "submit": "Envoyer la notification",
-      "sent": "Notification diffusée aux destinataires"
+      "submit": "{count, plural, one {Envoyer à # personne} other {Envoyer à # personnes}}",
+      "sent": "{count, plural, one {Notification envoyée à # personne} other {Notification envoyée à # personnes}}",
+      "targetPerson": "Une seule personne",
+      "targetMe": "Moi uniquement (test)",
+      "person": "Personne",
+      "changePerson": "Changer",
+      "limit": "{used}/{max}",
+      "failed": "La notification n'a pas été envoyée",
+      "countsFailed": "Les groupes n'ont pas pu être chargés.",
+      "cannotUndo": "Une notification envoyée ne peut pas être annulée."
     },
     "host": "Hôte",
     "traveler": "Voyageur",

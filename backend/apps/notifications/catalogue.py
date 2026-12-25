@@ -122,6 +122,8 @@ KINDS: dict[str, Kind] = {
         "The BLADUS team sent you a message.", "L'équipe BLADUS vous a envoyé un message.",
         "أرسل لك فريق BLADUS رسالة.", email=False,
     ),
+    # Written by an admin, shown as typed in every language (in-app only)
+    "announcement": _k("{title}", "{title}", "{title}", "{body}", "{body}", "{body}", email=False),
     # Host verification and listings (BR-HST-02, BR-LST-02)
     "verification.approved": _k(
         "Host account approved", "Compte hôte approuvé", "تمت الموافقة على حساب المضيف",

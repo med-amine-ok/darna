@@ -1691,7 +1691,8 @@
       "EXPORT_DOWNLOAD": "Downloaded an export",
       "ADMIN_REQUEST": "Other change",
       "CONVERSATION_VIEW": "Opened a private conversation",
-      "SUPPORT_MESSAGE_SEND": "Sent a message"
+      "SUPPORT_MESSAGE_SEND": "Sent a message",
+      "NOTIFICATION_SEND": "Sent a notification"
     }
   },
   "settings": {
@@ -2159,15 +2160,12 @@
     },
     "notifications": {
       "colDate": "Date & time",
-      "colTitle": "Notification title",
-      "colChannel": "Channel",
+      "colTitle": "Notification",
       "colRecipients": "Recipients",
-      "colStatus": "Status",
-      "channelEmailInApp": "Email + in-app",
-      "channelBroadcast": "In-app broadcast",
-      "recipientHost": "{name} (host)",
-      "allProviders": "All providers ({count})",
-      "delivered": "Delivered"
+      "colSentBy": "Sent by",
+      "reached": "{count, plural, one {# person} other {# people}}",
+      "none": "No notification sent yet",
+      "noneHint": "The ones you send will appear here."
     },
     "templates": {
       "languages": "FR / EN / AR",
@@ -2179,8 +2177,8 @@
       "docsBody": "“Hello {hostName}, your file needs an update: {reasonText}. Please upload the required document.”"
     },
     "broadcast": {
-      "title": "Broadcast a notification",
-      "description": "Send a targeted push or email notification to users or providers.",
+      "title": "Send a notification",
+      "description": "It appears in the notifications of each person's BLADUS account. It is not sent by email or SMS.",
       "target": "Recipients",
       "targetAllUsers": "All users",
       "targetAllProviders": "All providers",
@@ -2190,8 +2188,16 @@
       "notifTitlePlaceholder": "e.g. Scheduled platform maintenance",
       "message": "Message",
       "messagePlaceholder": "Notification content...",
-      "submit": "Send notification",
-      "sent": "Notification broadcast to recipients"
+      "submit": "{count, plural, one {Send to # person} other {Send to # people}}",
+      "sent": "{count, plural, one {Notification sent to # person} other {Notification sent to # people}}",
+      "targetPerson": "One person",
+      "targetMe": "Only me (test)",
+      "person": "Person",
+      "changePerson": "Change",
+      "limit": "{used}/{max}",
+      "failed": "The notification was not sent",
+      "countsFailed": "The groups could not be loaded.",
+      "cannotUndo": "A sent notification cannot be taken back."
     },
     "host": "Host",
     "traveler": "Traveler",

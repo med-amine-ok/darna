@@ -6,7 +6,9 @@ Messages page of the admin panel (thin layer: rules live in ``staff.py``).
 - ``GET /admin/messages/conversations/{id}``: the messages of one thread (audited);
 - ``GET /admin/messages/contacts``: everyone BLADUS can write to;
 - ``GET`` and ``POST /admin/messages/contacts/{user_id}``: the thread between BLADUS and one person;
-- ``GET /admin/messages/unread``: messages waiting for BLADUS.
+- ``GET /admin/messages/unread``: messages waiting for BLADUS;
+- ``GET`` and ``POST /admin/messages/notifications``: notifications sent by admins (``announcements.py``);
+- ``GET /admin/messages/notifications/audiences``: how many people each group reaches.
 
 They need ``users.view``, like the pages that show the same people.
 """
@@ -21,7 +23,7 @@ from apps.accounts.views import client_ip
 from apps.core.pagination import PageNumberPagination
 from apps.notifications.cursor import read_limit
 
-from . import selectors, services, staff
+from . import announcements, selectors, services, staff
 from .serializers import MessageCreateSerializer
 
 SEARCH_PARAMETERS = [
@@ -232,3 +234,71 @@ class StaffUnreadView(_StaffMessagesView):
     def get(self, request):
         """Messages to BLADUS that no admin has read."""
         return Response({"unread": staff.unread_total()})
+
+
+class AnnouncementCreateSerializer(serializers.Serializer):
+    """A notification to send. ``id`` is made by the caller, so a retry never sends twice."""
+
+    id = serializers.UUIDField()
+    audience = serializers.ChoiceField(choices=announcements.AUDIENCES)
+    user_id = serializers.UUIDField(required=False, allow_null=True, help_text="Needed for the audience person.")
+    title = serializers.CharField(max_length=120)
+    body = serializers.CharField(max_length=1000)
+
+    def validate(self, attrs):
+        """One person must be named."""
+        if attrs["audience"] == announcements.PERSON and not attrs.get("user_id"):
+            raise serializers.ValidationError({"user_id": ["Choose a person."]})
+        return attrs
+
+
+class AnnouncementSerializer(serializers.Serializer):
+    """A sent notification."""
+
+    id = serializers.CharField()
+    sent_at = serializers.DateTimeField()
+    title = serializers.CharField()
+    body = serializers.CharField()
+    audience = serializers.CharField()
+    recipients = serializers.IntegerField()
+    person_name = serializers.CharField(allow_null=True)
+    sent_by = serializers.CharField()
+
+
+class StaffAnnouncementListView(_StaffMessagesView):
+    """``GET`` and ``POST /admin/messages/notifications``."""
+
+    def get_throttles(self):
+        """Count only sends against the ``messages`` limit."""
+        self.throttle_scope = "messages" if self.request.method == "POST" else None
+        return super().get_throttles()
+
+    @extend_schema(operation_id="adminListSentNotifications", tags=["messaging"],
+                   parameters=[OpenApiParameter("page", int), OpenApiParameter("page_size", int)],
+                   responses=_page_schema("StaffAnnouncementPage", AnnouncementSerializer))
+    def get(self, request):
+        """Notifications sent by admins, newest first."""
+        return _page(request, announcements.sent(), announcements.sent_bodies)
+
+    @extend_schema(operation_id="adminSendNotification", request=AnnouncementCreateSerializer,
+                   responses={201: AnnouncementSerializer}, tags=["messaging"])
+    def post(self, request):
+        """Send an in-app notification to a group, to one person or to the caller."""
+        data = AnnouncementCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        values = data.validated_data
+        event = announcements.send(admin=request.user, send_id=values["id"], audience=values["audience"],
+                                   title=values["title"], body=values["body"], user_id=values.get("user_id"),
+                                   ip=client_ip(request))
+        return Response(announcements.sent_bodies([event])[0], status=status.HTTP_201_CREATED)
+
+
+class StaffAudienceView(_StaffMessagesView):
+    """``GET /admin/messages/notifications/audiences``."""
+
+    @extend_schema(operation_id="adminNotificationAudiences", tags=["messaging"],
+                   responses=inline_serializer(name="StaffAudiences", fields={
+                       audience: serializers.IntegerField() for audience in announcements.GROUPS}))
+    def get(self, request):
+        """Number of people in each group."""
+        return Response(announcements.audience_counts())

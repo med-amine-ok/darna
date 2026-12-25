@@ -5,7 +5,8 @@ Services write precise audit rows (``LISTING_APPROVE`` with before and after).
 When a request on a staff session changed something and no service wrote a
 row, this middleware adds a generic ``ADMIN_REQUEST`` row with the method and
 the path, so a new endpoint whose author forgot the audit call still shows up.
-Reads and refused requests are not recorded.
+Reads and refused requests are not recorded, nor is an admin marking their own
+notifications as read.
 """
 
 import logging
@@ -15,6 +16,8 @@ from . import services
 logger = logging.getLogger("bladus.audit")
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# Route names that change nothing but the admin's own reading state.
+NOT_RECORDED = frozenset({"me-notifications-read-all", "me-notification-read"})
 
 
 class StaffActivityMiddleware:
@@ -45,6 +48,8 @@ class StaffActivityMiddleware:
         if getattr(session, "scope", None) != SessionScope.STAFF:
             return
         match = request.resolver_match
+        if match and match.url_name in NOT_RECORDED:
+            return
         object_id = next((str(value) for value in (match.kwargs if match else {}).values()), "")
         try:
             services.record(

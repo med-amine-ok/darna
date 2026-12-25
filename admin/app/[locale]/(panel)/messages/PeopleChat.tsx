@@ -256,7 +256,7 @@ function Chat(props: {
           </label>
           <textarea
             id="inbox-reply"
-            dir="auto"
+            dir={text ? "auto" : undefined}
             rows={2}
             maxLength={MAX_LENGTH}
             placeholder={t("replyPlaceholder")}

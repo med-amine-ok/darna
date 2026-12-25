@@ -8,7 +8,11 @@ import type {
   MessagePage,
   MessageProfile,
   MessageRange,
+  MyNotifications,
+  NotificationGroup,
+  NotificationInput,
   ProfileThread,
+  SentNotification,
   StaffMessage,
 } from "@/lib/api/messages";
 
@@ -72,3 +76,26 @@ export const getUnreadMessagesCount = cache(async (): Promise<number> => {
     return 0;
   }
 });
+
+/** Notifications sent by admins, newest first. */
+export function listSentNotifications(page: number) {
+  return fetchPage<SentNotification, SentNotification>("/admin/messages/notifications", same, { page, pageSize: PAGE_SIZE });
+}
+
+export function getNotificationAudiences() {
+  return api<Record<NotificationGroup, number>>("/admin/messages/notifications/audiences");
+}
+
+export function sendNotification(input: NotificationInput): Promise<SentNotification> {
+  return write(() => api<SentNotification>("/admin/messages/notifications", { method: "POST", body: { ...input } }));
+}
+
+/** The signed-in admin's own notifications (bell of the header). */
+export async function getMyNotifications(): Promise<MyNotifications> {
+  const { results, unread_count } = await api<MyNotifications>("/me/notifications", { query: { limit: 10 } });
+  return { results, unread_count };
+}
+
+export async function markMyNotificationsRead(): Promise<void> {
+  await write(() => api("/me/notifications/read-all", { method: "POST" }));
+}

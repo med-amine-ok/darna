@@ -1,8 +1,8 @@
 "use server";
 
 import * as data from "@/lib/data/messages";
-import type { MessageRange } from "@/lib/api/messages";
-import { InvalidInputError, id, num, obj, runAction, str } from "@/lib/auth/run-action";
+import { NOTIFICATION_AUDIENCES, type MessageRange, type NotificationInput } from "@/lib/api/messages";
+import { InvalidInputError, id, num, obj, oneOf, runAction, str } from "@/lib/auth/run-action";
 
 const pageOf = (value: unknown) => Math.max(1, Math.floor(num(value, "page")));
 
@@ -46,4 +46,41 @@ export async function sendToContact(userId: string, body: string, clientMessageI
     if (!text) throw new InvalidInputError("Missing message");
     return data.sendToContact(id(userId), text, str(clientMessageId, "clientMessageId", 64));
   });
+}
+
+/** Notifications sent by admins. */
+export async function listSentNotifications(page: number) {
+  return runAction("users.view", () => data.listSentNotifications(pageOf(page)));
+}
+
+/** How many people each group reaches. */
+export async function getNotificationAudiences() {
+  return runAction("users.view", () => data.getNotificationAudiences());
+}
+
+/** Send an in-app notification. The same id is never sent twice. */
+export async function sendNotification(input: NotificationInput) {
+  return runAction("users.view", () => {
+    const value = obj<NotificationInput>(input, "notification");
+    const audience = oneOf(value.audience, NOTIFICATION_AUDIENCES, "audience");
+    const title = str(value.title, "title", 120).trim();
+    const body = str(value.body, "message", 1000).trim();
+    if (!title || !body) throw new InvalidInputError("Missing title or message");
+    return data.sendNotification({
+      id: id(value.id),
+      audience,
+      user_id: audience === "person" ? id(value.user_id, "person") : null,
+      title,
+      body,
+    });
+  });
+}
+
+/** The signed-in admin's own notifications. */
+export async function getMyNotifications() {
+  return runAction(null, () => data.getMyNotifications());
+}
+
+export async function markMyNotificationsRead() {
+  return runAction(null, () => data.markMyNotificationsRead());
 }
