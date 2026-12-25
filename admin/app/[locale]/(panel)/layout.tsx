@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth/current-admin";
 import { getApprovalsCount } from "@/lib/data/approvals";
+import { getUnreadMessagesCount } from "@/lib/data/messages";
 import { locales, defaultLocale, type Locale } from "@/i18n";
 import AdminLayoutClient from "@/components/layout/AdminLayoutClient";
 import { SessionUnavailableView } from "@/components/auth/SessionUnavailableView";
@@ -34,10 +35,13 @@ export default async function PanelLayout(
   }
   const admin = session.admin;
 
-  const approvalsCount = admin.permissions.includes("hosts.view") ? await getApprovalsCount() : 0;
+  const [approvalsCount, unreadMessagesCount] = await Promise.all([
+    admin.permissions.includes("hosts.view") ? getApprovalsCount() : 0,
+    admin.permissions.includes("users.view") ? getUnreadMessagesCount() : 0,
+  ]);
 
   return (
-    <AdminLayoutClient currentAdmin={admin} approvalsCount={approvalsCount}>
+    <AdminLayoutClient currentAdmin={admin} approvalsCount={approvalsCount} unreadMessagesCount={unreadMessagesCount}>
       {children}
     </AdminLayoutClient>
   );

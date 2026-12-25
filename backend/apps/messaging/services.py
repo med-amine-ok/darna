@@ -97,8 +97,10 @@ def contacts_unlocked(conversation: Conversation) -> bool:
 
     A booking thread unlocks when its booking is confirmed or completed; an
     inquiry unlocks when the guest has any confirmed or completed booking
-    with the same host account.
+    with the same host account. Nothing is hidden between a person and BLADUS.
     """
+    if conversation.kind == ConversationKind.SUPPORT:
+        return True
     if conversation.booking_id and conversation.booking.status in UNLOCKING_STATUSES:
         return True
     if not (conversation.guest_id and conversation.host_account_id):
@@ -276,7 +278,7 @@ def send_message(*, user, conversation: Conversation, role: str, body: str,
                          after={"contact_attempts": conversation.contact_attempts})
     conversation.save(update_fields=fields)
     me = participant(conversation, user, role)
-    _move_pointer(me, message.id)
+    move_pointer(me, message.id)
     _notify_other_side(conversation, user, role)
     return message, True
 
@@ -293,11 +295,15 @@ def _notify_other_side(conversation: Conversation, sender, role: str) -> None:
     title = (conversation.booking.title if conversation.booking_id else
              conversation.listing.title if conversation.listing_id else
              conversation.trip.title if conversation.trip_id else "")
+    link = f"/messages/{conversation.id}"
+    if role == ParticipantRole.STAFF:
+        notify_many(people, "message.support", link=link)
+        return
     notify_many(people, "message.received", params={"sender_name": sender.display_name, "title": title},
-                link=f"/messages/{conversation.id}")
+                link=link)
 
 
-def _move_pointer(row: ConversationParticipant, message_id) -> None:
+def move_pointer(row: ConversationParticipant, message_id) -> None:
     """Move a read pointer forward only (MSG-03)."""
     if row.last_read_message_id is None or message_id > row.last_read_message_id:
         row.last_read_message_id = message_id
@@ -319,5 +325,5 @@ def mark_read(*, user, conversation: Conversation, role: str, last_read_message_
         raise DomainError("Unknown message.", code="unknown_message", status_code=422)
     row = ConversationParticipant.objects.select_for_update().filter(
         pk=participant(conversation, user, role).pk).first()
-    _move_pointer(row, message_id)
+    move_pointer(row, message_id)
 

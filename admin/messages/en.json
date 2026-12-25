@@ -1522,7 +1522,8 @@
       "payout": "Payouts",
       "team": "Staff team",
       "auth": "Sign-in / sign-out",
-      "export": "Data exports"
+      "export": "Data exports",
+      "message": "Conversations"
     },
     "empty": "No audit entries match these filters.",
     "viewDiffFor": "View changes for {action} on {id}",
@@ -1688,7 +1689,9 @@
       "DSR_COMPLETE": "Completed a data request",
       "EXPORT_CREATE": "Exported data",
       "EXPORT_DOWNLOAD": "Downloaded an export",
-      "ADMIN_REQUEST": "Other change"
+      "ADMIN_REQUEST": "Other change",
+      "CONVERSATION_VIEW": "Opened a private conversation",
+      "SUPPORT_MESSAGE_SEND": "Sent a message"
     }
   },
   "settings": {
@@ -2133,35 +2136,20 @@
   },
   "inbox": {
     "title": "Messaging & communications",
-    "subtitle": "Manage conversations with users, automatic notifications and multilingual templates.",
+    "subtitle": "See who each profile chats with, and write to any guest or host as BLADUS.",
     "sendNotification": "Send a notification",
-    "kpi": {
-      "conversations": "Active conversations",
-      "unread": "Unread messages",
-      "notificationsSent": "Notifications sent",
-      "templates": "Configured templates"
-    },
     "tabs": {
-      "conversations": "Conversations",
+      "profiles": "Chats by profile",
+      "chat": "Chat with anyone",
       "notifications": "Sent notifications",
       "templates": "Message templates (3 languages)"
     },
-    "roles": {
-      "individualHost": "Individual host · {place}",
-      "travelAgency": "Travel agency · {place}",
-      "traveler": "Traveler"
-    },
-    "searchLabel": "Search conversations",
-    "searchPlaceholder": "Search conversations",
-    "threadsLabel": "Conversations",
     "unread": "{count, plural, one {# unread message} other {# unread messages}}",
     "viewProfile": "View profile",
-    "profileOpened": "User profile opened",
     "messagesLabel": "Messages with {name}",
     "replyLabel": "Reply to {name}",
     "replyPlaceholder": "Write your message to the user...",
     "send": "Send message",
-    "sent": "Message sent",
     "quickReplies": "Quick replies:",
     "quick": {
       "validatedLabel": "Validation OK",
@@ -2204,7 +2192,37 @@
       "messagePlaceholder": "Notification content...",
       "submit": "Send notification",
       "sent": "Notification broadcast to recipients"
-    }
+    },
+    "host": "Host",
+    "traveler": "Traveler",
+    "searchPeople": "Search by name, email or phone",
+    "profilesLabel": "Profiles with chats",
+    "peopleLabel": "Guests and hosts",
+    "chatCount": "{count, plural, one {# chat} other {# chats}}",
+    "noProfiles": "Nobody has chatted yet.",
+    "noPeople": "No guests or hosts yet.",
+    "noMatch": "Nobody matches this search.",
+    "chooseProfile": "Choose a profile to see who they chat with",
+    "chooseThread": "Choose a conversation to read it",
+    "allProfiles": "All profiles",
+    "threadsOf": "Conversations of {name}",
+    "noThreads": "No conversations.",
+    "deletedAccount": "Deleted account",
+    "flagged": "Shared contact details several times before a booking",
+    "messagesBetween": "Messages between {name} and {other}",
+    "readOnly": "Read only. Opening a conversation is recorded in the activity log.",
+    "contactHidden": "The other person sees the contact details hidden",
+    "choosePerson": "Choose someone to chat with",
+    "choosePersonHint": "They receive your messages from BLADUS and can answer from their inbox.",
+    "fromUs": "BLADUS: {text}",
+    "firstMessage": "Write the first message to {name}",
+    "firstMessageHint": "It appears in their inbox as a message from BLADUS.",
+    "back": "Back",
+    "loadMore": "Show more",
+    "loadOlder": "Show older messages",
+    "loadFailed": "The messages could not be loaded.",
+    "retry": "Try again",
+    "sendFailed": "The message was not sent"
   },
   "providers": {
     "title": "Provider validation",

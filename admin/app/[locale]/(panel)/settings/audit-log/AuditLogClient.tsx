@@ -25,6 +25,7 @@ const ENTITY_TYPES: AuditEntry["entityType"][] = [
   "wallet",
   "review",
   "setting",
+  "message",
   "onboarding",
   "promotion",
   "payout",

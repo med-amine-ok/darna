@@ -18,7 +18,7 @@ export interface MobileBottomNavProps {
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   onOpenSidebar,
   approvalsCount = 0,
-  unreadMessagesCount = 3,
+  unreadMessagesCount = 0,
 }) => {
   const pathname = usePathname();
   const tNav = useTranslations("nav");

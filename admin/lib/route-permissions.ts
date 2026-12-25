@@ -12,10 +12,10 @@ import type { Permission } from "@/lib/types";
 const ROUTE_PERMISSIONS: Array<[string, Permission | null]> = [
   ["/", null],
   ["/help", null],
-  ["/messages", null],
   ["/where-did-it-go", null],
 
   ["/users", "users.view"],
+  ["/messages", "users.view"],
   // Super admins only: the backend grants these two permissions to no other role.
   ["/admins", "team.manage"],
   ["/activity", "audit.view"],

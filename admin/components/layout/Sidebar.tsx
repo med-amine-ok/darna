@@ -37,6 +37,7 @@ export interface SidebarProps {
   isMobileOpen?: boolean;
   onMobileClose?: () => void;
   approvalsCount?: number;
+  unreadMessagesCount?: number;
   onOpenHelp?: () => void;
   onStartTour?: () => void;
   isTrainingMode?: boolean;
@@ -179,7 +180,7 @@ function normalizeStatusVal(s?: string | null) {
   return lower;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobileClose }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobileClose, unreadMessagesCount = 0 }) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tNav = useTranslations("nav");
@@ -229,6 +230,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
     const perms = permissions ?? [];
     return ALL_NAV_ITEMS.map((item) => ({
       ...item,
+      badge: item.id === "messages" && unreadMessagesCount > 0 ? unreadMessagesCount : item.badge,
       subItems: item.subItems?.filter((sub) => canAccessPath(sub.href, perms)),
     }))
       .filter((item) => canAccessPath(item.href, perms) || (item.subItems?.length ?? 0) > 0)
@@ -236,7 +238,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen = false, onMobile
         canAccessPath(item.href, perms) ? item : { ...item, href: item.subItems![0].href.split("?")[0] }
       )
       .sort((a, b) => SECTION_ORDER.indexOf(a.id) - SECTION_ORDER.indexOf(b.id));
-  }, [permissions]);
+  }, [permissions, unreadMessagesCount]);
 
   // Auto-expand section containing current route
   useEffect(() => {

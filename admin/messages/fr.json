@@ -1522,7 +1522,8 @@
       "payout": "Versements",
       "team": "Équipe",
       "auth": "Connexion / déconnexion",
-      "export": "Exports de données"
+      "export": "Exports de données",
+      "message": "Conversations"
     },
     "empty": "Aucune entrée ne correspond à ces filtres.",
     "viewDiffFor": "Voir les modifications de {action} sur {id}",
@@ -1688,7 +1689,9 @@
       "DSR_COMPLETE": "Demande de données traitée",
       "EXPORT_CREATE": "Données exportées",
       "EXPORT_DOWNLOAD": "Export téléchargé",
-      "ADMIN_REQUEST": "Autre modification"
+      "ADMIN_REQUEST": "Autre modification",
+      "CONVERSATION_VIEW": "Conversation privée consultée",
+      "SUPPORT_MESSAGE_SEND": "Message envoyé"
     }
   },
   "settings": {
@@ -2133,35 +2136,20 @@
   },
   "inbox": {
     "title": "Messagerie & communications",
-    "subtitle": "Gérez les échanges avec les utilisateurs, notifications automatiques et modèles multilingues.",
+    "subtitle": "Voyez avec qui chaque profil discute, et écrivez à tout voyageur ou hôte au nom de BLADUS.",
     "sendNotification": "Envoyer une notification",
-    "kpi": {
-      "conversations": "Conversations actives",
-      "unread": "Messages non lus",
-      "notificationsSent": "Notifications envoyées",
-      "templates": "Modèles configurés"
-    },
     "tabs": {
-      "conversations": "Conversations",
+      "profiles": "Discussions par profil",
+      "chat": "Discuter avec tout le monde",
       "notifications": "Notifications envoyées",
       "templates": "Modèles de messages (3 langues)"
     },
-    "roles": {
-      "individualHost": "Hôte particulier · {place}",
-      "travelAgency": "Agence de voyage · {place}",
-      "traveler": "Voyageur"
-    },
-    "searchLabel": "Rechercher des conversations",
-    "searchPlaceholder": "Rechercher une conversation",
-    "threadsLabel": "Conversations",
     "unread": "{count, plural, one {# message non lu} other {# messages non lus}}",
     "viewProfile": "Voir le profil",
-    "profileOpened": "Fiche utilisateur ouverte",
     "messagesLabel": "Messages avec {name}",
     "replyLabel": "Répondre à {name}",
     "replyPlaceholder": "Écrivez votre message à l'utilisateur...",
     "send": "Envoyer le message",
-    "sent": "Message envoyé avec succès",
     "quickReplies": "Réponses rapides :",
     "quick": {
       "validatedLabel": "Validation OK",
@@ -2204,7 +2192,37 @@
       "messagePlaceholder": "Contenu de la notification...",
       "submit": "Envoyer la notification",
       "sent": "Notification diffusée aux destinataires"
-    }
+    },
+    "host": "Hôte",
+    "traveler": "Voyageur",
+    "searchPeople": "Rechercher par nom, email ou téléphone",
+    "profilesLabel": "Profils avec des discussions",
+    "peopleLabel": "Voyageurs et hôtes",
+    "chatCount": "{count, plural, one {# discussion} other {# discussions}}",
+    "noProfiles": "Personne n'a encore discuté.",
+    "noPeople": "Aucun voyageur ni hôte pour le moment.",
+    "noMatch": "Personne ne correspond à cette recherche.",
+    "chooseProfile": "Choisissez un profil pour voir avec qui il discute",
+    "chooseThread": "Choisissez une conversation pour la lire",
+    "allProfiles": "Tous les profils",
+    "threadsOf": "Conversations de {name}",
+    "noThreads": "Aucune conversation.",
+    "deletedAccount": "Compte supprimé",
+    "flagged": "A partagé plusieurs fois des coordonnées avant une réservation",
+    "messagesBetween": "Messages entre {name} et {other}",
+    "readOnly": "Lecture seule. L'ouverture d'une conversation est inscrite dans le journal d'activité.",
+    "contactHidden": "L'autre personne voit les coordonnées masquées",
+    "choosePerson": "Choisissez une personne à qui écrire",
+    "choosePersonHint": "Elle reçoit vos messages de la part de BLADUS et peut répondre depuis sa messagerie.",
+    "fromUs": "BLADUS : {text}",
+    "firstMessage": "Écrivez le premier message à {name}",
+    "firstMessageHint": "Il apparaît dans sa messagerie comme un message de BLADUS.",
+    "back": "Retour",
+    "loadMore": "Afficher plus",
+    "loadOlder": "Afficher les messages précédents",
+    "loadFailed": "Impossible de charger les messages.",
+    "retry": "Réessayer",
+    "sendFailed": "Le message n'a pas été envoyé"
   },
   "providers": {
     "title": "Validation des prestataires",

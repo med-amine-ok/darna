@@ -117,6 +117,11 @@ KINDS: dict[str, Kind] = {
         "{sender_name} sent you a message about {title}.", "{sender_name} vous a envoyé un message à propos de {title}.",
         "أرسل لك {sender_name} رسالة بخصوص {title}.", email=False,
     ),
+    "message.support": _k(
+        "Message from BLADUS", "Message de BLADUS", "رسالة من BLADUS",
+        "The BLADUS team sent you a message.", "L'équipe BLADUS vous a envoyé un message.",
+        "أرسل لك فريق BLADUS رسالة.", email=False,
+    ),
     # Host verification and listings (BR-HST-02, BR-LST-02)
     "verification.approved": _k(
         "Host account approved", "Compte hôte approuvé", "تمت الموافقة على حساب المضيف",

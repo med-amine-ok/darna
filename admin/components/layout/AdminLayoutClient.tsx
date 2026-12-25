@@ -17,6 +17,7 @@ export interface AdminLayoutClientProps {
   children: React.ReactNode;
   currentAdmin: AdminSessionValue;
   approvalsCount?: number;
+  unreadMessagesCount?: number;
 }
 
 /** Staff sessions end after 30 minutes without a request (backend BR-ACC-03). */
@@ -54,7 +55,7 @@ function useIdleSignOut() {
   }, [locale]);
 }
 
-function AdminLayoutInner({ children, currentAdmin, approvalsCount = 0 }: AdminLayoutClientProps) {
+function AdminLayoutInner({ children, currentAdmin, approvalsCount = 0, unreadMessagesCount = 0 }: AdminLayoutClientProps) {
   const t = useTranslations("layout");
   useIdleSignOut();
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -149,6 +150,7 @@ function AdminLayoutInner({ children, currentAdmin, approvalsCount = 0 }: AdminL
           isMobileOpen={isMobileSidebarOpen}
           onMobileClose={closeMobileSidebar}
           approvalsCount={approvalsCount}
+          unreadMessagesCount={unreadMessagesCount}
           onOpenHelp={openHelp}
           onStartTour={openTour}
           isTrainingMode={isTrainingMode}
@@ -174,7 +176,11 @@ function AdminLayoutInner({ children, currentAdmin, approvalsCount = 0 }: AdminL
         </div>
 
         {/* Mobile Bottom Navigation for phones & tablets */}
-        <MobileBottomNav onOpenSidebar={openMobileSidebar} approvalsCount={approvalsCount} />
+        <MobileBottomNav
+          onOpenSidebar={openMobileSidebar}
+          approvalsCount={approvalsCount}
+          unreadMessagesCount={unreadMessagesCount}
+        />
 
         {/* Command Palette */}
         <CommandPalette isOpen={isCommandPaletteOpen} onClose={closeCommandPalette} />

@@ -11,7 +11,7 @@ shapes for the OpenAPI schema and validate request bodies.
 from rest_framework import serializers
 
 from . import selectors, services
-from .models import Conversation, ConversationParticipant, Message, ParticipantRole
+from .models import Conversation, ConversationParticipant, Message, ParticipantRole, SenderRole
 
 PREVIEW_LENGTH = 120
 
@@ -86,12 +86,23 @@ class ConversationSerializer(serializers.Serializer):
     last_message_at = serializers.DateTimeField(allow_null=True)
 
 
+class MessageSenderSerializer(UserRefSerializer):
+    """Who wrote a message; ``id`` is null for BLADUS."""
+
+    class Meta:
+        """Own component name."""
+
+        ref_name = "MessagingSender"
+
+    id = serializers.UUIDField(allow_null=True)
+
+
 class MessageSerializer(serializers.Serializer):
     """``Message`` (schema only); ``body`` is already masked for the reader when ``is_masked`` (BR-MSG-01)."""
 
     id = serializers.UUIDField()
     conversation_id = serializers.UUIDField()
-    sender = UserRefSerializer(allow_null=True)
+    sender = MessageSenderSerializer(allow_null=True)
     sender_role = serializers.CharField()
     kind = serializers.CharField()
     body = serializers.CharField()
@@ -207,12 +218,18 @@ class Presenter:
             self._unlocked[conversation.pk] = services.contacts_unlocked(conversation)
         return self._unlocked[conversation.pk]
 
+    def sender(self, message: Message) -> dict | None:
+        """Who wrote it; staff answer as "BLADUS", the admin's own name never leaves the panel."""
+        if message.sender_role == SenderRole.STAFF:
+            return {"id": None, "display_name": "BLADUS", "avatar_url": None}
+        return user_ref(message.sender)
+
     def message(self, message: Message, conversation: Conversation | None = None) -> dict:
         """``Message`` as the reader sees it."""
         conversation = conversation or message.conversation
         body, is_masked = services.shown_body(message, self.user.id, self.unlocked(conversation))
         return {
-            "id": str(message.id), "conversation_id": str(message.conversation_id), "sender": user_ref(message.sender),
+            "id": str(message.id), "conversation_id": str(message.conversation_id), "sender": self.sender(message),
             "sender_role": message.sender_role, "kind": message.kind, "body": body, "is_masked": is_masked,
             "client_message_id": message.client_message_id if message.sender_id == self.user.id else None,
             "created_at": message.created_at,
@@ -231,7 +248,7 @@ class Presenter:
                             "sender_is_me": last.sender_id == self.user.id}
         booking = conversation.booking if conversation.booking_id else None
         title = (booking.title if booking else conversation.listing.title if conversation.listing_id
-                 else conversation.trip.title if conversation.trip_id else "BLADUS")
+                 else conversation.trip.title if conversation.trip_id else "")
         other = host_ref(conversation.host_account) if role == ParticipantRole.GUEST else guest_party(conversation.guest)
         return {
             "id": str(conversation.id), "kind": conversation.kind, "my_role": role,

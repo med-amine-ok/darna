@@ -620,7 +620,7 @@ export interface AuditEntry {
   /** "anonymous" is used for failed sign-in attempts on unknown accounts. */
   actorRole: AdminRole | "anonymous";
   action: string;
-  entityType: "host" | "listing" | "user" | "booking" | "review" | "wallet" | "payout" | "setting" | "onboarding" | "promotion" | "auth" | "export" | "team";
+  entityType: "host" | "listing" | "user" | "booking" | "review" | "wallet" | "payout" | "setting" | "onboarding" | "promotion" | "auth" | "export" | "team" | "message";
   entityId: string;
   entityName?: string;
   beforeState?: Record<string, any>;
