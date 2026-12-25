@@ -332,7 +332,7 @@ def dismiss_reports(*, actor, review_id, reason: str = "", reason_code: str | No
 
 
 def is_super_admin(user) -> bool:
-    """True for a super admin (BR-REV-03). One staff role today (DEC-016): Django's ``is_superuser`` marks it."""
+    """True for a super admin (BR-REV-03): the staff role, or Django's ``is_superuser``."""
     profile = getattr(user, "staff_profile", None)
     return bool(getattr(user, "is_superuser", False) or (profile and getattr(profile, "role", "") == "super_admin"))
 

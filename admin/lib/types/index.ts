@@ -123,12 +123,15 @@ export interface Amenity {
   isFeatured?: boolean;
 }
 
-export type AdminRole = "super_admin" | "moderator" | "support" | "finance" | "analyst";
+export type AdminRole = "super_admin" | "admin" | "moderator" | "support" | "finance" | "analyst";
 
 export interface AdminUser {
   id: string;
   name: string;
+  /** Empty for accounts that sign in with a username. */
   email: string;
+  /** Sign-in name of an account made by a super admin. */
+  username?: string;
   role: AdminRole;
   avatar?: string;
   isActive: boolean;
@@ -141,7 +144,7 @@ export interface AdminUser {
   invitedBy?: string;
   /** True when the staff member has an authenticator app (backend StaffMember.mfa_enrolled). */
   mfaEnrolled?: boolean;
-  /** Backend staff role code ("admin" today). */
+  /** Backend staff role code ("super_admin" or "admin"). */
   backendRole?: string;
 }
 
@@ -623,6 +626,8 @@ export interface AuditEntry {
   beforeState?: Record<string, any>;
   afterState?: Record<string, any>;
   details: string;
+  /** Free text of the admin (a reason) or of the backend. */
+  note?: string;
   ipAddress: string;
 }
 

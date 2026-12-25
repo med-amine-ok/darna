@@ -9,7 +9,7 @@ from django.core import mail
 from django.utils import timezone
 
 from apps.accounts import services
-from apps.accounts.models import StaffProfile, StaffStatus
+from apps.accounts.models import StaffProfile, StaffRole, StaffStatus
 from conftest import make_user
 
 STAFF_PASSWORD = "Staff-Str0ng-pass-123"
@@ -31,13 +31,14 @@ def enrol(user) -> str:
     return secret
 
 
-def make_staff(email: str, *, mfa: bool = True, status: str = StaffStatus.ACTIVE):
+def make_staff(email: str, *, mfa: bool = True, status: str = StaffStatus.ACTIVE,
+               role: str = StaffRole.ADMIN):
     """An active staff member with a password and, by default, an enrolled authenticator app.
 
     Returns ``(user, secret)``; ``secret`` is ``None`` without MFA.
     """
     user = make_user(email=email, password=STAFF_PASSWORD, is_staff=True)
-    StaffProfile.objects.create(user=user, status=status, activated_at=timezone.now())
+    StaffProfile.objects.create(user=user, role=role, status=status, activated_at=timezone.now())
     return user, (enrol(user) if mfa else None)
 
 
@@ -55,7 +56,7 @@ def staff_member(db):
 
 @pytest.fixture
 def second_admin(db):
-    """Another active admin, so deactivation keeps two admins (08-security-privacy.md 5.2)."""
-    user, _ = make_staff("second@bladus.dz")
+    """A second active super admin, next to ``admin_user`` (08-security-privacy.md 5.2)."""
+    user, _ = make_staff("second@bladus.dz", role=StaffRole.SUPER_ADMIN)
     return user
 

@@ -34,7 +34,7 @@ const ENTITY_TYPES: AuditEntry["entityType"][] = [
 ];
 
 // The backend tells staff actions (admin) from the others (users, system).
-const ROLES = ["super_admin", "anonymous"] as const;
+const ROLES = ["admin", "anonymous"] as const;
 
 const FIELD_CLASS =
   "w-full text-xs rounded-xl border border-primary/[0.12] text-primary focus:outline-none focus:border-primary-600 focus:ring-4 focus:ring-primary/[0.08] shadow-2xs hover:border-primary/25";

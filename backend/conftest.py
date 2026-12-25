@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from apps.accounts import services as account_services
-from apps.accounts.models import StaffProfile, StaffStatus, User
+from apps.accounts.models import StaffProfile, StaffRole, StaffStatus, User
 
 _phone_counter = {"n": 0}
 
@@ -81,9 +81,9 @@ def user_client(user):
 
 @pytest.fixture
 def admin_user(db):
-    """An active BLADUS admin."""
+    """An active BLADUS super admin (every permission)."""
     admin = make_user(email="admin@bladus.dz", is_staff=True)
-    StaffProfile.objects.create(user=admin, status=StaffStatus.ACTIVE)
+    StaffProfile.objects.create(user=admin, role=StaffRole.SUPER_ADMIN, status=StaffStatus.ACTIVE)
     return admin
 
 

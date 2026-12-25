@@ -13,12 +13,14 @@ limited.
 """
 
 from django.conf import settings
+from django.db import transaction
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit import services as audit
 from apps.core.public_cache import PublicCacheMixin
 from apps.core.client_ip import client_country
 from apps.core.errors import DomainError, NotFoundError
@@ -59,9 +61,11 @@ from .serializers import (
     UserActionReasonSerializer,
     SessionSerializer,
     SignupSerializer,
+    StaffCreateSerializer,
     StaffInviteAcceptSerializer,
     StaffInviteSerializer,
     StaffMemberSerializer,
+    StaffPasswordSerializer,
     StaffRoleSerializer,
     StaffSessionSerializer,
     StaffUpdateSerializer,
@@ -683,8 +687,11 @@ class AdminSessionView(APIView):
 
     @extend_schema(responses={204: None})
     def delete(self, request):
-        """Revoke this staff session at once (BR-ACC-03)."""
-        services.logout(request.auth)
+        """Revoke this staff session at once (BR-ACC-03). Audited."""
+        with transaction.atomic():
+            services.logout(request.auth)
+            audit.record(actor=request.user, action="STAFF_LOGOUT", obj=request.user, object_type="staff_session",
+                         ip=client_ip(request))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -743,7 +750,10 @@ class AdminPasswordChangeView(APIView):
         """Change the password and revoke every other session (BR-ACC-03)."""
         data = PasswordChangeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        services.change_password(request.user, **data.validated_data, keep_session=request.auth)
+        with transaction.atomic():
+            services.change_password(request.user, **data.validated_data, keep_session=request.auth)
+            audit.record(actor=request.user, action="STAFF_PASSWORD_CHANGE", obj=request.user,
+                         object_type="staff_profile", ip=client_ip(request))
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -751,7 +761,7 @@ class AdminPasswordChangeView(APIView):
 # Admin: staff (STF-01, STF-02), permission team.manage
 # ---------------------------------------------------------------------------
 class AdminStaffListView(APIView):
-    """``GET /admin/staff``: every staff member."""
+    """``GET /admin/staff``: every staff member. ``POST``: a new admin with a username and a password."""
 
     permission_classes = [IsAdmin]
     staff_permission = "team.manage"
@@ -759,10 +769,18 @@ class AdminStaffListView(APIView):
 
     @extend_schema(responses={200: results_schema("StaffMemberList", StaffMemberSerializer)})
     def get(self, request):
-        """Active first, then by invitation date."""
+        """Super admins first, then active first."""
         rows = list(selectors.staff_members())
         context = {"mfa_user_ids": selectors.users_with_mfa(row.user_id for row in rows)}
         return Response({"results": StaffMemberSerializer(rows, many=True, context=context).data})
+
+    @extend_schema(request=StaffCreateSerializer, responses={201: StaffMemberSerializer})
+    def post(self, request):
+        """Create an active admin (never a super admin); 409 ``username_taken``."""
+        data = StaffCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        profile = services.create_staff(actor=request.user, **data.validated_data, ip=client_ip(request))
+        return Response(StaffMemberSerializer(profile).data, status=status.HTTP_201_CREATED)
 
 
 class AdminStaffRolesView(APIView):
@@ -774,7 +792,7 @@ class AdminStaffRolesView(APIView):
 
     @extend_schema(responses={200: results_schema("StaffRoleList", StaffRoleSerializer)})
     def get(self, request):
-        """One role today: admin, with every permission (DEC-016)."""
+        """Super admin (every permission) and admin (all but the team and the activity log)."""
         grants = selectors.role_permissions()
         results = [{"role": role, "label": label, "permissions": grants.get(role, [])} for role, label in StaffRole.choices]
         return Response({"results": results})
@@ -797,7 +815,7 @@ class AdminStaffInviteView(APIView):
 
 
 class AdminStaffDetailView(APIView):
-    """``PATCH /admin/staff/{staff_id}``: change a staff role."""
+    """``PATCH /admin/staff/{staff_id}``: change a staff role. ``DELETE``: remove the account for good."""
 
     permission_classes = [IsAdmin]
     staff_permission = "team.manage"
@@ -805,13 +823,35 @@ class AdminStaffDetailView(APIView):
 
     @extend_schema(request=StaffUpdateSerializer, responses={200: StaffMemberSerializer})
     def patch(self, request, staff_id):
-        """409 ``last_super_admin`` when no admin would remain."""
+        """409 ``last_super_admin`` when no super admin would remain."""
         data = StaffUpdateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         profile = services.change_staff_role(
             actor=request.user, staff_id=staff_id, role=data.validated_data["role"], ip=client_ip(request)
         )
         return Response(StaffMemberSerializer(profile).data)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, staff_id):
+        """409 ``cannot_remove_self`` or ``last_admin``; their past actions stay in the audit log."""
+        services.remove_staff(actor=request.user, staff_id=staff_id, ip=client_ip(request))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AdminStaffPasswordView(APIView):
+    """``POST /admin/staff/{staff_id}/password``: set a new password for an admin; signs them out."""
+
+    permission_classes = [IsAdmin]
+    staff_permission = "team.manage"
+    serializer_class = StaffPasswordSerializer
+
+    @extend_schema(request=StaffPasswordSerializer, responses={204: None})
+    def post(self, request, staff_id):
+        """403 ``super_admin_protected`` for a super admin."""
+        data = StaffPasswordSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.set_staff_password(actor=request.user, staff_id=staff_id, **data.validated_data, ip=client_ip(request))
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AdminStaffActionView(APIView):

@@ -60,11 +60,11 @@ test.describe("Auth & RBAC hardening", () => {
   test("analyst gets 403 on restricted sections and no restricted nav", async ({ page }) => {
     await login(page, "analyst");
     await page.waitForURL((url) => url.pathname === "/en");
-    for (const path of ["/en/settings/team", "/en/settings", "/en/promotions"]) {
+    for (const path of ["/en/admins", "/en/settings", "/en/promotions"]) {
       await page.goto(path);
       await expect(page.getByText("Access restricted")).toBeVisible();
     }
-    await expect(page.locator('aside a[href="/en/settings/team"]')).toHaveCount(0);
+    await expect(page.locator('aside a[href="/en/admins"]')).toHaveCount(0);
   });
 
   test("deactivating an admin revokes their live session and blocks login", async ({ browser }) => {
@@ -73,8 +73,8 @@ test.describe("Auth & RBAC hardening", () => {
     await mod.waitForURL((url) => url.pathname === "/en");
 
     const admin = await newPage(browser);
-    await login(admin, "super_admin", "/en/settings/team");
-    await admin.waitForURL((url) => url.pathname === "/en/settings/team");
+    await login(admin, "super_admin", "/en/admins");
+    await admin.waitForURL((url) => url.pathname === "/en/admins");
     const row = admin.locator("tr", { hasText: ACCOUNTS.moderator.email });
     await row.getByRole("button", { name: /^Deactivate / }).click();
     await expect(row).toContainText("Deactivated");
@@ -83,7 +83,7 @@ test.describe("Auth & RBAC hardening", () => {
     await expect(mod).toHaveURL(/\/en\/login/);
 
     await login(mod, "moderator");
-    await expect(mod.getByText("Invalid email or password")).toBeVisible();
+    await expect(mod.getByText("Wrong email, username or password")).toBeVisible();
 
     // Restore for other tests.
     await admin.reload();

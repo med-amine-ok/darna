@@ -348,17 +348,34 @@ class AuthenticatorCreatedSerializer(serializers.Serializer):
 # Staff (STF-01, STF-02, STF-05)
 # ---------------------------------------------------------------------------
 class AdminLoginSerializer(StrictFieldsMixin, serializers.Serializer):
-    """Body of ``POST /admin/auth/login`` (openapi ``LoginRequest``): email or phone, and password."""
+    """Body of ``POST /admin/auth/login`` (openapi ``LoginRequest``): email, phone or staff username, and password."""
 
     email = serializers.EmailField(required=False, max_length=254)
+    username = serializers.CharField(required=False, max_length=32)
     phone = serializers.CharField(required=False, validators=[phone_validator])
     password = serializers.CharField(write_only=True, max_length=256)
 
     def validate(self, attrs):
-        """One of email or phone is needed."""
-        if not attrs.get("email") and not attrs.get("phone"):
-            raise serializers.ValidationError({"email": ["Give an email or a phone number."]})
+        """One of email, phone or username is needed."""
+        if not attrs.get("email") and not attrs.get("phone") and not attrs.get("username"):
+            raise serializers.ValidationError({"email": ["Give an email, a phone number or a username."]})
         return attrs
+
+
+class StaffCreateSerializer(StrictFieldsMixin, serializers.Serializer):
+    """Body of ``POST /admin/staff``: a new admin. There is no role field on purpose."""
+
+    username = serializers.RegexField(
+        r"^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$",
+        error_messages={"invalid": "Use 3 to 32 letters, digits, dots, hyphens or underscores."},
+    )
+    password = serializers.CharField(write_only=True, min_length=12, max_length=256, trim_whitespace=False)
+
+
+class StaffPasswordSerializer(StrictFieldsMixin, serializers.Serializer):
+    """Body of ``POST /admin/staff/{staff_id}/password``."""
+
+    password = serializers.CharField(write_only=True, min_length=12, max_length=256, trim_whitespace=False)
 
 
 class StaffInviteAcceptSerializer(StrictFieldsMixin, serializers.Serializer):
@@ -372,7 +389,7 @@ class StaffMemberSerializer(serializers.ModelSerializer):
     """A staff member (openapi ``StaffMember``)."""
 
     user_id = serializers.UUIDField(read_only=True)
-    email = serializers.CharField(source="user.email", read_only=True)
+    email = serializers.CharField(source="user.email", read_only=True, allow_null=True)
     display_name = serializers.CharField(source="user.display_name", read_only=True)
     mfa_enrolled = serializers.SerializerMethodField()
     last_login_at = serializers.DateTimeField(source="user.last_login", read_only=True)
@@ -381,7 +398,7 @@ class StaffMemberSerializer(serializers.ModelSerializer):
         """Model and fields this serializer reads."""
         model = StaffProfile
         fields = [
-            "user_id", "email", "display_name", "role", "status", "mfa_enrolled",
+            "user_id", "email", "username", "display_name", "role", "status", "mfa_enrolled",
             "invited_at", "activated_at", "last_login_at",
         ]
         read_only_fields = fields
@@ -407,13 +424,13 @@ class StaffInviteSerializer(StrictFieldsMixin, serializers.Serializer):
 
     email = serializers.EmailField()
     display_name = serializers.CharField(max_length=160)
-    role = serializers.ChoiceField(choices=StaffRole.choices)
+    role = serializers.ChoiceField(choices=[StaffRole.ADMIN])
 
 
 class StaffUpdateSerializer(StrictFieldsMixin, serializers.Serializer):
-    """Body of ``PATCH /admin/staff/{staff_id}``."""
+    """Body of ``PATCH /admin/staff/{staff_id}``. Nobody is made super admin through the API."""
 
-    role = serializers.ChoiceField(choices=StaffRole.choices)
+    role = serializers.ChoiceField(choices=[StaffRole.ADMIN])
 
 
 class StaffSessionSerializer(serializers.Serializer):

@@ -28,6 +28,8 @@ import {
   ChevronLeft,
   ChevronRight,
   HelpCircle,
+  History,
+  ShieldCheck,
   X,
 } from "lucide-react";
 
@@ -60,7 +62,7 @@ interface NavItem {
 /** Sidebar sections, in display order; each nav item id belongs to one. */
 const SECTIONS: { key: string; ids: string[] }[] = [
   { key: "overview", ids: ["dashboard"] },
-  { key: "people", ids: ["users", "hosts"] },
+  { key: "people", ids: ["users", "hosts", "admins", "activity"] },
   { key: "catalogue", ids: ["stays", "experiences", "trips"] },
   { key: "operations", ids: ["bookings", "reviews", "messages"] },
   { key: "business", ids: ["payments", "promotions", "stats"] },
@@ -105,6 +107,9 @@ const ALL_NAV_ITEMS: readonly NavItem[] = [
       { href: "/moderation/providers", labelKey: "sub.pendingValidation" },
     ],
   },
+  // Super admins only (lib/route-permissions.ts).
+  { id: "admins", href: "/admins", labelKey: "admins", icon: ShieldCheck },
+  { id: "activity", href: "/activity", labelKey: "activity", icon: History },
   { id: "stays", href: "/stays", labelKey: "stays", icon: Home, subItems: catalogueSubItems("/stays", "sub.allStays") },
   {
     id: "experiences",
@@ -160,7 +165,6 @@ const ALL_NAV_ITEMS: readonly NavItem[] = [
     subItems: [
       { href: "/settings", labelKey: "sub.general" },
       { href: "/settings/onboarding", labelKey: "sub.onboarding" },
-      { href: "/settings/team", labelKey: "sub.team" },
       { href: "/settings/audit-log", labelKey: "sub.auditLog" },
     ],
   },

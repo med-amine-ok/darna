@@ -55,6 +55,7 @@ urlpatterns = [
     path("admin/staff/roles", views.AdminStaffRolesView.as_view(), name="admin-staff-roles"),
     path("admin/staff/invitations", views.AdminStaffInviteView.as_view(), name="admin-staff-invite"),
     path("admin/staff/<uuid:staff_id>", views.AdminStaffDetailView.as_view(), name="admin-staff-detail"),
+    path("admin/staff/<uuid:staff_id>/password", views.AdminStaffPasswordView.as_view(), name="admin-staff-password"),
     *[
         path(
             f"admin/staff/<uuid:staff_id>/{action}",

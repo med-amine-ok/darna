@@ -319,8 +319,8 @@ class DemoSeeder:
         One super admin and the admin panel team (``admin/lib/mock-data/admins.ts``).
 
         Direct write: there is no service that creates an active staff member
-        without the emailed invitation link. Every staff role is ``admin``
-        (DEC-016 has one staff role). No authenticator is created, so the
+        without the emailed invitation link. The first is the super admin, the
+        others are plain admins. No authenticator is created, so the
         first admin sign-in goes through the TOTP enrolment (BR-ACC-04).
         """
         for row in self.mocks["admins"]:
@@ -338,7 +338,8 @@ class DemoSeeder:
                     user.email_verified_at = timezone.now()
                     user.save(update_fields=["is_staff", "email_verified_at"])
                     StaffProfile.objects.update_or_create(user=user, defaults={
-                        "role": StaffRole.ADMIN, "status": StaffStatus.ACTIVE, "activated_at": timezone.now()})
+                        "role": StaffRole.SUPER_ADMIN if row["role"] == "super_admin" else StaffRole.ADMIN,
+                        "status": StaffStatus.ACTIVE, "activated_at": timezone.now()})
                 self.counts["staff"] += 1
             self.users[row["id"]] = user
         self.admin = self.users["adm_01"]

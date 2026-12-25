@@ -25,6 +25,24 @@ export async function listAuditLogs(params: AuditParams = {}) {
   return runAction("audit.view", () => audit.listAuditLogs(cleanParams(params)));
 }
 
+/** One page of what admins did: everybody, or one profile. */
+export async function listStaffActions(params: AuditParams = {}) {
+  return runAction("audit.view", () => {
+    const p = cleanParams(params);
+    return audit.listStaffActions({
+      page: p.page ?? 1,
+      pageSize: p.pageSize ?? 20,
+      actorId: p.actorId,
+      entityType: p.entityType,
+    });
+  });
+}
+
+/** Admin accounts with their number of recorded actions. */
+export async function listStaffActivity() {
+  return runAction("audit.view", () => audit.listStaffActivity());
+}
+
 /** Full filtered audit trail as CSV, built by the backend. Requires audit.view + reports.export. */
 export async function exportAuditLogs(params: AuditParams = {}) {
   return runAction("audit.view", (actor) => {

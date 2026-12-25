@@ -124,11 +124,13 @@ def test_invitation_with_taken_email_is_a_conflict(admin_client, user):
 
 
 def test_staff_list_and_roles(admin_client, admin_user):
-    """The team screen lists staff and the admin role with every permission (BR-STF-01, DEC-016)."""
+    """The admins screen lists staff; only the super admin role manages the team and reads the log (BR-STF-01)."""
     staff = admin_client.get("/api/v1/admin/staff")
     assert staff.status_code == 200 and staff.data["results"][0]["user_id"] == str(admin_user.id)
     roles = admin_client.get("/api/v1/admin/staff/roles").data["results"]
-    assert roles[0]["role"] == "admin" and {"team.manage", "users.ban", "privacy.handle_requests"} <= set(roles[0]["permissions"])
+    grants = {row["role"]: set(row["permissions"]) for row in roles}
+    assert {"team.manage", "audit.view", "users.ban"} <= grants["super_admin"]
+    assert grants["super_admin"] - grants["admin"] == {"team.manage", "audit.view"}
 
 
 def test_br_stf_01_permission_is_read_from_the_database(admin_client):
@@ -157,8 +159,8 @@ def test_br_acc_03_deactivation_revokes_sessions(admin_client, second_admin, sta
     assert AuditEvent.objects.filter(action__in=["STAFF_DEACTIVATE", "STAFF_ACTIVATE"]).count() == 2
 
 
-def test_deactivation_keeps_two_admins_and_not_self(admin_client, admin_user, second_admin):
-    """With two admins neither can be deactivated; nobody deactivates themselves."""
+def test_deactivation_keeps_two_super_admins_and_not_self(admin_client, admin_user, second_admin):
+    """With two super admins neither can be deactivated; nobody deactivates themselves."""
     res = admin_client.post(f"/api/v1/admin/staff/{second_admin.id}/deactivate")
     assert res.status_code == 409 and res.data["code"] == "last_admin"
     res = admin_client.post(f"/api/v1/admin/staff/{admin_user.id}/deactivate")
@@ -176,7 +178,8 @@ def test_br_acc_04_reset_mfa_forces_new_enrolment(admin_client, staff_member):
 
 
 def test_change_staff_role(admin_client, staff_member):
-    """PATCH keeps the only role (admin) and is audited; unknown roles are refused."""
+    """PATCH accepts only admin and is audited; nobody is promoted to super admin through the API."""
     assert admin_client.patch(f"/api/v1/admin/staff/{staff_member.id}", {"role": "admin"}).status_code == 200
     assert admin_client.patch(f"/api/v1/admin/staff/{staff_member.id}", {"role": "boss"}).status_code == 400
+    assert admin_client.patch(f"/api/v1/admin/staff/{staff_member.id}", {"role": "super_admin"}).status_code == 400
     assert AuditEvent.objects.filter(action="STAFF_ROLE_CHANGE").exists()

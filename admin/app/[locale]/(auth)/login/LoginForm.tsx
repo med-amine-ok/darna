@@ -3,7 +3,7 @@
 import React, { useId, useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { Copy, KeyRound, Lock, Mail, ShieldAlert, ShieldCheck, Smartphone } from "lucide-react";
+import { Copy, KeyRound, Lock, ShieldAlert, ShieldCheck, Smartphone, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
@@ -278,15 +278,17 @@ export default function LoginForm({
               <form onSubmit={handlePassword} className="space-y-4" aria-busy={isLoading}>
                 <Input
                   label={t("emailLabel")}
-                  type="email"
+                  type="text"
                   name="email"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@bladus.dz"
                   required
                   {...errorProps}
-                  leftIcon={<Mail className="w-4 h-4" aria-hidden="true" />}
+                  leftIcon={<UserRound className="w-4 h-4" aria-hidden="true" />}
                 />
                 <Input
                   label={t("passwordLabel")}

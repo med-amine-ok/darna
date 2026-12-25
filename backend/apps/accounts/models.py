@@ -7,7 +7,7 @@ a host account or a membership (app ``hosts``) makes them a host.
 
 Rules implemented here: BR-ACC-01 (unique email and phone), BR-ACC-02
 (one-time codes), BR-ACC-03 (revocable sessions), BR-ACC-04 (second factor),
-BR-STF-01 and DEC-016 (one staff role, permissions kept in the database),
+BR-STF-01 (super admins and admins, permissions kept in the database),
 BR-PRV-01 (consents), BR-PRV-02 (data subject requests) and ACC-09 (favourites).
 """
 
@@ -59,12 +59,12 @@ class UserManager(BaseUserManager):
 
     def create_user(self, email: str | None = None, password: str | None = None, **extra):
         """
-        Create a normal user. Email or phone is required.
+        Create a normal user. Email or phone is required, except for staff (they may sign in with a username).
 
         The password is hashed with Argon2; ``None`` creates a phone-only
         account that signs in with one-time codes.
         """
-        if not email and not extra.get("phone_e164"):
+        if not email and not extra.get("phone_e164") and not extra.get("is_staff"):
             raise ValueError("A user needs an email or a phone number.")
         email = self.normalize_email(email).lower() if email else None
         user = self.model(email=email, **extra)
@@ -76,11 +76,12 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email: str, password: str, **extra):
-        """Create an admin with access to the Django admin site and the admin API."""
+        """Create a super admin with access to the Django admin site and the admin API."""
         extra.setdefault("is_staff", True)
         extra.setdefault("is_superuser", True)
         user = self.create_user(email=email, password=password, **extra)
-        StaffProfile.objects.get_or_create(user=user, defaults={"status": StaffStatus.ACTIVE, "activated_at": timezone.now()})
+        StaffProfile.objects.get_or_create(user=user, defaults={
+            "role": StaffRole.SUPER_ADMIN, "status": StaffStatus.ACTIVE, "activated_at": timezone.now()})
         return user
 
 
@@ -142,7 +143,8 @@ class User(UUIDModel, SoftDeleteModel, AbstractBaseUser, PermissionsMixin):
             models.UniqueConstraint(Lower("email"), name="user_email_ci_unique", condition=models.Q(email__isnull=False)),
             models.UniqueConstraint(fields=["phone_e164"], name="user_phone_unique", condition=models.Q(phone_e164__isnull=False)),
             models.CheckConstraint(
-                condition=models.Q(email__isnull=False) | models.Q(phone_e164__isnull=False),
+                # Staff made by a super admin may only have a username (StaffProfile.username).
+                condition=models.Q(email__isnull=False) | models.Q(phone_e164__isnull=False) | models.Q(is_staff=True),
                 name="user_email_or_phone",
             ),
         ]
@@ -197,14 +199,18 @@ class User(UUIDModel, SoftDeleteModel, AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_admin(self) -> bool:
-        """True for an active BLADUS admin (DEC-016: one staff role)."""
+        """True for active BLADUS staff, super admin or admin."""
         profile = getattr(self, "staff_profile", None)
         return bool(self.is_staff and profile and profile.status == StaffStatus.ACTIVE)
 
 
 class StaffRole(models.TextChoices):
-    """Staff roles. One today (DEC-016); the field stays so roles can be split later."""
+    """
+    Staff roles. A super admin also manages the admin accounts and reads the
+    activity log; accounts made in the panel are always plain admins.
+    """
 
+    SUPER_ADMIN = "super_admin", "Super admin"
     ADMIN = "admin", "Admin"
 
 
@@ -221,11 +227,18 @@ class StaffProfile(models.Model):
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name="staff_profile")
     role = models.CharField(max_length=16, choices=StaffRole.choices, default=StaffRole.ADMIN)
+    username = models.CharField(
+        max_length=32, unique=True, null=True, blank=True,
+        help_text="Lower-case sign-in name of an account made by a super admin; empty for accounts that use an email.",
+    )
     status = models.CharField(max_length=12, choices=StaffStatus.choices, default=StaffStatus.INVITED)
     invited_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     invited_at = models.DateTimeField(null=True, blank=True)
     activated_at = models.DateTimeField(null=True, blank=True)
     deactivated_at = models.DateTimeField(null=True, blank=True)
+    removed_at = models.DateTimeField(
+        null=True, blank=True, help_text="Removed by a super admin: hidden and locked for good, the row stays for the audit log."
+    )
     invitation_token_hash = models.CharField(
         max_length=64, blank=True, db_index=True, help_text="HMAC of the one-time invitation token (STF-02); empty once used."
     )
@@ -296,8 +309,8 @@ class StaffRolePermission(models.Model):
     """
     Grants a permission to a staff role (BR-STF-01).
 
-    One role today (admin, every permission, DEC-016); the table stays so
-    roles can be split later by data instead of code.
+    Super admins hold every permission; admins hold every permission except
+    ``team.manage`` and ``audit.view`` (migration 0013).
     """
 
     role = models.CharField(max_length=16, choices=StaffRole.choices)

@@ -6,7 +6,8 @@ import type { AdminUser, Permission } from "@/lib/types";
 /** Backend StaffMember (apps/accounts/serializers.py StaffMemberSerializer). */
 export interface ApiStaffMember {
   user_id: string;
-  email: string;
+  email: string | null;
+  username: string | null;
   display_name: string;
   role: string;
   status: "invited" | "active" | "deactivated";
@@ -34,18 +35,12 @@ export interface ApiPendingSession {
   expires_at?: string | null;
 }
 
-/** Backend StaffRole (GET /admin/staff/roles). */
-export interface ApiStaffRole {
-  role: string;
-  label: string;
-  permissions: string[];
-}
-
 export function toAdminUser(raw: ApiStaffMember, permissions?: Permission[]): AdminUser {
   return {
     id: raw.user_id,
-    name: raw.display_name || raw.email,
-    email: raw.email,
+    name: raw.username || raw.display_name || raw.email || "",
+    email: raw.email ?? "",
+    username: raw.username ?? undefined,
     role: toAdminRole(raw.role),
     backendRole: raw.role,
     isActive: raw.status === "active",

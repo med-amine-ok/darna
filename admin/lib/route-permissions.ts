@@ -16,6 +16,9 @@ const ROUTE_PERMISSIONS: Array<[string, Permission | null]> = [
   ["/where-did-it-go", null],
 
   ["/users", "users.view"],
+  // Super admins only: the backend grants these two permissions to no other role.
+  ["/admins", "team.manage"],
+  ["/activity", "audit.view"],
   ["/hosts", "hosts.view"],
   ["/moderation", "hosts.view"],
   ["/approvals", "hosts.view"],

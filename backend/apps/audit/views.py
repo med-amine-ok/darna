@@ -15,11 +15,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.permissions import IsAdmin
+from apps.accounts.selectors import staff_permission_codes
 from apps.accounts.views import client_ip
+from apps.core.errors import ForbiddenError
 
 from . import selectors, services
 from .models import ExportJob
-from .serializers import AuditEventSerializer, ExportCreateSerializer, ExportJobSerializer
+from .serializers import AuditEventSerializer, ExportCreateSerializer, ExportJobSerializer, StaffActivitySerializer
 
 
 class AuditEventListView(ListAPIView):
@@ -27,10 +29,11 @@ class AuditEventListView(ListAPIView):
     ``GET /admin/audit-events``: paginated, newest first.
 
     Filters (query string): ``action``, ``object_type``, ``object_id``,
-    ``actor`` (user id).
+    ``actor`` (user id), ``actor_kind`` (admin, user, system).
     """
 
     permission_classes = [IsAdmin]
+    staff_permission = "audit.view"
     serializer_class = AuditEventSerializer
     # Filtering is done by the selector; the global django-filter backend is not needed.
     filter_backends: list = []
@@ -43,7 +46,21 @@ class AuditEventListView(ListAPIView):
             object_type=params.get("object_type", ""),
             object_id=params.get("object_id", ""),
             actor=params.get("actor", ""),
+            actor_kind=params.get("actor_kind", ""),
         )
+
+
+class StaffActivityView(APIView):
+    """``GET /admin/audit-events/staff``: every staff account, removed ones included, with its activity totals."""
+
+    permission_classes = [IsAdmin]
+    staff_permission = "audit.view"
+    serializer_class = StaffActivitySerializer
+
+    @extend_schema(responses={200: StaffActivitySerializer(many=True)})
+    def get(self, request):
+        """Most recently active first."""
+        return Response({"results": StaffActivitySerializer(selectors.staff_activity(), many=True).data})
 
 
 class ExportListView(ListAPIView):
@@ -62,6 +79,8 @@ class ExportListView(ListAPIView):
         """Build the CSV now (formula-safe), audit it and answer the job with its download link."""
         data = ExportCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        if data.validated_data["dataset"] == "audit" and "audit.view" not in staff_permission_codes(request.user):
+            raise ForbiddenError("Only a super admin can export the audit log.")
         job = services.create_export(
             request.user, dataset=data.validated_data["dataset"], filters=data.validated_data["filters"],
             ip=client_ip(request),

@@ -97,7 +97,7 @@ export const WHERE_DID_IT_GO_ITEMS: readonly MigrationItem[] = [
   { id: "onboarding", href: "/settings/onboarding" },
   { id: "auditLog", href: "/settings/audit-log" },
   { id: "money", href: "/payments" },
-  { id: "team", href: "/settings/team" },
+  { id: "team", href: "/admins" },
   { id: "disputes", href: "/bookings?tab=disputed" },
 ];
 

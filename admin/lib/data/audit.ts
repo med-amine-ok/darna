@@ -2,7 +2,8 @@ import "server-only";
 
 import { ApiError, api } from "@/lib/api/client";
 import { emptyPage, fetchPage, logReadError, write } from "@/lib/api/mapping";
-import type { AdminActor, AuditActor, AuditEntry, PaginatedResult } from "@/lib/types";
+import { toAdminRole } from "@/lib/permissions";
+import type { AdminActor, AdminRole, AuditActor, AuditEntry, PaginatedResult } from "@/lib/types";
 import type { CsvExport } from "@/lib/utils/csv";
 
 /**
@@ -56,10 +57,30 @@ export interface AuditFilterParams {
   actorId?: string;
 }
 
+/** One admin account and how much it did (GET /admin/audit-events/staff). */
+export interface StaffActivity {
+  id: string;
+  name: string;
+  role: AdminRole;
+  status: "active" | "invited" | "deactivated" | "removed";
+  actions: number;
+  lastActionAt?: string;
+}
+
+interface ApiStaffActivity {
+  user_id: string;
+  display_name: string;
+  username: string | null;
+  role: string;
+  status: StaffActivity["status"];
+  actions: number;
+  last_action_at: string | null;
+}
+
 interface ApiAuditEvent {
   id: number | string;
   occurred_at: string;
-  actor: { id: string; display_name: string } | null;
+  actor: { id: string; display_name: string; role?: string | null } | null;
   actor_kind: string;
   action: string;
   object_type: string;
@@ -82,7 +103,7 @@ const ENTITY_OBJECT_TYPES: Record<AuditEntry["entityType"], string[]> = {
   setting: ["platformsettings", "moderationcase"],
   onboarding: ["onboardingflowversion"],
   promotion: ["coupon"],
-  auth: ["sessiontoken", "mfaauthenticator"],
+  auth: ["staff_session", "sessiontoken", "mfaauthenticator"],
   export: ["exportjob"],
   team: ["staffprofile", "staff_profile"],
 };
@@ -113,8 +134,8 @@ function toAuditEntry(raw: ApiAuditEvent): AuditEntry {
     actorId: raw.actor?.id ?? "",
     actorName: raw.actor?.display_name ?? (raw.actor_kind === "system" ? "" : "-"),
     actorIsSystem: !raw.actor && raw.actor_kind === "system",
-    // The backend has one staff role; non-staff actors and the system show as anonymous.
-    actorRole: raw.actor_kind === "admin" ? "super_admin" : "anonymous",
+    // Non-staff actors and the system show as anonymous.
+    actorRole: raw.actor_kind === "admin" ? toAdminRole(raw.actor?.role) : "anonymous",
     action: raw.action,
     entityType: entityTypeOf(raw.object_type),
     entityId: raw.object_id,
@@ -122,6 +143,7 @@ function toAuditEntry(raw: ApiAuditEvent): AuditEntry {
     beforeState: raw.before ?? undefined,
     afterState: raw.after ?? undefined,
     details: summary(raw),
+    note: raw.note || undefined,
     ipAddress: raw.ip ?? "",
   };
 }
@@ -134,9 +156,15 @@ function auditQuery(params: AuditFilterParams) {
     action: params.action,
     object_id: params.objectId,
     actor: params.actorId,
+    actor_kind:
+      !params.actorRole || params.actorRole === "all"
+        ? undefined
+        : params.actorRole === "anonymous"
+          ? "user,system"
+          : "admin",
   };
   if (params.entityType && params.entityType !== "all") {
-    query.object_type = ENTITY_OBJECT_TYPES[params.entityType as AuditEntry["entityType"]]?.[0];
+    query.object_type = ENTITY_OBJECT_TYPES[params.entityType as AuditEntry["entityType"]]?.join(",");
   }
   const q = params.search?.trim();
   if (q) {
@@ -151,21 +179,46 @@ export async function listAuditLogs(params: AuditFilterParams): Promise<Paginate
   const page = params.page || 1;
   const pageSize = params.pageSize || 20;
   try {
-    const result = await fetchPage<ApiAuditEvent, AuditEntry>("/admin/audit-events", toAuditEntry, {
+    return await fetchPage<ApiAuditEvent, AuditEntry>("/admin/audit-events", toAuditEntry, {
       page,
       pageSize,
       query: auditQuery(params),
     });
-    if (params.actorRole && params.actorRole !== "all") {
-      // Only the admin / other split exists on the backend.
-      const wantAdmin = params.actorRole !== "anonymous";
-      result.rows = result.rows.filter((r) => (r.actorRole !== "anonymous") === wantAdmin);
-    }
-    return result;
   } catch (error) {
     logReadError("audit events", error);
     return emptyPage<AuditEntry>(page, pageSize);
   }
+}
+
+/**
+ * What admins did: everybody, or one of them (`actorId`). Unlike
+ * listAuditLogs a failed read throws, so the page never shows "no activity"
+ * when the log could not be loaded.
+ */
+export async function listStaffActions(params: {
+  page: number;
+  pageSize: number;
+  actorId?: string;
+  entityType?: string;
+}): Promise<PaginatedResult<AuditEntry>> {
+  return fetchPage<ApiAuditEvent, AuditEntry>("/admin/audit-events", toAuditEntry, {
+    page: params.page,
+    pageSize: params.pageSize,
+    query: auditQuery({ actorId: params.actorId, entityType: params.entityType, actorRole: "admin" }),
+  });
+}
+
+/** Every admin account, removed ones included, most recently active first. */
+export async function listStaffActivity(): Promise<StaffActivity[]> {
+  const answer = await api<{ results: ApiStaffActivity[] }>("/admin/audit-events/staff");
+  return (answer.results ?? []).map((row) => ({
+    id: row.user_id,
+    name: row.username || row.display_name,
+    role: toAdminRole(row.role),
+    status: row.status,
+    actions: row.actions,
+    lastActionAt: row.last_action_at ?? undefined,
+  }));
 }
 
 // ---- Backend CSV exports (BR-STF-04) ----
@@ -249,5 +302,5 @@ export async function listExports(page = 1, pageSize = 20): Promise<PaginatedRes
 /** Full filtered audit trail as CSV, built by the backend (the export itself is audited there). */
 export async function exportAuditLogs(params: AuditFilterParams, _actor: AdminActor): Promise<CsvExport> {
   const q = auditQuery(params);
-  return runBackendExport("audit", { action: q.action, object_type: q.object_type, object_id: q.object_id });
+  return runBackendExport("audit", q);
 }

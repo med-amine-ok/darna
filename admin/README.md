@@ -66,6 +66,7 @@ Configured in `lib/permissions.ts`. Every mutation function in `lib/data/*` exec
 | Role          | Permissions & Responsibilities                                                             | Seed Account                             |
 | ------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------- |
 | `super_admin` | Unrestricted full access across all modules, configuration, staff, and financial overrides | `admin@bladus.dz` / `DarnaAdmin2026!`     |
+| `admin`       | Everything except the Admins page and the activity log; created with a username by a super admin | none |
 | `moderator`   | Host & listing approvals, review moderation, document inspection, dispute resolution       | `moderator@bladus.dz` / `DarnaMod2026!`   |
 | `finance`     | Escrow wallets, CCP/bank top-ups, transaction ledgers, commission tiers, payout approvals  | `finance@bladus.dz` / `DarnaFinance2026!` |
 | `support`     | Read/write access to guests, bookings, dispute arbitration, and messaging logs             | `support@bladus.dz` / `DarnaSupport2026!` |

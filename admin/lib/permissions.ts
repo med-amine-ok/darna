@@ -68,11 +68,11 @@ export function toBackendPermission(permission: Permission): string {
 }
 
 /**
- * Backend staff roles to frontend roles. The backend has one role today,
- * "admin", with every permission (DEC-016); it shows as the super admin.
+ * Backend staff roles to frontend roles: "super_admin" (every permission) and
+ * "admin" (all but the admin accounts and the activity log).
  */
 const BACKEND_ROLE_TO_ROLE: Record<string, AdminRole> = {
-  admin: "super_admin",
+  admin: "admin",
   super_admin: "super_admin",
   moderator: "moderator",
   support: "support",
@@ -81,18 +81,13 @@ const BACKEND_ROLE_TO_ROLE: Record<string, AdminRole> = {
 };
 
 export function toAdminRole(backendRole: unknown): AdminRole {
-  return (typeof backendRole === "string" && BACKEND_ROLE_TO_ROLE[backendRole]) || "super_admin";
+  return (typeof backendRole === "string" && BACKEND_ROLE_TO_ROLE[backendRole]) || "admin";
 }
 
-/** Frontend role to the backend role code ("admin" for the only role the backend has). */
-export function toBackendRole(role: AdminRole | string): string {
-  if (role === "super_admin" || role === "admin") return "admin";
-  return role;
-}
-
-/** Descriptive role table (screens and role-only fallbacks). The backend admin role maps to super_admin. */
+/** Descriptive role table (screens and role-only fallbacks). */
 export const ROLE_PERMISSIONS: Record<AdminRole, Permission[]> = {
   super_admin: [...ALL_PERMISSIONS],
+  admin: ALL_PERMISSIONS.filter((p) => p !== "team.manage" && p !== "audit.view"),
   moderator: [
     "hosts.view",
     "hosts.approve",
@@ -172,7 +167,8 @@ export function assertCan(subject: Subject, permission: Permission): void {
 }
 
 export const ROLE_LABELS: Record<AdminRole, { en: string; fr: string; ar: string }> = {
-  super_admin: { en: "Admin", fr: "Administrateur", ar: "مدير" },
+  super_admin: { en: "Super Admin", fr: "Super administrateur", ar: "مدير عام" },
+  admin: { en: "Admin", fr: "Administrateur", ar: "مدير" },
   moderator: { en: "Content Moderator", fr: "Modérateur Contenu", ar: "مشرف محتوى" },
   support: { en: "Customer Support", fr: "Support Client", ar: "دعم العملاء" },
   finance: { en: "Finance & Accounts", fr: "Finances & Comptabilité", ar: "المالية والمحاسبة" },

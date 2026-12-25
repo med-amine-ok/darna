@@ -29,7 +29,7 @@ test.describe("BLADUS Admin Panel E2E Tests", () => {
     await page.fill('input[type="email"]', "bad@admin.dz");
     await page.fill('input[type="password"]', "WrongPassword123!");
     await page.click('button[type="submit"]');
-    await expect(page.locator("text=Invalid email or password")).toBeVisible();
+    await expect(page.locator("text=Wrong email, username or password")).toBeVisible();
 
     // Valid login attempt
     await page.fill('input[type="email"]', "admin@bladus.dz");

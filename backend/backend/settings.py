@@ -125,6 +125,8 @@ MIDDLEWARE = [
     "apps.core.client_ip.TrustedClientIpMiddleware",
     # A fresh per-request memo (settings row and other values read by every row of a list).
     "apps.core.request_cache.RequestCacheMiddleware",
+    # Every change made on a staff session reaches the audit log, even from an endpoint that forgot to write it.
+    "apps.audit.middleware.StaffActivityMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Serves the Django admin and Swagger static files from gunicorn (no separate file server).
     "whitenoise.middleware.WhiteNoiseMiddleware",

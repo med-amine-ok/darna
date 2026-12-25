@@ -30,7 +30,7 @@ import {
 /**
  * Staff sign-in against the Django API (STF-05, BR-ACC-04):
  *
- *   1. loginAction          POST /admin/auth/login (email + password)
+ *   1. loginAction          POST /admin/auth/login (email or username + password)
  *      -> "mfa"   when the staff member has an authenticator app
  *      -> "enrol" otherwise, with the secret to add to the app
  *   2a. verifySecondFactorAction  POST /admin/auth/2fa/authenticate (code or recovery code)
@@ -80,7 +80,7 @@ function readCode(formData: FormData): string {
   return typeof raw === "string" ? raw.replace(/\s+/g, "").slice(0, MAX_CODE_LEN) : "";
 }
 
-/** Step 1. Never reveals whether the email exists or the account is inactive. */
+/** Step 1. The "email" field also takes a username. Never reveals whether the account exists or is inactive. */
 export async function loginAction(formData: FormData): Promise<LoginResult> {
   const rawEmail = formData.get("email");
   const email = typeof rawEmail === "string" ? rawEmail.trim().slice(0, MAX_EMAIL_LEN) : "";

@@ -1,14 +1,11 @@
-import { guardPage } from "@/lib/auth/page-guard";
-import { getLocale } from "next-intl/server";
-import TeamClient from "./TeamClient";
-import { pageMetadata } from "@/lib/metadata";
+import { redirectToCanonical } from "@/lib/canonical-redirect";
 
-export const generateMetadata = pageMetadata("settings_team");
-
-export default async function SettingsTeamPage() {
-  const denied = await guardPage("team.manage");
-  if (denied) return denied;
-
-  const locale = await getLocale();
-  return <TeamClient locale={locale} />;
+/** Legacy duplicate route, canonical page is /admins. */
+export default async function SettingsTeamRedirect(
+  props: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  await redirectToCanonical("/admins", searchParams);
 }

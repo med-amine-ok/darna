@@ -82,8 +82,11 @@ def staff_permission_codes(user) -> set[str]:
 
 
 def staff_members() -> QuerySet[StaffProfile]:
-    """Every staff member, active first, then by invitation date (adminListStaff)."""
-    return StaffProfile.objects.select_related("user").order_by("status", "-invited_at", "user__email")
+    """Every staff member but the removed ones: super admins first, then active first, then newest (adminListStaff)."""
+    return (
+        StaffProfile.objects.select_related("user").filter(removed_at__isnull=True)
+        .order_by("-role", "status", "-user__date_joined")
+    )
 
 
 def staff_member(staff_id) -> StaffProfile | None:

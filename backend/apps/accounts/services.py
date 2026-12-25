@@ -956,9 +956,9 @@ def complete_mfa(raw_token: str | None, code: str, *, scope: str, ip: str | None
         if ok:
             _complete_session(session)
             if scope == SessionScope.STAFF:
-                audit.record(actor=session.user, action="STAFF_LOGIN", obj=session.user, object_type="user", ip=ip)
+                audit.record(actor=session.user, action="STAFF_LOGIN", obj=session.user, object_type="staff_session", ip=ip)
     if not ok:
-        _record_failure(lock_id, ip, staff_account=session.user.email if scope == SessionScope.STAFF else None)
+        _record_failure(lock_id, ip, staff_account=(session.user.email or session.user.display_name) if scope == SessionScope.STAFF else None)
         raise DomainError("Wrong or expired code.", code="invalid_code")
     _clear_failures(lock_id)
     return session
@@ -969,8 +969,8 @@ def complete_mfa(raw_token: str | None, code: str, *, scope: str, ip: str | None
 # ---------------------------------------------------------------------------
 # TODO(config): move to platform settings. openapi says 72 h; 08-security-privacy.md 4.3 says 48 h.
 STAFF_INVITATION_TTL_HOURS = 72
-# Staff deactivation keeps at least this many active admins (08-security-privacy.md 5.2).
-MIN_ACTIVE_ADMINS = 2
+# Deactivating or removing a super admin keeps at least this many active super admins (08-security-privacy.md 5.2).
+MIN_ACTIVE_SUPER_ADMINS = 2
 
 
 def _staff_mfa_required() -> bool:
@@ -1001,11 +1001,11 @@ def staff_can_sign_in(user: User) -> bool:
 
 
 def staff_login(
-    *, password: str, email: str | None = None, phone: str | None = None, ip: str | None = None, user_agent: str = "",
-    country: str = "",
+    *, password: str, email: str | None = None, phone: str | None = None, username: str | None = None,
+    ip: str | None = None, user_agent: str = "", country: str = "",
 ) -> tuple[User, SessionToken, str]:
     """
-    Staff sign-in, step 1: the password (adminLogin, STF-05).
+    Staff sign-in, step 1: the password (adminLogin, STF-05), with an email, a phone or a staff username.
 
     With ``settings.STAFF_MFA_REQUIRED`` on, opens a ``staff`` session
     waiting for the second factor: the authenticator code, or the enrolment
@@ -1014,9 +1014,15 @@ def staff_login(
     complete staff session. Non-staff accounts and every other failure get
     the same 400 ``invalid_credentials``; failures count towards BR-ACC-05.
     """
-    identifier = email or phone or ""
+    username = username.lower() if username else None
+    identifier = email or phone or username or ""
     _check_not_locked(identifier, ip)
-    lookup = {"email__iexact": email} if email else {"phone_e164": phone}
+    if email:
+        lookup = {"email__iexact": email}
+    elif phone:
+        lookup = {"phone_e164": phone}
+    else:
+        lookup = {"staff_profile__username": username}
     user = User.objects.filter(**lookup).first() if identifier else None
     if user is None:
         User().set_password(password)  # same response time for unknown accounts
@@ -1035,6 +1041,7 @@ def staff_login(
         if profile is not None:
             _activate_without_mfa(profile)
         User.objects.filter(pk=user.pk).update(last_login=timezone.now())
+        audit.record(actor=user, action="STAFF_LOGIN", obj=user, object_type="staff_session", ip=ip)
     return user, session, raw
 
 
@@ -1064,7 +1071,7 @@ def _alert_on_staff_sign_in(user: User, session: SessionToken) -> None:
         .values_list("country", "user_agent")[:500]
     )
     device = device_label(session.user_agent)
-    details = {"account": user.email, "ip": session.ip or "", "country": session.country or "unknown", "device": device}
+    details = {"account": user.email or user.display_name, "ip": session.ip or "", "country": session.country or "unknown", "device": device}
     known_countries = {country for country, _agent in earlier if country}
     if not earlier:
         kind, title = "staff_first_sign_in", "First admin sign-in on this account"
@@ -1078,10 +1085,96 @@ def _alert_on_staff_sign_in(user: User, session: SessionToken) -> None:
 
 
 def _staff_profile_for_update(staff_id) -> StaffProfile:
-    """Lock and return a staff profile, or raise 404."""
-    profile = StaffProfile.objects.select_for_update().select_related("user").filter(user_id=staff_id).first()
+    """Lock and return a staff profile, or raise 404 (also for a removed one)."""
+    profile = (
+        StaffProfile.objects.select_for_update().select_related("user")
+        .filter(user_id=staff_id, removed_at__isnull=True).first()
+    )
     if profile is None:
         raise NotFoundError("Staff member not found.")
+    return profile
+
+
+@transaction.atomic
+def create_staff(*, actor: User, username: str, password: str, ip: str | None = None) -> StaffProfile:
+    """
+    Create an active admin who signs in with a username and a password (super admins only). Audited.
+
+    The role is always ``admin``: a super admin is never made from the panel.
+    409 ``username_taken`` when another staff account uses the name.
+    """
+    username = username.lower()
+    if StaffProfile.objects.filter(username=username).exists():
+        raise ConflictError("This username is already used.", code="username_taken")
+    validate_password(password, User(first_name_latin=username))
+    now = timezone.now()
+    try:
+        with transaction.atomic():
+            # The username is also the display name, so past actions keep a name after a removal.
+            user = User.objects.create_user(password=password, first_name_latin=username, is_staff=True)
+            profile = StaffProfile.objects.create(
+                user=user, username=username, role=StaffRole.ADMIN, status=StaffStatus.ACTIVE,
+                invited_by=actor, activated_at=now,
+            )
+    except IntegrityError as exc:  # two super admins picked the same name at the same moment
+        raise ConflictError("This username is already used.", code="username_taken") from exc
+    audit.record(actor=actor, action="STAFF_CREATE", obj=profile, object_type="staff_profile",
+                 after={"username": username, "role": profile.role}, ip=ip)
+    return profile
+
+
+@transaction.atomic
+def set_staff_password(*, actor: User, staff_id, password: str, ip: str | None = None) -> StaffProfile:
+    """
+    Give an admin a new password and sign them out everywhere (super admins only). Audited, never with the password.
+
+    403 ``super_admin_protected`` for a super admin: they change their own password.
+    """
+    profile = _staff_profile_for_update(staff_id)
+    if profile.role == StaffRole.SUPER_ADMIN:
+        raise ForbiddenError("The password of a super admin cannot be set by someone else.", code="super_admin_protected")
+    user = profile.user
+    validate_password(password, user)
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    revoke_all_sessions(user)
+    audit.record(actor=actor, action="STAFF_PASSWORD_RESET", obj=profile, object_type="staff_profile", ip=ip)
+    return profile
+
+
+@transaction.atomic
+def remove_staff(*, actor: User, staff_id, ip: str | None = None) -> StaffProfile:
+    """
+    Remove a staff account for good (super admins only). Audited.
+
+    Their sessions end at once, the password and authenticator are wiped and
+    the username is free again. The row stays (hidden from the team) because
+    the audit log keeps pointing at the person. 409 ``cannot_remove_self`` or
+    ``last_admin`` (see :func:`_keep_enough_super_admins`).
+    """
+    profile = _staff_profile_for_update(staff_id)
+    if profile.user_id == actor.pk:
+        raise ConflictError("You cannot remove yourself.", code="cannot_remove_self")
+    _keep_enough_super_admins(profile)
+    before = {"username": profile.username, "role": profile.role, "status": profile.status}
+    now = timezone.now()
+    profile.status = StaffStatus.DEACTIVATED
+    profile.deactivated_at = profile.deactivated_at or now
+    profile.removed_at = now
+    profile.username = None
+    profile.invitation_token_hash = ""
+    profile.invitation_expires_at = None
+    profile.save(update_fields=[
+        "status", "deactivated_at", "removed_at", "username", "invitation_token_hash", "invitation_expires_at"])
+    user = profile.user
+    user.set_unusable_password()
+    user.status = UserStatus.DELETED
+    user.deleted_at = now
+    user.save(update_fields=["password", "status", "deleted_at"])
+    MfaAuthenticator.objects.filter(user=user).delete()
+    revoke_all_sessions(user)
+    audit.record(actor=actor, action="STAFF_REMOVE", obj=profile, object_type="staff_profile", before=before,
+                 after={"removed": True}, ip=ip)
     return profile
 
 
@@ -1160,13 +1253,24 @@ def accept_staff_invitation(
     return user, session, raw
 
 
-def _active_admin_count(*, excluding=()) -> int:
-    """Number of active admins, leaving out the given user ids."""
+def _active_super_admin_count(*, excluding=()) -> int:
+    """Number of active super admins, leaving out the given user ids."""
     return (
-        StaffProfile.objects.filter(status=StaffStatus.ACTIVE, role=StaffRole.ADMIN, user__is_staff=True)
+        StaffProfile.objects.filter(status=StaffStatus.ACTIVE, role=StaffRole.SUPER_ADMIN, user__is_staff=True)
         .exclude(user_id__in=list(excluding))
         .count()
     )
+
+
+def _keep_enough_super_admins(profile: StaffProfile) -> None:
+    """
+    409 ``last_admin`` when switching ``profile`` off would leave fewer than
+    :data:`MIN_ACTIVE_SUPER_ADMINS` active super admins. Plain admins can always go.
+    """
+    if profile.role != StaffRole.SUPER_ADMIN or profile.status != StaffStatus.ACTIVE:
+        return
+    if _active_super_admin_count(excluding=[profile.user_id]) < MIN_ACTIVE_SUPER_ADMINS:
+        raise ConflictError("BLADUS must keep at least two active super admins.", code="last_admin")
 
 
 @transaction.atomic
@@ -1174,14 +1278,14 @@ def change_staff_role(*, actor: User, staff_id, role: str, ip: str | None = None
     """
     Change a staff role (adminUpdateStaffRole, BR-STF-01). Audited.
 
-    409 ``last_super_admin`` when it would leave no active admin. With one
-    role today (DEC-016) only ``admin`` is accepted by the serializer.
+    409 ``last_super_admin`` when it would leave no active super admin. The
+    serializer only accepts ``admin``: nobody is promoted from the panel.
     """
     profile = _staff_profile_for_update(staff_id)
     before = profile.role
-    if before == StaffRole.ADMIN and role != StaffRole.ADMIN and profile.status == StaffStatus.ACTIVE:
-        if _active_admin_count(excluding=[profile.user_id]) == 0:
-            raise ConflictError("BLADUS needs at least one admin.", code="last_super_admin")
+    if before == StaffRole.SUPER_ADMIN and role != StaffRole.SUPER_ADMIN and profile.status == StaffStatus.ACTIVE:
+        if _active_super_admin_count(excluding=[profile.user_id]) == 0:
+            raise ConflictError("BLADUS needs at least one super admin.", code="last_super_admin")
     profile.role = role
     profile.save(update_fields=["role"])
     audit.record(actor=actor, action="STAFF_ROLE_CHANGE", obj=profile, object_type="staff_profile",
@@ -1195,16 +1299,14 @@ def deactivate_staff(*, actor: User, staff_id, ip: str | None = None) -> StaffPr
     Deactivate a staff member and revoke their sessions at once (adminDeactivateStaff, BR-ACC-03). Audited.
 
     409 ``cannot_deactivate_self``, ``already_deactivated``, or ``last_admin``
-    when fewer than :data:`MIN_ACTIVE_ADMINS` active admins would remain
-    (08-security-privacy.md 5.2: an admin cannot deactivate the last other admin).
+    (see :func:`_keep_enough_super_admins`, 08-security-privacy.md 5.2).
     """
     profile = _staff_profile_for_update(staff_id)
     if profile.user_id == actor.pk:
         raise ConflictError("You cannot deactivate yourself.", code="cannot_deactivate_self")
     if profile.status == StaffStatus.DEACTIVATED:
         raise ConflictError("This staff member is already deactivated.", code="already_deactivated")
-    if profile.status == StaffStatus.ACTIVE and _active_admin_count(excluding=[profile.user_id]) < MIN_ACTIVE_ADMINS:
-        raise ConflictError("BLADUS must keep at least two active admins.", code="last_admin")
+    _keep_enough_super_admins(profile)
     before = profile.status
     profile.status = StaffStatus.DEACTIVATED
     profile.deactivated_at = timezone.now()

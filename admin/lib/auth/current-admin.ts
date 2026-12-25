@@ -69,8 +69,8 @@ export const getAdminSession = cache(async (): Promise<AdminSessionState> => {
     state: "signed_in",
     admin: {
       id: user.user_id,
-      name: user.display_name || user.email,
-      email: user.email,
+      name: user.username || user.display_name || user.email || "",
+      email: user.email || user.username || "",
       role: toAdminRole(user.role),
       permissions: sessionPermissions(session),
       expiresAt: session.expires_at,

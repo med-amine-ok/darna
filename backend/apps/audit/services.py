@@ -1,5 +1,6 @@
 """Write to the audit log, and build the audited CSV exports (BR-STF-02, BR-STF-04)."""
 
+from contextvars import ContextVar
 from datetime import date, timedelta
 
 from django.core import signing
@@ -8,7 +9,7 @@ from django.utils import timezone
 
 from apps.core.errors import DomainError, NotFoundError
 
-from .exports import DATASETS, DATE_FILTERS, export_dir, lookup_exists, resolve_model, write_csv
+from .exports import DATASETS, DATE_FILTERS, MULTI_VALUE_FILTERS, export_dir, lookup_exists, resolve_model, write_csv
 from .models import AuditEvent, ExportJob, ExportStatus
 
 # BR-STF-04 and 06-api-design rate limits: 10 exports per hour per admin.
@@ -18,6 +19,9 @@ MAX_EXPORT_ROWS = 200_000
 # The download link of an export works 5 minutes (signed URL, like private documents).
 DOWNLOAD_TTL = timedelta(minutes=5)
 DOWNLOAD_SALT = "audit.export-download"
+
+# Rows written during the current request, for ``apps.audit.middleware``; ``None`` outside a request.
+request_events: ContextVar[list | None] = ContextVar("bladus_request_audit_events", default=None)
 
 
 def record(*, actor, action: str, obj=None, object_type: str = "", object_id: str = "",
@@ -48,12 +52,17 @@ def record(*, actor, action: str, obj=None, object_type: str = "", object_id: st
         actor=actor, actor_kind=actor_kind, action=action, object_type=object_type, object_id=str(object_id),
         before=before, after=after, note=note, ip=ip,
     )
+    written = request_events.get()
+    if written is not None:
+        written.append(event)
     _alert_if_sensitive(event, actor)
     return event
 
 
 # Audit actions that always raise a security alert (security audit 2026-12-11), with their title.
 ALERT_ACTIONS = {
+    "STAFF_CREATE": "New admin account created",
+    "STAFF_PASSWORD_RESET": "Admin password set by a super admin",
     "STAFF_INVITE": "New admin team member invited",
     "STAFF_INVITE_ACCEPT": "New admin account is active",
     "STAFF_ACTIVATE": "Admin account reactivated",
@@ -77,7 +86,7 @@ def _alert_if_sensitive(event: AuditEvent, actor) -> None:
 
     after = event.after or {}
     details = {
-        "by": getattr(actor, "email", "") or event.actor_kind,
+        "by": getattr(actor, "email", "") or getattr(actor, "display_name", "") or event.actor_kind,
         "ip": event.ip or "",
         "object": f"{event.object_type} {event.object_id}",
     }
@@ -134,7 +143,10 @@ def _filtered_queryset(dataset_name: str, filters: dict):
         elif lookup_exists(model, dataset.filters[name]):
             if isinstance(value, str) and value.lower() in ("true", "false"):
                 value = value.lower() == "true"
-            lookups[dataset.filters[name]] = value
+            if (dataset_name, name) in MULTI_VALUE_FILTERS:
+                lookups[f"{dataset.filters[name]}__in"] = str(value).split(",")
+            else:
+                lookups[dataset.filters[name]] = value
         else:  # the column behind this filter does not exist (yet): refuse rather than export everything
             raise _unprocessable("unknown_filter", "This filter is not available yet.", {name: ["Not available."]})
     columns = [column for column in dataset.columns if lookup_exists(model, column)]

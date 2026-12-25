@@ -10,6 +10,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
+from apps.accounts.models import StaffProfile, StaffRole
 from apps.audit.models import AuditEvent
 from apps.notifications.models import Notification
 from apps.reviews import services
@@ -256,10 +257,10 @@ def test_br_rev_03_remove_only_super_admin_and_final(user, user_client, stay, ad
     """An admin who is not super admin gets 403; a super admin removes; restore is then refused."""
     review = published_review(user, user_client, stay)
     base = f"/api/v1/admin/reviews/{review.id}"
+    StaffProfile.objects.filter(user=admin_user).update(role=StaffRole.ADMIN)
     response = admin_client.delete(base)
     assert response.status_code == 403 and response.data["code"] == "super_admin_required"
-    admin_user.is_superuser = True
-    admin_user.save(update_fields=["is_superuser"])
+    StaffProfile.objects.filter(user=admin_user).update(role=StaffRole.SUPER_ADMIN)
     assert admin_client.delete(base).status_code == 204
     response = admin_client.post(f"{base}/restore", {}, format="json")
     assert response.status_code == 409 and response.data["code"] == "review_removed"

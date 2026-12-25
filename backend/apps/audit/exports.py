@@ -119,14 +119,17 @@ DATASETS: dict[str, Dataset | None] = {
     ),
     "audit": Dataset(
         "audit.AuditEvent",
-        ("id", "occurred_at", "actor_id", "actor_kind", "action", "object_type", "object_id", "before", "after",
+        ("id", "occurred_at", "actor_id", "actor__first_name_latin", "actor_kind", "action", "object_type", "object_id", "before", "after",
          "note", "ip"),
-        {"action": "action", "object_type": "object_type", "object_id": "object_id", "actor_kind": "actor_kind"},
+        {"action": "action", "object_type": "object_type", "object_id": "object_id", "actor_kind": "actor_kind",
+         "actor": "actor_id"},
         date_field="occurred_at",
     ),
     # KPI report: computed by the analytics app, not a table; not exportable here yet.
     "kpi": None,
 }
+# Filters that accept several values separated by commas, like the matching list endpoint.
+MULTI_VALUE_FILTERS = {("audit", "object_type"), ("audit", "actor_kind")}
 DATE_FILTERS = ("created_from", "created_to")
 
 

@@ -22,10 +22,25 @@ class AuditEventSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_actor(self, event: AuditEvent) -> dict | None:
-        """Who acted, or ``None`` for the system."""
+        """Who acted (``role`` is their staff role today, ``None`` for other people), or ``None`` for the system."""
         if event.actor_id is None:
             return None
-        return {"id": str(event.actor_id), "display_name": event.actor.display_name}
+        profile = getattr(event.actor, "staff_profile", None)
+        return {"id": str(event.actor_id), "display_name": event.actor.display_name,
+                "role": profile.role if profile else None}
+
+
+class StaffActivitySerializer(serializers.Serializer):
+    """One staff account with its number of recorded actions (``GET /admin/audit-events/staff``)."""
+
+    user_id = serializers.UUIDField()
+    display_name = serializers.CharField()
+    username = serializers.CharField(allow_null=True)
+    email = serializers.CharField(allow_null=True)
+    role = serializers.CharField()
+    status = serializers.CharField(help_text="active, invited, deactivated or removed.")
+    actions = serializers.IntegerField()
+    last_action_at = serializers.DateTimeField(allow_null=True)
 
 
 class ExportCreateSerializer(serializers.Serializer):

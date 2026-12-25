@@ -54,15 +54,15 @@ function failure(error: unknown): StepFailure {
   return { ok: false, reason: "unexpected" };
 }
 
-/** Step 1: email and password. Answers the pending token and whether an authenticator is enrolled. */
+/** Step 1: email or username, and password. Answers the pending token and whether an authenticator is enrolled. */
 export async function staffPasswordStep(
-  email: string,
+  identifier: string,
   password: string,
 ): Promise<{ ok: true; token: string; mfaEnrolled: boolean; authenticated: boolean } | StepFailure> {
   try {
     const answer = await api<ApiPendingSession>("/admin/auth/login", {
       method: "POST",
-      body: { email, password },
+      body: identifier.includes("@") ? { email: identifier, password } : { username: identifier, password },
       anonymous: true,
       retries: 0,
       headers: await forwardedHeaders(),
