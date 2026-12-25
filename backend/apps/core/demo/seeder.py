@@ -1099,7 +1099,7 @@ class DemoSeeder:
         bookings.expire_pending_requests(now=timezone.now())
 
     def ev_review(self, plan: dict, side: str) -> None:
-        """Guest or host review (``reviews.create_guest_review`` / ``create_host_review``), double-blind."""
+        """Guest or host review (``reviews.create_guest_review`` / ``create_host_review``)."""
         booking = self.bookings[plan["key"]]
         booking.refresh_from_db()
         if booking.status != BookingStatus.COMPLETED:

@@ -2,7 +2,7 @@
 Tables of the reviews app (see docs/backend/05b-data-dictionary.md, "Reviews").
 
 - ``review``: one review per booking and side (guest reviews the stay, host
-  reviews the guest), ratings 1 to 5 (BR-REV-01), double-blind (BR-REV-02),
+  reviews the guest), ratings 1 to 5 (BR-REV-01), published by BR-REV-02,
   moderated through ``status`` (BR-REV-03);
 - ``review_reply``: the host's public answer, editable for 48 hours;
 - ``review_report``: a user reports a review, once per review (REV-04).

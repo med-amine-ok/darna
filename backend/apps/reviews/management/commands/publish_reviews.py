@@ -1,4 +1,4 @@
-"""``python manage.py publish_reviews``: hourly double-blind publication and rating refresh (BR-REV-02, BR-REV-04)."""
+"""``python manage.py publish_reviews``: hourly publication and rating refresh (BR-REV-02, BR-REV-04)."""
 
 from django.core.management.base import BaseCommand
 
@@ -8,7 +8,7 @@ from apps.reviews import services
 class Command(BaseCommand):
     """Publish reviews whose 14-day window ended; with ``--recompute``, rebuild every rating cache (nightly)."""
 
-    help = "Publish double-blind reviews whose window ended (hourly); --recompute rebuilds rating caches (nightly)."
+    help = "Publish waiting reviews whose window ended (hourly); --recompute rebuilds rating caches (nightly)."
 
     def add_arguments(self, parser):
         """``--recompute``: also run the full rating pass (BR-REV-04)."""

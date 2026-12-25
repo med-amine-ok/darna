@@ -24,7 +24,7 @@ interface NavbarProps {
 }
 
 /** Scroll distance (px) after which the header search appears on the home page. */
-const HERO_SEARCH_HANDOFF = 300;
+const HERO_SEARCH_HANDOFF = 400;
 
 export default function Navbar({ currentUser, isHero = false }: NavbarProps) {
   const openSearchModal = useSearchModal((s) => s.onOpen);

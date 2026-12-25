@@ -45,6 +45,22 @@ const TAB_META: Record<
   vehicle: { labelKey: "tabVehicles", Icon: CategoryVehicleIcon },
 };
 
+/** Hero photos in south to north order. Phones show three of them (one per climate) so each stays readable. */
+const HERO_SLICES: { src: string; position: string; mobile: boolean }[] = [
+  { src: imagery.hoggar, position: "object-[50%_55%]", mobile: true },
+  { src: imagery.ghardaia, position: "object-[50%_55%]", mobile: true },
+  { src: imagery.constantineBridge, position: "object-[50%_45%]", mobile: false },
+  { src: imagery.kabylieVillage, position: "object-[45%_45%]", mobile: false },
+  { src: imagery.algiersBay, position: "object-[50%_66%]", mobile: true },
+];
+
+/**
+ * Fades the start edge of a photo into the one before it. The fade must end before the
+ * overlap does (about 35% of a photo, see the negative margins below) or a hard edge shows.
+ */
+const SLICE_BLEND =
+  "-ms-[15%] md:-ms-[10%] [mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.2)_9%,rgb(0_0_0/0.8)_25%,#000_34%)] rtl:[mask-image:linear-gradient(to_left,transparent,rgb(0_0_0/0.2)_9%,rgb(0_0_0/0.8)_25%,#000_34%)]";
+
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
 
@@ -62,24 +78,36 @@ export default function HomeHero(_props: { promoData?: PromoData }) {
   return (
     <section aria-labelledby="home-hero-title" className="relative w-full">
       <div aria-hidden="true" className="texture-zellige zellige-fade-down pointer-events-none absolute inset-x-0 bottom-[-6rem] h-56 opacity-70" />
-      {/* Photo band with the headline: Tassili n'Ajjer sandstone in the Sahara, a landscape that stands for the whole country rather than one city */}
+      {/* Photo band with the headline: five slanted photos blended into each other, from the Hoggar to the Mediterranean coast, across the full width */}
       <div className="relative isolate overflow-hidden bg-primary-900">
-        <Image
-          src={withParams(imagery.tassiliArch, "auto=format&fit=crop&q=75&w=2000")}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="-z-10 object-cover object-center"
-        />
-        {/* Zellige in the corner opposite the headline (decorative, never behind text). */}
-        <div aria-hidden="true" className="texture-zellige-dark zellige-fade-corner pointer-events-none absolute inset-0 opacity-90" />
-        {/* Navy scrim: keeps white text above 7:1 on any part of the photo */}
+        {/* The row overhangs both edges so the slant never leaves an empty corner. */}
+        <div aria-hidden="true" className="absolute inset-y-0 -inset-x-12 -z-10 flex">
+          {HERO_SLICES.map(({ src, position, mobile }, i) => (
+            <div
+              key={src}
+              className={`relative min-w-0 flex-1 -skew-x-[8deg] overflow-hidden ${i > 0 ? SLICE_BLEND : ""} ${mobile ? "" : "hidden md:block"}`}
+            >
+              {/* Counter-skew keeps the photo upright; the extra width covers the slanted corners. */}
+              <div className="absolute inset-y-0 -inset-x-10 skew-x-[8deg]">
+                <Image
+                  src={withParams(src, "auto=format&fit=crop&q=75&w=1400")}
+                  alt=""
+                  fill
+                  loading={mobile ? "eager" : "lazy"}
+                  fetchPriority={mobile ? "high" : "auto"}
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className={`object-cover ${position}`}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+        {/* Navy scrim: dark behind the headline, light enough at the far end to show the photos */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-primary-950/90 via-primary-900/70 to-primary-900/25 rtl:bg-gradient-to-l"
+          className="absolute inset-0 -z-10 bg-primary-950/65 lg:bg-transparent lg:bg-gradient-to-r lg:from-primary-950/60 lg:via-primary-950/50 lg:to-primary-950/5 rtl:lg:bg-gradient-to-l"
         />
-        <div className="mx-auto w-full max-w-[1240px] px-4 pt-8 pb-24 sm:px-6 md:pt-12 md:pb-28 lg:px-10">
+        <div className="mx-auto w-full max-w-[1240px] px-4 pt-12 pb-32 sm:px-6 md:pt-24 md:pb-[10.5rem] lg:px-10">
           <p className="text-eyebrow font-semibold uppercase tracking-[0.18em] text-white/85">BLADUS</p>
           <h1
             id="home-hero-title"
@@ -87,7 +115,7 @@ export default function HomeHero(_props: { promoData?: PromoData }) {
           >
             {t("headlineLead")} <span className="text-copper-200">{t("headlineAccent")}</span>
           </h1>
-          <p className="mt-3 max-w-[60ch] text-body-lg text-white/90 text-pretty">{t("lede")}</p>
+          <p className="mt-3 max-w-[46ch] text-body-lg text-white/90 text-pretty">{t("lede")}</p>
         </div>
       </div>
 

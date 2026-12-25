@@ -5,10 +5,10 @@ Writes and business rules of the reviews app.
   within 14 days after check-out, one per booking and side, ratings 1 to 5.
   Sending it also confirms the stay (BR-BKG-09); a host review of the guest
   still needs a stay confirmed before (``Booking.review_eligible``);
-- BR-REV-02: double-blind. A review stays ``submitted`` (invisible) until
-  the other side has also reviewed or the 14 days end (job
-  :func:`publish_due_reviews`, command ``publish_reviews``). No edits after
-  publication: there is no update of the text at all;
+- BR-REV-02: a guest review is public as soon as it is sent. A host review of
+  the guest stays ``submitted`` (invisible) until the guest has also reviewed
+  or the 14 days end (job :func:`publish_due_reviews`, command
+  ``publish_reviews``). There is no update of the text at all;
 - BR-REV-03: states ``submitted``, ``published``, ``flagged``, ``hidden``,
   ``removed``; moderator moves are audited and need a reason where the API
   asks one; ``removed`` only by a super admin and final;
@@ -22,7 +22,7 @@ from datetime import timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.utils import timezone
 
 from apps.audit import services as audit
@@ -95,7 +95,7 @@ def _check_can_review(booking: Booking, role: str) -> None:
 
 
 def _create(booking: Booking, *, author, role: str, data: dict) -> Review:
-    """Insert the review (unique key guards a double submit), then publish both if the other side is in (BR-REV-02)."""
+    """Insert the review (unique key guards a double submit), then publish what may be public now (BR-REV-02)."""
     trip_id = booking.trip_departure.trip_id if booking.trip_departure_id else None
     try:
         with transaction.atomic():
@@ -106,32 +106,32 @@ def _create(booking: Booking, *, author, role: str, data: dict) -> Review:
             )
     except IntegrityError as exc:
         raise ConflictError("This booking was already reviewed.", code="review_exists") from exc
-    other_role = AuthorRole.HOST if role == AuthorRole.GUEST else AuthorRole.GUEST
-    other = Review.objects.filter(booking=booking, author_role=other_role, status=ReviewStatus.SUBMITTED).first()
-    params = {"reference": booking.reference, "title": booking.title}
-    if other is not None:
-        _publish([review, other])
-    elif role == AuthorRole.GUEST:
-        notify_many(host_people(booking.host_account), "review.received", params=params, link="/host/reviews")
+    if role == AuthorRole.GUEST:
+        waiting = Review.objects.filter(booking=booking, author_role=AuthorRole.HOST, status=ReviewStatus.SUBMITTED)
+        _publish([review, *waiting])
+    elif Review.objects.filter(booking=booking, author_role=AuthorRole.GUEST).exists():
+        _publish([review])
     else:
-        notify(booking.guest, "review.received", params=params, link=PAST_TRIPS_LINK)
+        notify(booking.guest, "review.received", params={"reference": booking.reference, "title": booking.title},
+               link=PAST_TRIPS_LINK)
     return review
 
 
 def _publish(reviews: list[Review], now=None) -> None:
-    """Publish submitted reviews, tell both sides once per booking and refresh the rating caches (BR-REV-02, BR-REV-04)."""
+    """Publish submitted reviews, tell the reviewed side and refresh the rating caches (BR-REV-02, BR-REV-04)."""
     now = now or timezone.now()
-    bookings = {}
     for review in reviews:
         if review.status != ReviewStatus.SUBMITTED:
             continue
         review.status, review.published_at = ReviewStatus.PUBLISHED, now
         review.save(update_fields=["status", "published_at", "updated_at"])
-        bookings[review.booking_id] = review.booking
-    for booking in bookings.values():
+        booking = review.booking
         params = {"reference": booking.reference, "title": booking.title}
-        notify(booking.guest, "review.published", params=params, link=PAST_TRIPS_LINK)
-        notify_many(host_people(booking.host_account), "review.published", params=params, link="/host/reviews")
+        if review.author_role == AuthorRole.GUEST:
+            link = f"/listings/{review.listing_id}" if review.listing_id else "/host"
+            notify_many(host_people(booking.host_account), "review.published", params=params, link=link)
+        else:
+            notify(booking.guest, "review.published", params=params, link=PAST_TRIPS_LINK)
     for review in reviews:
         recompute_ratings_for(review)
 
@@ -144,8 +144,8 @@ def create_guest_review(*, guest, booking_key, data: dict) -> Review:
     """
     The guest reviews a stay that is over (``POST /me/bookings/{id}/review``, BR-REV-01).
 
-    Another guest's booking answers 404. The review stays hidden until the
-    host has also reviewed or the 14 days end (BR-REV-02).
+    Another guest's booking answers 404. The review is public at once, with the
+    host's review of the guest if one was waiting (BR-REV-02).
     """
     booking = booking_selectors.get_guest_booking(guest, booking_key)
     booking = Booking.objects.select_for_update(of=("self",)).select_related("trip_departure", "host_account").get(pk=booking.pk)
@@ -160,7 +160,8 @@ def create_host_review(*, ctx, actor, booking_key, data: dict) -> Review:
     The host reviews the guest (``POST /host/bookings/{id}/guest-review``, BR-REV-02).
 
     Needs ``bookings.respond`` in the active workspace; same eligibility and
-    window as the guest review, double-blind with it.
+    window as the guest review. Hidden until the guest has also reviewed or
+    the 14 days end.
     """
     ctx.require("bookings.respond")
     booking = booking_selectors.get_host_booking(ctx.host_account, booking_key)
@@ -171,18 +172,22 @@ def create_host_review(*, ctx, actor, booking_key, data: dict) -> Review:
 
 def publish_due_reviews(now=None) -> int:
     """
-    Publish submitted reviews whose 14-day window has ended (BR-REV-02, hourly job).
+    Publish the host reviews whose 14-day window has ended (BR-REV-02, hourly job).
+
+    A guest review still ``submitted`` was sent before guest reviews became
+    public at once: it is published without waiting.
 
     Each booking is handled in its own transaction. Returns how many reviews
     were published. Run by ``python manage.py publish_reviews``.
     """
     now = now or timezone.now()
     cutoff_day = (now - timedelta(days=REVIEW_WINDOW_DAYS - 1)).date()
-    candidates = (Review.objects.filter(status=ReviewStatus.SUBMITTED, booking__check_out__lte=cutoff_day)
+    candidates = (Review.objects.filter(status=ReviewStatus.SUBMITTED)
+                  .filter(Q(author_role=AuthorRole.GUEST) | Q(booking__check_out__lte=cutoff_day))
                   .select_related("booking", "booking__host_account").order_by("id"))
     count = 0
     for review in candidates:
-        if window_ends_at(review.booking) > now:
+        if review.author_role == AuthorRole.HOST and window_ends_at(review.booking) > now:
             continue
         with transaction.atomic():
             locked = Review.objects.select_for_update(of=("self",)).select_related("booking", "booking__host_account").get(pk=review.pk)

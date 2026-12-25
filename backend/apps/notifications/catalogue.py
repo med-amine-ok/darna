@@ -105,14 +105,15 @@ KINDS: dict[str, Kind] = {
     # Reviews (BR-REV-02, BR-NTF-01)
     "review.received": _k(
         "New review", "Nouvel avis", "تقييم جديد",
-        "A review about {reference} was submitted. It is published when both sides have reviewed or after 14 days.",
-        "Un avis sur {reference} a été envoyé. Il sera publié quand les deux parties auront donné leur avis ou après 14 jours.",
-        "تم إرسال تقييم عن {reference}. سينشر عندما يقيم الطرفان أو بعد 14 يوما.",
+        "Your host reviewed your stay {reference}. You can read it once you have left your review, or after 14 days.",
+        "Votre hôte a donné son avis sur votre séjour {reference}. Vous pourrez le lire après avoir laissé le vôtre, ou après 14 jours.",
+        "قيّم مضيفك إقامتك {reference}. يمكنك قراءة التقييم بعد إرسال تقييمك، أو بعد 14 يوما.",
     ),
     "review.published": _k(
         "Review published", "Avis publié", "تم نشر التقييم",
-        "The reviews for {reference} are now public.", "Les avis de {reference} sont maintenant publics.",
-        "أصبحت تقييمات {reference} منشورة.",
+        "You received a review for {reference}. It is now public.",
+        "Vous avez reçu un avis pour {reference}. Il est maintenant public.",
+        "تلقيت تقييما عن {reference}. أصبح الآن علنيا.",
     ),
     # Messages (MSG-01)
     "message.received": _k(

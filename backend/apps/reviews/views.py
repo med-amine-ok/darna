@@ -184,7 +184,7 @@ class HostReviewReplyView(APIView):
 
 
 class HostGuestReviewView(APIView):
-    """``POST /host/bookings/{booking_id}/guest-review``: the host reviews the guest (double-blind, BR-REV-02)."""
+    """``POST /host/bookings/{booking_id}/guest-review``: the host reviews the guest (BR-REV-02)."""
 
     permission_classes = [IsHost]
     serializer_class = ReviewSerializer

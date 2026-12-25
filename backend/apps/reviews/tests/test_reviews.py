@@ -1,5 +1,5 @@
 """
-Tests of the reviews app: guest and host reviews, double-blind publication,
+Tests of the reviews app: guest and host reviews, publication,
 replies, reports, moderation, public lists and rating caches.
 
 Rules covered: BR-REV-01 to BR-REV-04, BR-BKG-09, BR-STF-02.
@@ -40,9 +40,8 @@ def host_review(booking, **changes):
 
 
 def published_review(user, user_client, stay):
-    """A guest review published by the host reviewing back."""
+    """A guest review, public as soon as it is sent."""
     guest_review(user_client, stay)
-    host_review(stay)
     return Review.objects.get(booking=stay, author_role="guest")
 
 
@@ -50,10 +49,10 @@ def published_review(user, user_client, stay):
 # BR-REV-01: who may review, once, in the window
 # ---------------------------------------------------------------------------
 def test_br_rev_01_guest_reviews_confirmed_stay(user_client, stay):
-    """Happy path: 201, ``submitted`` while the host has not reviewed (BR-REV-02)."""
+    """Happy path: 201 and public at once (BR-REV-02)."""
     response = guest_review(user_client, stay)
     assert response.status_code == 201, response.data
-    assert response.data["status"] == "submitted"
+    assert response.data["status"] == "published"
     assert response.data["stay_month"] == stay.check_in.strftime("%Y-%m")
     assert response.data["author"]["display_name"]
 
@@ -141,30 +140,52 @@ def test_anonymous_cannot_review(api, stay):
 
 
 # ---------------------------------------------------------------------------
-# BR-REV-02: double-blind
+# BR-REV-02: publication
 # ---------------------------------------------------------------------------
-def test_br_rev_02_hidden_until_both_sides_reviewed(user, user_client, stay):
-    """The guest review is invisible publicly until the host reviews; then both are published and both sides told."""
-    guest_review(user_client, stay)
+def test_br_rev_02_guest_review_is_public_at_once(user, user_client, stay):
+    """Readers see the guest review right away; the host is told, the guest who wrote it is not."""
     listing_url = f"/api/v1/listings/{stay.listing_id}/reviews"
-    assert client_for(make_user(email="reader@example.dz")).get(listing_url).data["results"] == []
-    assert host_client_for(stay).get("/api/v1/host/reviews").data["results"] == []
-    response = host_review(stay)
-    assert response.status_code == 201
-    assert Review.objects.filter(booking=stay, status=ReviewStatus.PUBLISHED).count() == 2
-    public = client_for(make_user(email="reader2@example.dz")).get(listing_url).data
+    reader = client_for(make_user(email="reader@example.dz"))
+    assert reader.get(listing_url).data["results"] == []
+    guest_review(user_client, stay)
+    public = reader.get(listing_url).data
     assert len(public["results"]) == 1 and public["results"][0]["author_role"] == "guest"
     assert public["summary"]["review_count"] == 1 and public["summary"]["rating_avg"] == 5.0
+    assert len(host_client_for(stay).get("/api/v1/host/reviews").data["results"]) == 1
+    told = Notification.objects.filter(kind="review.published")
+    assert [(n.user_id, n.link) for n in told] == [(stay.host_account.user_id, f"/listings/{stay.listing_id}")]
+
+
+def test_br_rev_02_host_review_waits_for_the_guest(user, user_client, stay):
+    """The host reviews first: hidden until the guest reviews, then both are public."""
+    assert host_review(stay).data["status"] == "submitted"
+    assert Notification.objects.filter(user=user, kind="review.received").count() == 1
+    guest_review(user_client, stay)
+    assert Review.objects.filter(booking=stay, status=ReviewStatus.PUBLISHED).count() == 2
     assert Notification.objects.filter(user=user, kind="review.published").count() == 1
 
 
-def test_br_rev_02_job_publishes_after_window(user, user_client):
-    """Only one side reviewed: the job publishes it once the 14 days are over."""
+def test_br_rev_02_host_review_after_the_guest_is_public(user_client, stay):
+    """The guest already reviewed: the host review has nothing to wait for."""
+    guest_review(user_client, stay)
+    assert host_review(stay).data["status"] == "published"
+
+
+def test_br_rev_02_job_publishes_host_review_after_window(user):
+    """Only the host reviewed: the job publishes it once the 14 days are over."""
     booking = finish_stay(make_booking(user), days_ago=3)
-    guest_review(user_client, booking)
+    host_review(booking)
     assert services.publish_due_reviews() == 0
     assert services.publish_due_reviews(now=timezone.now() + timedelta(days=15)) == 1
     assert Review.objects.get(booking=booking).status == ReviewStatus.PUBLISHED
+
+
+def test_br_rev_02_job_publishes_older_waiting_guest_reviews(user_client, stay):
+    """A guest review left ``submitted`` by the former rule is published without waiting."""
+    guest_review(user_client, stay)
+    Review.objects.filter(booking=stay).update(status=ReviewStatus.SUBMITTED, published_at=None)
+    assert services.publish_due_reviews() == 1
+    assert Review.objects.get(booking=stay).status == ReviewStatus.PUBLISHED
 
 
 def test_host_review_needs_permission_and_own_booking(stay):
@@ -202,15 +223,15 @@ def test_br_rev_04_rating_equals_average_of_published(user, user_client, stay):
 # Lists
 # ---------------------------------------------------------------------------
 def test_me_reviews_and_user_reviews(user, user_client, stay):
-    """``/me/reviews`` shows my submitted review; ``/users/{id}/reviews`` shows published ones only."""
+    """``/me/reviews`` shows every review I wrote; ``/users/{id}/reviews`` shows published ones only."""
     guest_review(user_client, stay)
-    mine = user_client.get("/api/v1/me/reviews").data
-    assert len(mine["results"]) == 1 and mine["results"][0]["status"] == "submitted"
+    host_user = stay.host_account.user
+    Review.objects.filter(booking=stay).update(status=ReviewStatus.HIDDEN)
+    assert len(user_client.get("/api/v1/me/reviews").data["results"]) == 1
     assert user_client.get(f"/api/v1/users/{user.id}/reviews", {"role": "author"}).data["results"] == []
-    host_review(stay)
+    Review.objects.filter(booking=stay).update(status=ReviewStatus.PUBLISHED)
     by_author = user_client.get(f"/api/v1/users/{user.id}/reviews", {"role": "author"}).data
     assert len(by_author["results"]) == 1
-    host_user = stay.host_account.user
     received = user_client.get(f"/api/v1/users/{host_user.id}/reviews").data
     assert len(received["results"]) == 1 and received["summary"]["review_count"] == 1
 

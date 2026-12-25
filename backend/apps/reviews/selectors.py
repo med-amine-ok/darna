@@ -72,7 +72,7 @@ def host_reviews(host_account, *, listing_id=None, trip_id=None, has_reply: bool
     """
     Guest reviews received by a host account (``GET /host/reviews``).
 
-    Submitted reviews stay invisible to the host (double-blind, BR-REV-02);
+    Submitted reviews are not public yet, so they are left out (BR-REV-02);
     removed ones are gone. Published, flagged and hidden ones are listed so
     the host can follow moderation.
     """

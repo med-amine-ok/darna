@@ -238,7 +238,7 @@
     "starsRequired": "Choisissez de 1 à 5 étoiles.",
     "commentLabel": "Décrivez votre séjour",
     "commentHelp": "Au moins {min} caractères.",
-    "publishNote": "Votre avis devient public quand l'hôte vous a aussi évalué, ou 14 jours après le départ.",
+    "publishNote": "Votre avis est public dès son envoi.",
     "cancel": "Annuler",
     "submit": "Envoyer l'avis",
     "success": "Merci ! Votre avis a été envoyé."

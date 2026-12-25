@@ -238,7 +238,7 @@
     "starsRequired": "Choose from 1 to 5 stars.",
     "commentLabel": "Describe your stay",
     "commentHelp": "At least {min} characters.",
-    "publishNote": "Your review becomes public when the host has reviewed you too, or 14 days after check-out.",
+    "publishNote": "Your review is public as soon as you send it.",
     "cancel": "Cancel",
     "submit": "Send review",
     "success": "Thank you! Your review was sent."
