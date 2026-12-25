@@ -541,6 +541,8 @@ def test_br_bkg_05_completion_job(user):
     booking.refresh_from_db()
     assert booking.status == BookingStatus.COMPLETED
     assert booking.completed_at is not None
+    invite = Notification.objects.get(user=user, kind="booking.completed")
+    assert invite.link == "/trips?tab=past"
 
 
 def test_management_commands_run():

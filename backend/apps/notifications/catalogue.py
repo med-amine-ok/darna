@@ -24,15 +24,18 @@ class Kind:
     title: dict
     body: dict
     critical: bool = False
+    staff_only: bool = False
     defaults: dict = field(default_factory=lambda: {"email": True, "sms": False, "push": True})
 
 
-def _k(title_en, title_fr, title_ar, body_en, body_fr, body_ar, *, critical=False, sms=False, email=True) -> Kind:
+def _k(title_en, title_fr, title_ar, body_en, body_fr, body_ar, *, critical=False, sms=False, email=True,
+       staff_only=False) -> Kind:
     """Short constructor for the table below."""
     return Kind(
         title={"en": title_en, "fr": title_fr, "ar": title_ar},
         body={"en": body_en, "fr": body_fr, "ar": body_ar},
         critical=critical,
+        staff_only=staff_only,
         defaults={"email": email or critical, "sms": sms or critical, "push": True},
     )
 
@@ -124,6 +127,13 @@ KINDS: dict[str, Kind] = {
     ),
     # Written by an admin, shown as typed in every language (in-app only)
     "announcement": _k("{title}", "{title}", "{title}", "{body}", "{body}", "{body}", email=False),
+    # A user reported a host from its public profile: active admins, in the panel only
+    "host.reported": _k(
+        "Host reported: {host_name}", "Hôte signalé : {host_name}", "بلاغ عن مضيف: {host_name}",
+        "{reporter_name} sent a report. Reason: {reason_en}.\n{note}",
+        "{reporter_name} a envoyé un signalement. Motif : {reason_fr}.\n{note}",
+        "أرسل {reporter_name} بلاغا. السبب: {reason_ar}.\n{note}", email=False, staff_only=True,
+    ),
     # Host verification and listings (BR-HST-02, BR-LST-02)
     "verification.approved": _k(
         "Host account approved", "Compte hôte approuvé", "تمت الموافقة على حساب المضيف",

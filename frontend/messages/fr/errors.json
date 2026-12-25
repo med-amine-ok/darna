@@ -124,7 +124,11 @@
     "FILE_UNREADABLE": "Ce fichier n'a pas pu être lu sur cet appareil. Enregistrez-le d'abord sur votre téléphone (par exemple dans Téléchargements), puis choisissez-le à nouveau.",
     "UPLOAD_REJECTED": "Ce fichier a été refusé par nos vérifications (abîmé, mauvais type ou dangereux). Choisissez un autre fichier.",
     "INVALID_MEDIA": "Ce fichier ne peut pas être utilisé ici. Envoyez-le de nouveau et attendez qu'il soit prêt.",
-    "TOO_MANY_PHOTOS": "Une annonce peut contenir jusqu'à 10 photos. Retirez-en une avant d'en ajouter une autre."
+    "TOO_MANY_PHOTOS": "Une annonce peut contenir jusqu'à 10 photos. Retirez-en une avant d'en ajouter une autre.",
+    "REVIEW_NOT_ALLOWED": "Vous pouvez évaluer un séjour une fois terminé, pendant 14 jours.",
+    "REVIEW_EXISTS": "Vous avez déjà évalué ce séjour.",
+    "ALREADY_REPORTED": "Vous avez déjà signalé cet hôte aujourd'hui.",
+    "CANNOT_REPORT_SELF": "Vous ne pouvez pas vous signaler vous-même ni votre équipe."
   },
   "errorEyebrow": "Erreur inattendue",
   "errorReference": "Référence :",

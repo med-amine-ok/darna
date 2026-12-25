@@ -10,6 +10,7 @@ urlpatterns = [
     path("conversations/<str:conversation_id>", views.ConversationDetailView.as_view(), name="conversation-detail"),
     path("conversations/<str:conversation_id>/messages", views.MessageListView.as_view(), name="conversation-messages"),
     path("conversations/<str:conversation_id>/read", views.ConversationReadView.as_view(), name="conversation-read"),
+    path("link-previews", views.LinkPreviewView.as_view(), name="link-previews"),
     path("admin/messages/unread", staff_views.StaffUnreadView.as_view(), name="admin-messages-unread"),
     path("admin/messages/profiles", staff_views.StaffProfileListView.as_view(), name="admin-messages-profiles"),
     path("admin/messages/profiles/<uuid:user_id>/conversations", staff_views.StaffProfileThreadsView.as_view(),

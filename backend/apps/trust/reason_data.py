@@ -10,7 +10,8 @@ before release (10-testing-quality, plain language).
 
 # Actions a guest or host may ask reasons for on the public endpoint.
 PUBLIC_ACTIONS = (
-    "decline_booking", "cancel_booking_guest", "cancel_booking_host", "report_review", "report_listing", "dispute",
+    "decline_booking", "cancel_booking_guest", "cancel_booking_host", "report_review", "report_listing", "report_host",
+    "dispute",
 )
 
 REASONS: list[tuple[str, str, tuple[str, str, str], tuple[str, str, str] | None]] = [
@@ -44,6 +45,13 @@ REASONS: list[tuple[str, str, tuple[str, str, str], tuple[str, str, str] | None]
     ("report_listing", "illegal", ("Illegal offer", "Offre illégale", "عرض غير قانوني"), None),
     ("report_listing", "unsafe", ("Unsafe place", "Lieu dangereux", "مكان غير آمن"), None),
     ("report_listing", "duplicate", ("Duplicate listing", "Annonce en double", "إعلان مكرر"), None),
+    # Reporting a host from its public profile.
+    ("report_host", "scam", ("Scam or fraud", "Arnaque ou fraude", "احتيال أو نصب"), None),
+    ("report_host", "fake_profile", ("Fake profile or identity", "Faux profil ou fausse identité", "ملف أو هوية مزيفة"), None),
+    ("report_host", "misconduct", ("Rude or inappropriate behaviour", "Comportement déplacé ou irrespectueux", "سلوك مسيء أو غير لائق"), None),
+    ("report_host", "discrimination", ("Discrimination", "Discrimination", "تمييز"), None),
+    ("report_host", "unsafe", ("Unsafe for guests", "Danger pour les voyageurs", "خطر على الضيوف"), None),
+    ("report_host", "other", ("Other reason", "Autre raison", "سبب آخر"), None),
     # Disputes (R2).
     ("dispute", "not_as_described", ("Not as described", "Non conforme à l'annonce", "غير مطابق للوصف"), None),
     ("dispute", "no_access", ("Could not get in", "Accès impossible", "تعذر الدخول"), None),

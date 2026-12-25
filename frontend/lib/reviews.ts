@@ -24,3 +24,11 @@ export function summarizeReviews(reviews: Review[] | null | undefined): ReviewSu
   ) as Record<ReviewCategory, number>;
   return { count: valid.length, overall: average(valid.map((r) => r.rating)), categories };
 }
+
+/** Shortest review description and host report the backend accepts. */
+export const MIN_REVIEW_LENGTH = 20;
+export const MIN_REPORT_LENGTH = 10;
+
+/** Reasons for reporting a host (backend reason catalogue, action `report_host`). */
+export const HOST_REPORT_REASONS = ["scam", "fake_profile", "misconduct", "discrimination", "unsafe", "other"] as const;
+export type HostReportReason = (typeof HOST_REPORT_REASONS)[number];

@@ -226,5 +226,21 @@
     "success": "Your report was sent to BLADUS support."
   },
   "viewHostProfile": "Host profile",
-  "viewHostProfileOf": "Profile of {name}"
+  "viewHostProfileOf": "Profile of {name}",
+  "review": {
+    "prompt": "How was your stay?",
+    "button": "Leave a review",
+    "listingPrompt": "You stayed here. How was it?",
+    "yours": "Your review:",
+    "title": "Leave a review",
+    "starsLabel": "Your rating",
+    "stars": "{count, plural, one {# star out of 5} other {# stars out of 5}}",
+    "starsRequired": "Choose from 1 to 5 stars.",
+    "commentLabel": "Describe your stay",
+    "commentHelp": "At least {min} characters.",
+    "publishNote": "Your review becomes public when the host has reviewed you too, or 14 days after check-out.",
+    "cancel": "Cancel",
+    "submit": "Send review",
+    "success": "Thank you! Your review was sent."
+  }
 }

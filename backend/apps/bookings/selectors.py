@@ -66,9 +66,14 @@ def booked_ranges_for(listing_ids: list, start: date, end: date) -> dict:
     return dict(result)
 
 
-def guest_bookings(guest, *, status: str | None = None) -> QuerySet:
-    """The guest's own bookings, newest first; ``status`` accepts a comma list."""
-    qs = Booking.objects.filter(guest=guest).select_related(*_RELATED)
+def guest_bookings(guest, *, status: str | None = None, listing: str | None = None) -> QuerySet:
+    """The guest's own bookings, newest first; ``status`` accepts a comma list, ``listing`` one listing id."""
+    qs = Booking.objects.filter(guest=guest).select_related(*_RELATED).prefetch_related("reviews")
+    if listing:
+        try:
+            qs = qs.filter(listing_id=uuid.UUID(str(listing)))
+        except ValueError:
+            qs = qs.none()  # a malformed id matches nothing
     if statuses := _csv(status):
         qs = qs.filter(status__in=statuses)
     return qs.order_by("-created_at")

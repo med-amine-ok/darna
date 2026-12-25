@@ -88,6 +88,8 @@ export interface MyNotification {
   id: string;
   title: string;
   body: string;
+  /** Panel path to open, for example the reported host. */
+  link: string | null;
   read_at: string | null;
   created_at: string;
 }

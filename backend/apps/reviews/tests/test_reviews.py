@@ -58,12 +58,44 @@ def test_br_rev_01_guest_reviews_confirmed_stay(user_client, stay):
     assert response.data["author"]["display_name"]
 
 
-def test_br_rev_01_review_refused_without_stay_confirmation(user, user_client):
-    """Completed by the job but never confirmed: 409 ``stay_not_confirmed`` (BR-BKG-09)."""
+def test_br_rev_01_review_confirms_the_stay(user, user_client):
+    """Completed but never confirmed: the guest may review, and that confirms the stay (BR-BKG-09)."""
     booking = finish_stay(make_booking(user), confirmed=False)
-    response = guest_review(user_client, booking)
-    assert response.status_code == 409
-    assert response.data["code"] == "stay_not_confirmed"
+    assert host_review(booking).data["code"] == "stay_not_confirmed"
+    assert guest_review(user_client, booking).status_code == 201
+    booking.refresh_from_db()
+    assert booking.stay_confirmed_at and booking.stay_confirmed_via == "guest"
+
+
+def test_br_rev_01_review_right_after_check_out(user, user_client):
+    """The stay is over but the completion job has not run: the review completes the booking."""
+    booking = finish_stay(make_booking(user), confirmed=False)
+    booking.status, booking.completed_at = "confirmed", None
+    booking.save()
+    assert guest_review(user_client, booking).status_code == 201
+    booking.refresh_from_db()
+    assert booking.status == "completed"
+
+
+def test_br_rev_01_stars_and_comment_are_enough(user_client, stay):
+    """The sub-ratings are optional."""
+    body = {name: BODY[name] for name in ("rating_overall", "comment", "language")}
+    response = user_client.post(f"/api/v1/me/bookings/{stay.id}/review", body, format="json")
+    assert response.status_code == 201 and response.data["rating_value"] is None
+
+
+def test_booking_says_when_it_can_be_reviewed(user, user_client, stay):
+    """``can_review`` drives the button: on once the stay is over, off before it, after the window and once reviewed."""
+    def row(booking):
+        found = user_client.get("/api/v1/me/bookings", {"listing": str(booking.listing_id)}).json()["results"]
+        return next(r for r in found if r["id"] == str(booking.id))
+
+    assert row(stay)["can_review"] is True
+    guest_review(user_client, stay)
+    assert row(stay)["can_review"] is False and row(stay)["my_review_rating"] == 5
+    assert row(make_booking(user, stay.listing))["can_review"] is False
+    late = finish_stay(make_booking(user, stay.listing, start=30, end=32), days_ago=20)
+    assert row(late)["can_review"] is False
 
 
 def test_br_rev_01_not_completed_refused(user, user_client):

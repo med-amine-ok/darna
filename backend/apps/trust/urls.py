@@ -4,11 +4,13 @@ from django.urls import path
 
 from . import views
 from .admin_user_profile import AdminUserProfileView
+from .host_reports import HostReportCreateView
 
 urlpatterns = [
     # Public and host
     path("reference/reasons", views.PublicReasonListView.as_view(), name="reference-reasons"),
     path("host/change-requests", views.HostChangeRequestListView.as_view(), name="host-change-requests"),
+    path("host-reports", HostReportCreateView.as_view(), name="host-reports"),
     # Admin: moderation
     path("admin/moderation/counts", views.AdminModerationCountsView.as_view(), name="admin-moderation-counts"),
     path("admin/moderation/cases", views.AdminCaseListView.as_view(), name="admin-moderation-cases"),

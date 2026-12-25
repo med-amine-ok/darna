@@ -696,6 +696,7 @@ export default function HotelHostelDetailClient({
 
             {/* Reviews */}
             <ReviewsSummary
+              listing={listing}
               reviews={reviews}
               rating={rating}
               reviewCount={reviewCount}

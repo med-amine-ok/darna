@@ -26,7 +26,7 @@ from apps.ledger.serializers import (
 )
 
 from .models import Booking, BookingEvent, BookingStatus, Dispute, DisputeOutcome, RefundObligation
-from .services import check_in_at, check_out_at
+from .services import check_in_at, check_out_at, in_review_window
 
 # Statuses in which the guest may see the exact address and the host phone (BR-SRC-03).
 REVEALED_STATUSES = (BookingStatus.CONFIRMED, BookingStatus.COMPLETED)
@@ -164,17 +164,33 @@ class GuestBookingSerializer(BookingBaseSerializer):
     host_phone_e164 = serializers.SerializerMethodField()
     can_cancel = serializers.SerializerMethodField()
     check_in_code = serializers.SerializerMethodField()
+    can_review = serializers.SerializerMethodField()
+    my_review_rating = serializers.SerializerMethodField()
 
     class Meta(BookingBaseSerializer.Meta):
         """Shared fields plus the guest-only ones."""
 
         fields = BookingBaseSerializer.Meta.fields + [
             "host", "address_line", "location_exact", "host_phone_e164", "can_cancel", "check_in_code",
+            "can_review", "my_review_rating",
         ]
 
     def get_check_in_code(self, obj: Booking) -> str | None:
         """Code to show the host on arrival (review R13); only the guest sees it, once confirmed."""
         return obj.check_in_code or None if self._revealed(obj) else None
+
+    def _my_review(self, obj: Booking):
+        """The guest's own review, read through the reverse relation (``reviews`` is a higher layer)."""
+        return next((review for review in obj.reviews.all() if review.author_role == "guest"), None)
+
+    def get_can_review(self, obj: Booking) -> bool:
+        """True when the review button should be shown: stay over, 14-day window open, not reviewed yet (BR-REV-01)."""
+        return obj.status in REVEALED_STATUSES and in_review_window(obj) and self._my_review(obj) is None
+
+    def get_my_review_rating(self, obj: Booking) -> int | None:
+        """Stars the guest gave to this stay, or null."""
+        review = self._my_review(obj)
+        return review.rating_overall if review else None
 
     def _revealed(self, obj: Booking) -> bool:
         """True once the guest may see private details (BR-SRC-03)."""

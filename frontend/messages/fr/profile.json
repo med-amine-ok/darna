@@ -162,5 +162,26 @@
     "cancel": "Annuler",
     "saved": "Votre lien de profil a été mis à jour.",
     "shareTitle": "Mon profil BLADUS"
+  },
+  "reportHost": {
+    "button": "Signaler l'hôte",
+    "title": "Signaler {name}",
+    "description": "Votre signalement est envoyé à l'équipe BLADUS. L'hôte n'en est pas informé.",
+    "reasonLabel": "Motif",
+    "reasonPlaceholder": "Choisissez un motif",
+    "reasonRequired": "Choisissez un motif.",
+    "reasons": {
+      "scam": "Arnaque ou fraude",
+      "fake_profile": "Faux profil ou fausse identité",
+      "misconduct": "Comportement déplacé ou irrespectueux",
+      "discrimination": "Discrimination",
+      "unsafe": "Danger pour les voyageurs",
+      "other": "Autre raison"
+    },
+    "noteLabel": "Décrivez le problème",
+    "noteHelp": "Au moins {min} caractères.",
+    "cancel": "Annuler",
+    "submit": "Envoyer le signalement",
+    "success": "Votre signalement a été envoyé à l'équipe BLADUS."
   }
 }

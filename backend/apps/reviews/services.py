@@ -1,9 +1,10 @@
 """
 Writes and business rules of the reviews app.
 
-- BR-REV-01: a guest review needs a completed booking of that guest whose
-  stay was confirmed (``Booking.review_eligible``, BR-BKG-09), within 14
-  days after check-out, one per booking and side, ratings 1 to 5;
+- BR-REV-01: a guest review needs a booking of that guest whose stay is over,
+  within 14 days after check-out, one per booking and side, ratings 1 to 5.
+  Sending it also confirms the stay (BR-BKG-09); a host review of the guest
+  still needs a stay confirmed before (``Booking.review_eligible``);
 - BR-REV-02: double-blind. A review stays ``submitted`` (invisible) until
   the other side has also reviewed or the 14 days end (job
   :func:`publish_due_reviews`, command ``publish_reviews``). No edits after
@@ -27,7 +28,7 @@ from django.utils import timezone
 from apps.audit import services as audit
 from apps.bookings import selectors as booking_selectors
 from apps.bookings.models import Booking, BookingStatus
-from apps.bookings.services import check_out_at
+from apps.bookings.services import PAST_TRIPS_LINK, REVIEW_WINDOW_DAYS, check_out_at, settle_stay_for_review
 from apps.catalog.models import Listing
 from apps.core.errors import ConflictError, DomainError, ForbiddenError, NotFoundError
 from apps.hosts.models import HostAccount
@@ -45,8 +46,6 @@ from .models import (
     ReviewStatus,
 )
 
-# BR-REV-01 / BR-REV-02: review window and double-blind end, in days after check-out.
-REVIEW_WINDOW_DAYS = 14  # TODO(config): move to platform settings
 # REV-03: a host reply can be edited for this long after it was first written.
 REPLY_EDIT_HOURS = 48  # TODO(config): move to platform settings
 # BR-REV-03: open reports from different users that move a published review to ``flagged``.
@@ -115,7 +114,7 @@ def _create(booking: Booking, *, author, role: str, data: dict) -> Review:
     elif role == AuthorRole.GUEST:
         notify_many(host_people(booking.host_account), "review.received", params=params, link="/host/reviews")
     else:
-        notify(booking.guest, "review.received", params=params, link=f"/trips/{booking.id}")
+        notify(booking.guest, "review.received", params=params, link=PAST_TRIPS_LINK)
     return review
 
 
@@ -131,7 +130,7 @@ def _publish(reviews: list[Review], now=None) -> None:
         bookings[review.booking_id] = review.booking
     for booking in bookings.values():
         params = {"reference": booking.reference, "title": booking.title}
-        notify(booking.guest, "review.published", params=params, link=f"/trips/{booking.id}")
+        notify(booking.guest, "review.published", params=params, link=PAST_TRIPS_LINK)
         notify_many(host_people(booking.host_account), "review.published", params=params, link="/host/reviews")
     for review in reviews:
         recompute_ratings_for(review)
@@ -143,13 +142,14 @@ def _publish(reviews: list[Review], now=None) -> None:
 @transaction.atomic
 def create_guest_review(*, guest, booking_key, data: dict) -> Review:
     """
-    The guest reviews a completed, confirmed stay (``POST /me/bookings/{id}/review``, BR-REV-01).
+    The guest reviews a stay that is over (``POST /me/bookings/{id}/review``, BR-REV-01).
 
     Another guest's booking answers 404. The review stays hidden until the
     host has also reviewed or the 14 days end (BR-REV-02).
     """
     booking = booking_selectors.get_guest_booking(guest, booking_key)
     booking = Booking.objects.select_for_update(of=("self",)).select_related("trip_departure", "host_account").get(pk=booking.pk)
+    settle_stay_for_review(booking)
     _check_can_review(booking, AuthorRole.GUEST)
     return _create(booking, author=guest, role=AuthorRole.GUEST, data=data)
 

@@ -90,6 +90,8 @@ export interface ApiGuestBooking extends ApiBookingBase {
   host_phone_e164: string | null;
   can_cancel: boolean;
   check_in_code: string | null;
+  can_review: boolean;
+  my_review_rating: number | null;
 }
 
 /** GET /host/bookings[/{id}] (HostBookingSerializer). */
@@ -196,6 +198,8 @@ export function toReservation(b: ApiBooking, join: BookingJoin = {}): Reservatio
     ...base,
     canCancel: b.can_cancel,
     checkInCode: b.check_in_code,
+    canReview: b.can_review,
+    myReviewRating: b.my_review_rating,
     hostName: b.host?.display_name,
     hostProfileHref: profileHrefFrom(b.host),
     hostPhone: b.host_phone_e164,

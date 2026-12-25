@@ -97,6 +97,10 @@ TRIP_START_TIME = time(8, 0)
 TRIP_END_TIME = time(18, 0)
 # BR-BKG-05: a stay completes 2 hours after check-out time.
 COMPLETION_DELAY = timedelta(hours=2)
+# BR-REV-01: a stay can be reviewed from check-out time and for this many days.
+REVIEW_WINDOW_DAYS = 14  # TODO(config): move to platform settings
+# Page of the website where the guest finds finished stays and the review button.
+PAST_TRIPS_LINK = "/trips?tab=past"
 
 
 # ---------------------------------------------------------------------------
@@ -207,10 +211,10 @@ def _notice_params(booking: Booking) -> dict:
             "guest_name": guest.display_name if guest else ""}
 
 
-def _tell_guest(booking: Booking, kind: str) -> None:
+def _tell_guest(booking: Booking, kind: str, *, link: str | None = None) -> None:
     """Notify the guest about their own booking; the link opens it in their trips."""
     if booking.guest_id:
-        notify(booking.guest, kind, params=_notice_params(booking), link=f"/trips/{booking.id}")
+        notify(booking.guest, kind, params=_notice_params(booking), link=link or f"/trips/{booking.id}")
 
 
 def _announce_new_booking(booking: Booking) -> None:
@@ -1087,8 +1091,36 @@ def complete_finished_stays(now: datetime | None = None) -> int:
             if booking.status != BookingStatus.CONFIRMED:
                 continue
             _transition(booking, BookingStatus.COMPLETED, actor=None, role=ActorRole.SYSTEM)
+            # Invite the guest to review, unless the job ran so late that the window is already closed.
+            if in_review_window(booking, now):
+                _tell_guest(booking, "booking.completed", link=PAST_TRIPS_LINK)
             count += 1
     return count
+
+
+# ---------------------------------------------------------------------------
+# Reviews (BR-REV-01)
+# ---------------------------------------------------------------------------
+def in_review_window(booking: Booking, now: datetime | None = None) -> bool:
+    """True from check-out time until 14 days later (BR-REV-01)."""
+    now = now or timezone.now()
+    ends = check_out_at(booking)
+    return ends <= now <= ends + timedelta(days=REVIEW_WINDOW_DAYS)
+
+
+def settle_stay_for_review(booking: Booking) -> Booking:
+    """
+    Prepare a locked booking for the guest's review once check-out time has passed (BR-REV-01).
+
+    Reviewing the stay is the guest's confirmation that it took place, and
+    the guest does not have to wait for the completion job. Before check-out,
+    or in any other state, nothing changes.
+    """
+    if booking.status not in STAY_CONFIRMABLE or timezone.now() < check_out_at(booking):
+        return booking
+    if booking.status == BookingStatus.CONFIRMED:
+        _transition(booking, BookingStatus.COMPLETED, actor=None, role=ActorRole.SYSTEM)
+    return _mark_stay(booking, StayConfirmedVia.GUEST)
 
 
 # ---------------------------------------------------------------------------

@@ -285,6 +285,7 @@ REST_FRAMEWORK = {
         "otp": "5/min",        # one-time code requests
         "booking": "20/min",   # booking creation
         "messages": "30/min",  # sending a message (BR-MSG-01)
+        "link_previews": "60/min",  # title and picture of a link in a message
         "reports": "10/hour",  # reporting a review (BR-REV-03)
         "media_uploads": "120/hour",  # upload slots (BR-MED-01)
     },

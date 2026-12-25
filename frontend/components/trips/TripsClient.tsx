@@ -34,11 +34,14 @@ import { useCurrency } from "@/hook/useCurrency";
 import { getCancellationPolicy } from "@/lib/booking/cancellation";
 import { formatDateRange } from "@/lib/booking/dates";
 import { useActionError } from "@/hook/useActionError";
+import ReviewDialog from "@/components/reviews/ReviewDialog";
+import Stars from "@/components/reviews/Stars";
 
 type TripTab = "upcoming" | "past" | "cancelled";
 
-/** Upcoming / past / cancelled bucket of a (server-settled) reservation status. */
-function tabOf(status: Reservation["status"]): TripTab {
+/** Upcoming / past / cancelled bucket. A stay that waits for a review is over, even before the backend marks it completed. */
+function tabOf({ status, canReview, myReviewRating }: Reservation): TripTab {
+  if (canReview || myReviewRating) return "past";
   if (status === "confirmed" || status === "pending") return "upcoming";
   if (status === "completed") return "past";
   return "cancelled"; // cancelled, declined, expired
@@ -94,16 +97,18 @@ function TripCover({ src, alt }: { src: string; alt: string }) {
 
 interface TripsClientProps {
   initialReservations: Reservation[];
+  initialTab?: "upcoming" | "past";
 }
 
-export default function TripsClient({ initialReservations }: TripsClientProps) {
+export default function TripsClient({ initialReservations, initialTab = "upcoming" }: TripsClientProps) {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations("trips");
   const errorText = useActionError();
   const { formatDzd, formatEur, convertToEur } = useCurrency();
   const [reservations, setReservations] = useState<Reservation[]>(initialReservations);
-  const [activeTab, setActiveTab] = useState<TripTab>("upcoming");
+  const [activeTab, setActiveTab] = useState<TripTab>(initialTab);
+  const [reviewingRes, setReviewingRes] = useState<Reservation | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<Reservation | null>(null);
   const [cancellingRes, setCancellingRes] = useState<Reservation | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -116,7 +121,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const formId = useId();
 
-  const filteredReservations = reservations.filter((r) => tabOf(r.status) === activeTab);
+  const filteredReservations = reservations.filter((r) => tabOf(r) === activeTab);
 
   // Refunds hosts owe me after cancellations (guests pay hosts directly, DEC-001).
   useEffect(() => {
@@ -288,7 +293,7 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
   const eur = (amount: number) => formatEur(convertToEur(amount));
 
   const counts = TABS.reduce(
-    (acc, tab) => ({ ...acc, [tab]: reservations.filter((r) => tabOf(r.status) === tab).length }),
+    (acc, tab) => ({ ...acc, [tab]: reservations.filter((r) => tabOf(r) === tab).length }),
     {} as Record<TripTab, number>
   );
 
@@ -488,6 +493,21 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
                           </dl>
                         )}
 
+                      {res.canReview && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-50 p-4">
+                          <p className="text-body font-semibold text-primary-900">{t("review.prompt")}</p>
+                          <Button size="sm" aria-haspopup="dialog" onClick={() => setReviewingRes(res)}>
+                            {t("review.button")}
+                          </Button>
+                        </div>
+                      )}
+                      {!!res.myReviewRating && (
+                        <p className="flex items-center gap-2 text-meta text-primary-600">
+                          {t("review.yours")}
+                          <Stars value={res.myReviewRating} label={t("review.stars", { count: res.myReviewRating })} />
+                        </p>
+                      )}
+
                       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-primary/[0.08] pt-4">
                         {/* Opens (or starts) the thread of this booking with its host, organisations included. */}
                         <MessageButton bookingId={res.id} variant="tertiary" size="sm" label={t("messageHost")} />
@@ -607,6 +627,20 @@ export default function TripsClient({ initialReservations }: TripsClientProps) {
             </div>
           ))
         }
+      />
+
+      <ReviewDialog
+        bookingId={reviewingRes?.id ?? null}
+        title={reviewingRes?.listing?.title || reviewingRes?.trip?.title || reviewingRes?.title || t("fallbackTitle")}
+        onClose={() => setReviewingRes(null)}
+        onSent={(rating) => {
+          setReservations((prev) =>
+            prev.map((r) =>
+              r.id === reviewingRes?.id ? { ...r, status: "completed", canReview: false, myReviewRating: rating } : r
+            )
+          );
+          setReviewingRes(null);
+        }}
       />
 
       {/* Report a problem to BLADUS support (opens a dispute on the booking). */}

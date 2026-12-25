@@ -22,13 +22,15 @@ def unread_count(user) -> int:
 
 def preferences_for(user) -> list[dict]:
     """
-    Every switch of every kind and channel, with the user's choice or the default.
+    Every switch of every kind and channel, with the user's choice or the default (staff kinds are left out).
 
     ``locked`` is true for email and SMS of critical kinds (BR-PRV-03).
     """
     stored = {(p.kind, p.channel): p.enabled for p in NotificationPreference.objects.filter(user=user)}
     rows = []
     for kind, entry in KINDS.items():
+        if entry.staff_only:
+            continue
         for channel in Channel.values:
             locked = is_locked(kind, channel)
             enabled = True if locked else stored.get((kind, channel), entry.defaults.get(channel, False))

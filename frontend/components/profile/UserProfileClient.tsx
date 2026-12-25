@@ -8,6 +8,7 @@ import { Link } from "@/navigation";
 import { orgProfileHref, userProfileHref } from "@/lib/host-profile";
 import { absoluteUrl, shareLink } from "@/lib/client/share";
 import ProfileLinkCard from "./ProfileLinkCard";
+import ReportHostButton from "./ReportHostButton";
 import { updateProfileAction } from "@/app/actions/account";
 import { useActionError } from "@/hook/useActionError";
 import { formatDate, formatNumber, formatRating } from "@/lib/i18n/date-locale";
@@ -238,6 +239,7 @@ export default function UserProfileClient({
             <Button variant="tertiary" size="sm" leadingIcon={<BrandShareIcon size={16} />} onClick={handleShare}>
               {t("shareProfile")}
             </Button>
+            {isHost && !isOwner && <ReportHostButton target={{ userId: user.id }} name={user.name} />}
             {isOwner && (
               <Button
                 variant="secondary"

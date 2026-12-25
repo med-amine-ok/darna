@@ -29,6 +29,21 @@ class UserRefSerializer(serializers.Serializer):
     avatar_url = serializers.URLField(allow_null=True)
 
 
+class LinkPreviewRequestSerializer(serializers.Serializer):
+    """The link to describe."""
+
+    url = serializers.CharField(max_length=2048)
+
+
+class LinkPreviewSerializer(serializers.Serializer):
+    """What a linked page says about itself; every field is null when nothing could be read."""
+
+    title = serializers.CharField(allow_null=True)
+    description = serializers.CharField(allow_null=True)
+    site_name = serializers.CharField(allow_null=True)
+    image = serializers.CharField(allow_null=True, help_text="Small WebP picture as a data: URL.")
+
+
 class ProfileLinkSerializer(serializers.Serializer):
     """Where the other side's public profile is: a person (``/users/{id}``) or an organisation page."""
 

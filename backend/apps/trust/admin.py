@@ -2,7 +2,7 @@
 
 from django.contrib import admin
 
-from .models import ModerationCase, ReasonCode
+from .models import HostReport, ModerationCase, ReasonCode
 
 
 @admin.register(ReasonCode)
@@ -21,3 +21,12 @@ class ModerationCaseAdmin(admin.ModelAdmin):
     list_display = ("kind", "subject_title", "status", "priority", "submitted_at", "assigned_to")
     list_filter = ("kind", "status", "priority")
     search_fields = ("subject_title", "subject_reference", "subject_id")
+
+
+@admin.register(HostReport)
+class HostReportAdmin(admin.ModelAdmin):
+    """Reports sent about hosts, newest first."""
+
+    list_display = ("host_account", "reason", "reporter", "created_at")
+    list_filter = ("reason",)
+    raw_id_fields = ("host_account", "reporter")

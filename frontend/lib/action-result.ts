@@ -86,6 +86,11 @@ export const ERROR_CODES = [
   "HOST_UNREACHABLE",
   "OWN_LISTING_MESSAGE",
   "RATE_LIMITED",
+  // Reviews and host reports
+  "REVIEW_NOT_ALLOWED",
+  "REVIEW_EXISTS",
+  "ALREADY_REPORTED",
+  "CANNOT_REPORT_SELF",
   // Notifications
   "PREFERENCE_LOCKED",
   // Organizations

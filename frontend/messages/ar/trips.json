@@ -226,5 +226,21 @@
     "success": "تم إرسال بلاغك إلى دعم BLADUS."
   },
   "viewHostProfile": "ملف المضيف",
-  "viewHostProfileOf": "ملف {name}"
+  "viewHostProfileOf": "ملف {name}",
+  "review": {
+    "prompt": "كيف كانت إقامتك؟",
+    "button": "اترك تقييماً",
+    "listingPrompt": "لقد أقمت هنا. كيف كانت التجربة؟",
+    "yours": "تقييمك:",
+    "title": "اترك تقييماً",
+    "starsLabel": "تقييمك بالنجوم",
+    "stars": "{count, plural, one {نجمة واحدة من 5} two {نجمتان من 5} few {# نجوم من 5} other {# نجمة من 5}}",
+    "starsRequired": "اختر من نجمة إلى 5 نجوم.",
+    "commentLabel": "صف إقامتك",
+    "commentHelp": "{min} حرفاً على الأقل.",
+    "publishNote": "يصبح تقييمك علنياً عندما يقيّمك المضيف أيضاً، أو بعد 14 يوماً من المغادرة.",
+    "cancel": "إلغاء",
+    "submit": "إرسال التقييم",
+    "success": "شكراً! تم إرسال تقييمك."
+  }
 }

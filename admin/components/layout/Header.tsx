@@ -261,7 +261,18 @@ export const Header: React.FC<HeaderProps> = ({
                         <span className="sr-only">{tHeader("unread")}</span>
                       </span>
                     )}
-                    <span dir="auto" className="block font-semibold text-primary-900 break-words">{item.title}</span>
+                    {item.link?.startsWith("/") && !item.link.startsWith("//") && canAccessPath(item.link, currentUser?.permissions ?? []) ? (
+                      <Link
+                        href={item.link}
+                        onClick={closePopover}
+                        dir="auto"
+                        className="block font-semibold text-primary-900 break-words underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
+                      >
+                        {item.title}
+                      </Link>
+                    ) : (
+                      <span dir="auto" className="block font-semibold text-primary-900 break-words">{item.title}</span>
+                    )}
                     <p dir="auto" className="text-xs text-primary-600 mt-0.5 whitespace-pre-wrap break-words">{item.body}</p>
                     <time dateTime={item.created_at} className="block text-[11px] text-primary-500 mt-1">
                       {formatDateTime(item.created_at, locale)}

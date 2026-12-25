@@ -100,14 +100,14 @@ class UserReviewListView(PublicCacheMixin, APIView):
 # Guest
 # ---------------------------------------------------------------------------
 class MyBookingReviewView(APIView):
-    """``POST /me/bookings/{booking_id}/review``: review a completed, confirmed stay (BR-REV-01, BR-REV-02)."""
+    """``POST /me/bookings/{booking_id}/review``: review a stay that is over (BR-REV-01, BR-REV-02)."""
 
     serializer_class = ReviewSerializer
 
     @extend_schema(operation_id="createMyReview", request=ReviewCreateSerializer, responses={201: ReviewSerializer},
                    tags=["me.bookings"])
     def post(self, request, key):
-        """Create the guest review; 409 ``stay_not_confirmed`` / ``review_exists``, 422 ``review_window_closed``."""
+        """Create the guest review; 409 ``booking_not_completed`` / ``review_exists``, 422 ``review_window_closed``."""
         data = ReviewCreateSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         review = services.create_guest_review(guest=request.user, booking_key=key, data=data.validated_data)

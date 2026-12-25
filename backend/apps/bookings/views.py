@@ -87,7 +87,8 @@ class GuestBookingListCreateView(generics.ListAPIView):
         """Only the caller's own bookings."""
         if getattr(self, "swagger_fake_view", False):  # schema generation runs without a user
             return Booking.objects.none()
-        return selectors.guest_bookings(self.request.user, status=self.request.query_params.get("status"))
+        params = self.request.query_params
+        return selectors.guest_bookings(self.request.user, status=params.get("status"), listing=params.get("listing"))
 
     def post(self, request):
         """Create a booking from a quote, once per ``Idempotency-Key``."""

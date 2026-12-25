@@ -345,6 +345,10 @@ export interface Reservation {
   /** 6-digit code the guest shows the host on arrival (guest view, once confirmed). */
   checkInCode?: string | null;
   stayConfirmedAt?: string | null;
+  /** Guest view: the stay is over and still waits for my review (backend flag). */
+  canReview?: boolean;
+  /** Guest view: stars I gave to this stay. */
+  myReviewRating?: number | null;
   checkInAt?: string;
   checkOutAt?: string;
   cancelReason?: string;

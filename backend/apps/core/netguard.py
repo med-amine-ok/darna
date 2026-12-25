@@ -22,8 +22,12 @@ import http.client
 import ipaddress
 import socket
 import ssl
+import threading
+import time
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlsplit
+
+import requests
 
 from apps.core.errors import DomainError
 
@@ -155,7 +159,9 @@ class _PinnedHTTPSConnection(http.client.HTTPSConnection):
 
     def __init__(self, host: str, address: str, port: int, timeout: float):
         """Remember the checked ``address``; ``host`` is still used for TLS and the Host header."""
-        super().__init__(host, port, timeout=timeout, context=ssl.create_default_context())
+        # Mozilla's authorities, shipped with requests: the list of a Windows PC may be out of date.
+        context = ssl.create_default_context(cafile=requests.certs.where())
+        super().__init__(host, port, timeout=timeout, context=context)
         self._pinned_address = address
 
     def connect(self) -> None:
@@ -223,4 +229,84 @@ def fetch_public_url(url: str, *, headers: dict[str, str] | None = None, timeout
             )
         except (OSError, http.client.HTTPException) as exc:
             raise DomainError("The URL could not be reached.", code="fetch_failed", status_code=502) from exc
+    raise _unsafe("Too many redirects.")
+
+
+def _read_until(response, max_bytes: int, stop_at: bytes) -> bytes:
+    """Read until ``stop_at``, ``max_bytes``, the end or a cut connection; what arrived before is kept."""
+    body = bytearray()
+    while len(body) < max_bytes:
+        try:
+            chunk = response.read1(min(64 * 1024, max_bytes - len(body)))
+        except (OSError, ValueError, http.client.HTTPException):
+            if body:
+                break
+            raise
+        if not chunk:
+            break
+        # Search the new bytes only, and enough before them to see a marker cut in two.
+        start = max(0, len(body) - len(stop_at))
+        body += chunk
+        if stop_at in body[start:].lower():
+            break
+    return bytes(body)
+
+
+def _abort(connection: http.client.HTTPSConnection) -> None:
+    """Cut the TCP connection under a read that is still waiting (called from the deadline timer)."""
+    try:
+        socket.socket.shutdown(connection.sock, socket.SHUT_RDWR)
+    except (OSError, TypeError):
+        pass  # already closed
+
+
+def fetch_public_page(url: str, *, deadline: float, max_bytes: int, stop_at: bytes | None = None,
+                      headers: dict[str, str] | None = None) -> FetchResult:
+    """
+    GET any public web page or picture on behalf of a user (link previews in the chat).
+
+    Same address checks as :func:`fetch_public_url`, with two differences:
+    redirects may lead to another host (``example.com`` to ``www.example.com``),
+    and every hop is resolved, checked and pinned again; ``deadline``
+    (``time.monotonic()`` value) limits the whole fetch, so a server that
+    answers one byte at a time cannot hold a thread. With ``stop_at`` (lower
+    case, for example ``b"</head"``) reading ends once that text arrived, and a
+    body that is too long or too slow is cut there instead of refused.
+    """
+    current = url
+    for _ in range(FETCH_MAX_REDIRECTS + 1):
+        host, port, path = _split(current)
+        address = validate_public_url(current)[0]
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise DomainError("The URL took too long to answer.", code="fetch_failed", status_code=502)
+        connection = _PinnedHTTPSConnection(host, address, port, remaining)
+        timer = None
+        try:
+            connection.connect()
+            timer = threading.Timer(max(0.0, deadline - time.monotonic()), _abort, [connection])
+            timer.daemon = True
+            timer.start()
+            connection.request("GET", path, headers=headers or {})
+            response = connection.getresponse()
+            if response.status in (301, 302, 303, 307, 308):
+                location = response.getheader("Location")
+                if not location:
+                    raise DomainError("The URL answered a redirect without a target.", code="fetch_failed", status_code=502)
+                current = urljoin(current, location)
+                continue
+            if stop_at:
+                body = _read_until(response, max_bytes, stop_at)
+            else:
+                body = _read_capped(response, max_bytes)
+            return FetchResult(
+                url=current, status=response.status,
+                headers={name.lower(): value for name, value in response.getheaders()}, body=body,
+            )
+        except (OSError, ValueError, http.client.HTTPException) as exc:
+            raise DomainError("The URL could not be reached.", code="fetch_failed", status_code=502) from exc
+        finally:
+            if timer:
+                timer.cancel()
+            connection.close()
     raise _unsafe("Too many redirects.")

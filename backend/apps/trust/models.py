@@ -7,6 +7,7 @@ Tables of the trust app (see docs/backend/05b-data-dictionary.md).
   account, a listing, a trip, a document; reviews and disputes later).
   At most one unresolved case per (kind, subject) (partial unique index).
 - ``moderation_decision``: every decision taken on a case, never edited.
+- ``host_report``: a user reports a host from its public profile;
 - ``change_request_item``: what the host must fix after "request changes"
   (BR-MOD-02); the host sees exactly these items.
 """
@@ -165,6 +166,26 @@ class ModerationDecision(UUIDModel):
         """History in time order."""
 
         ordering = ["created_at"]
+
+
+class HostReport(UUIDModel):
+    """A signed-in user reports a host from its public profile; every active admin is notified at once."""
+
+    host_account = models.ForeignKey("hosts.HostAccount", on_delete=models.CASCADE, related_name="reports")
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    reason = models.ForeignKey(ReasonCode, on_delete=models.PROTECT, related_name="+")
+    note = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        """Newest first; read by host and reporter."""
+
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["host_account", "reporter", "created_at"], name="host_report_lookup_idx")]
+
+    def __str__(self) -> str:
+        """Short readable label used in the Django admin and in logs."""
+        return f"Report on host {self.host_account_id}"
 
 
 class ChangeRequestItem(UUIDModel):

@@ -3,9 +3,11 @@
 import React from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate, formatNumber } from "@/lib/i18n/date-locale";
-import type { Review } from "@/types";
+import type { Listing, Review } from "@/types";
 import { Avatar, KitEmptyState } from "@/components/ui";
 import { BrandStarIcon } from "@/components/icons";
+import ListingReviewPrompt from "@/components/reviews/ListingReviewPrompt";
+import Stars from "@/components/reviews/Stars";
 
 export interface RatingMetric {
   key: string;
@@ -15,6 +17,8 @@ export interface RatingMetric {
 
 interface ReviewsSummaryProps {
   id?: string;
+  /** The listing on this page: a guest whose stay here is over is invited to review it. */
+  listing: Pick<Listing, "id" | "title">;
   reviews: Review[];
   /** Formatted overall rating, or null when the listing is new. */
   rating: string | null;
@@ -30,8 +34,9 @@ interface ReviewsSummaryProps {
  * bars that grow from the reading start when revealed (.reveal-bar), review cards, and an
  * honest empty state (a rating without written reviews is not "no reviews yet").
  */
-export default function ReviewsSummary({ id = "reviews", reviews, rating, reviewCount, metrics, limit = 6, className }: ReviewsSummaryProps) {
+export default function ReviewsSummary({ id = "reviews", listing, reviews, rating, reviewCount, metrics, limit = 6, className }: ReviewsSummaryProps) {
   const t = useTranslations("listing");
+  const tReview = useTranslations("trips.review");
   const locale = useLocale();
   const headingId = `${id}-heading`;
   const shown = reviews.slice(0, limit);
@@ -44,6 +49,8 @@ export default function ReviewsSummary({ id = "reviews", reviews, rating, review
           {rating ? t("ratingAndReviews", { rating, count: reviewCount }) : t("reviews")}
         </h2>
       </div>
+
+      <ListingReviewPrompt listingId={listing.id} title={listing.title} />
 
       {metrics.length > 0 && (
         <dl className="grid grid-cols-1 min-[420px]:grid-cols-2 sm:grid-cols-3 gap-x-10 gap-y-5 text-body">
@@ -80,6 +87,7 @@ export default function ReviewsSummary({ id = "reviews", reviews, rating, review
                     )}
                   </div>
                 </div>
+                <Stars value={rev.rating} label={tReview("stars", { count: rev.rating })} />
                 <p className="text-body text-primary-700">{rev.comment}</p>
               </li>
             );

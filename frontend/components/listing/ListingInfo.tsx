@@ -393,6 +393,7 @@ export default function ListingInfo({
 
       {/* 7. Reviews */}
       <ReviewsSummary
+        listing={listing}
         reviews={reviews}
         rating={rating}
         reviewCount={reviewCount}

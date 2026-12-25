@@ -3,7 +3,8 @@ HTTP endpoints of the messaging app (thin layer: rules live in ``services.py``).
 
 - ``GET /conversations`` (``as=guest|host``, ``unread``, cursor page) and ``POST /conversations`` (find or create);
 - ``GET /conversations/sync`` (polling with an opaque cursor, ADR-021);
-- ``GET /conversations/{id}``, ``GET`` and ``POST /conversations/{id}/messages``, ``POST /conversations/{id}/read``.
+- ``GET /conversations/{id}``, ``GET`` and ``POST /conversations/{id}/messages``, ``POST /conversations/{id}/read``;
+- ``POST /link-previews``: title, description and picture of a link (also used by the admin panel).
 
 A thread the caller may not see answers 404 (OWASP API1). ``as=host``
 works on the active workspace (``X-Host-Account``) and needs ``messages.reply``.
@@ -25,11 +26,13 @@ from apps.notifications.cursor import (
     read_limit,
 )
 
-from . import selectors, services
+from . import link_preview, selectors, services
 from .models import ParticipantRole
 from .serializers import (
     ConversationCreateSerializer,
     ConversationSerializer,
+    LinkPreviewRequestSerializer,
+    LinkPreviewSerializer,
     MessageCreateSerializer,
     MessagePageSerializer,
     MessageSerializer,
@@ -184,3 +187,17 @@ class ConversationReadView(APIView):
         services.mark_read(user=request.user, conversation=conversation, role=role,
                            last_read_message_id=data.validated_data["last_read_message_id"])
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class LinkPreviewView(APIView):
+    """``POST /link-previews`` (POST keeps private links out of the access logs; nothing is stored but a cache entry)."""
+
+    throttle_scope = "link_previews"
+
+    @extend_schema(operation_id="previewLink", request=LinkPreviewRequestSerializer, responses=LinkPreviewSerializer,
+                   tags=["messaging"])
+    def post(self, request):
+        """Preview of a link; all fields null when the page has none; 503 ``preview_busy`` when too many run at once."""
+        data = LinkPreviewRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        return Response(link_preview.preview(data.validated_data["url"]))

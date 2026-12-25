@@ -221,7 +221,7 @@ class Booking(UUIDModel, TimeStampedModel):
     @property
     def review_eligible(self) -> bool:
         """
-        True when a review may be written for this booking (review R13).
+        True when the stay is proven (review R13); a guest review confirms it by itself.
 
         The booking must be completed AND the stay confirmed (host code or
         guest confirmation). Auto-completion alone proves nothing.

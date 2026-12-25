@@ -23,14 +23,15 @@ export async function generateMetadata(props: { params: Promise<{ locale: string
 export default async function TripsPage(
   props: {
     params: Promise<{ locale: string }>;
+    searchParams: Promise<{ tab?: string | string[] }>;
   }
 ) {
-  const params = await props.params;
+  const [params, { tab }] = await Promise.all([props.params, props.searchParams]);
   const locale = params?.locale || "en";
   const currentUser = await getSessionUser();
 
   if (!currentUser) {
-    redirect(`/${locale}/login?callbackUrl=/${locale}/trips`);
+    redirect(`/${locale}/login?callbackUrl=/${locale}/trips${tab === "past" ? "?tab=past" : ""}`);
   }
 
   const [{ data: reservations, failed }, t, tc] = await Promise.all([
@@ -46,7 +47,7 @@ export default async function TripsPage(
           {tc("dataLoadFailedBody")}
         </Banner>
       )}
-      <TripsClient initialReservations={reservations} />
+      <TripsClient initialReservations={reservations} initialTab={tab === "past" ? "past" : "upcoming"} />
     </AccountPage>
   );
 }

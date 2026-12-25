@@ -226,5 +226,21 @@
     "success": "Votre signalement a été envoyé au support BLADUS."
   },
   "viewHostProfile": "Profil de l'hôte",
-  "viewHostProfileOf": "Profil de {name}"
+  "viewHostProfileOf": "Profil de {name}",
+  "review": {
+    "prompt": "Comment s'est passé votre séjour ?",
+    "button": "Laisser un avis",
+    "listingPrompt": "Vous avez séjourné ici. Comment était-ce ?",
+    "yours": "Votre avis :",
+    "title": "Laisser un avis",
+    "starsLabel": "Votre note",
+    "stars": "{count, plural, one {# étoile sur 5} other {# étoiles sur 5}}",
+    "starsRequired": "Choisissez de 1 à 5 étoiles.",
+    "commentLabel": "Décrivez votre séjour",
+    "commentHelp": "Au moins {min} caractères.",
+    "publishNote": "Votre avis devient public quand l'hôte vous a aussi évalué, ou 14 jours après le départ.",
+    "cancel": "Annuler",
+    "submit": "Envoyer l'avis",
+    "success": "Merci ! Votre avis a été envoyé."
+  }
 }

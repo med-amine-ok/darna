@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { formatDate, formatDateTime } from "@/lib/utils/format";
 import { Link } from "@/navigation";
+import { MessageText } from "./MessageText";
 
 /** Shared parts of the two chat views: a growing list, its rows, and the messages. */
 
@@ -326,7 +327,7 @@ export function MessageLog(props: {
                 end ? "bg-primary text-white rounded-ee-none" : "bg-white text-primary-800 rounded-es-none shadow-e1"
               }`}
             >
-              {message.body}
+              <MessageText text={message.body} onDark={end} />
             </div>
             {message.hidden_from_other && (
               <span className="flex items-center gap-1 text-[11px] text-accent-700 mt-1 px-1">

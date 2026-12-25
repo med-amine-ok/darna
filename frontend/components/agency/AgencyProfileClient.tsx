@@ -12,6 +12,7 @@ import { Avatar, Badge, Banner, Button, Card, KitEmptyState } from "@/components
 import { toast } from "react-toastify";
 import { orgProfileHref } from "@/lib/host-profile";
 import { absoluteUrl, shareLink } from "@/lib/client/share";
+import ReportHostButton from "@/components/profile/ReportHostButton";
 import ProfileHero, { realImage } from "@/components/profile/ProfileHero";
 import {
   BrandClockIcon,
@@ -220,9 +221,14 @@ export default function AgencyProfileClient({ organization, members, listings, t
         stats={stats}
         statsLabel={t(`statsLabel.${category}`)}
         actions={
-          <Button variant="tertiary" size="sm" leadingIcon={<BrandShareIcon size={16} />} onClick={handleShare}>
-            {tCommon("share")}
-          </Button>
+          <>
+            <Button variant="tertiary" size="sm" leadingIcon={<BrandShareIcon size={16} />} onClick={handleShare}>
+              {tCommon("share")}
+            </Button>
+            {organization.hostAccountId && (
+              <ReportHostButton target={{ hostAccountId: organization.hostAccountId }} name={organization.name} />
+            )}
+          </>
         }
       >
         {isPending && (

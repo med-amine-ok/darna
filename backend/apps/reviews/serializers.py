@@ -68,14 +68,14 @@ class ReviewSerializer(serializers.Serializer):
 
 
 class ReviewCreateSerializer(serializers.Serializer):
-    """``ReviewCreate``: every rating 1 to 5, comment 20 to 4000 characters, language en/fr/ar (BR-REV-01)."""
+    """``ReviewCreate``: stars 1 to 5 (sub-ratings optional), comment 20 to 4000 characters, language en/fr/ar (BR-REV-01)."""
 
     rating_overall = serializers.IntegerField(min_value=1, max_value=5)
-    rating_cleanliness = serializers.IntegerField(min_value=1, max_value=5)
-    rating_accuracy = serializers.IntegerField(min_value=1, max_value=5)
-    rating_communication = serializers.IntegerField(min_value=1, max_value=5)
-    rating_location = serializers.IntegerField(min_value=1, max_value=5)
-    rating_value = serializers.IntegerField(min_value=1, max_value=5)
+    rating_cleanliness = serializers.IntegerField(min_value=1, max_value=5, required=False)
+    rating_accuracy = serializers.IntegerField(min_value=1, max_value=5, required=False)
+    rating_communication = serializers.IntegerField(min_value=1, max_value=5, required=False)
+    rating_location = serializers.IntegerField(min_value=1, max_value=5, required=False)
+    rating_value = serializers.IntegerField(min_value=1, max_value=5, required=False)
     comment = serializers.CharField(min_length=20, max_length=4000)
     language = serializers.ChoiceField(choices=["en", "fr", "ar"])
 

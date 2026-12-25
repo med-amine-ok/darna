@@ -16,8 +16,8 @@ from . import services
 logger = logging.getLogger("bladus.audit")
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
-# Route names that change nothing but the admin's own reading state.
-NOT_RECORDED = frozenset({"me-notifications-read-all", "me-notification-read"})
+# Route names that change nothing but the admin's own reading state, or nothing at all (link previews).
+NOT_RECORDED = frozenset({"me-notifications-read-all", "me-notification-read", "link-previews"})
 
 
 class StaffActivityMiddleware:

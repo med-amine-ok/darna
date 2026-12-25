@@ -54,6 +54,7 @@ import {
   useMediaQuery,
   useIsRtl,
 } from "@/components/ui";
+import { MessageText } from "./MessageText";
 import { dur, ease, slideIn, spring } from "@/lib/motion";
 
 const focusRing =
@@ -1091,9 +1092,7 @@ export default function MessagesClient({
                                     <span className="sr-only">
                                       {run.mine ? t("youSaid") : t("theySaid", { name: otherName(activeConversation) })}
                                     </span>
-                                    <span dir="auto" className="block">
-                                      {msg.text}
-                                    </span>
+                                    <MessageText text={msg.text} onDark={run.mine} />
                                   </m.div>
                                 );
                               })}
