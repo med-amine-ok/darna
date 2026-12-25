@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useVertical } from "@/hook/useVertical";
 import { useSearchModal } from "@/hook/useSearchModal";
-import { imagery, withParams } from "@/lib/imagery";
 import Search from "@/components/navbar/Search";
 import { ListingVertical } from "@/types";
 import { isVerticalEnabled } from "@/lib/verticals";
@@ -45,22 +44,6 @@ const TAB_META: Record<
   vehicle: { labelKey: "tabVehicles", Icon: CategoryVehicleIcon },
 };
 
-/** Hero photos in south to north order. Phones show three of them (one per climate) so each stays readable. */
-const HERO_SLICES: { src: string; position: string; mobile: boolean }[] = [
-  { src: imagery.hoggar, position: "object-[50%_55%]", mobile: true },
-  { src: imagery.ghardaia, position: "object-[50%_55%]", mobile: true },
-  { src: imagery.constantineBridge, position: "object-[50%_45%]", mobile: false },
-  { src: imagery.kabylieVillage, position: "object-[45%_45%]", mobile: false },
-  { src: imagery.algiersBay, position: "object-[50%_66%]", mobile: true },
-];
-
-/**
- * Fades the start edge of a photo into the one before it. The fade must end before the
- * overlap does (about 35% of a photo, see the negative margins below) or a hard edge shows.
- */
-const SLICE_BLEND =
-  "-ms-[15%] md:-ms-[10%] [mask-image:linear-gradient(to_right,transparent,rgb(0_0_0/0.2)_9%,rgb(0_0_0/0.8)_25%,#000_34%)] rtl:[mask-image:linear-gradient(to_left,transparent,rgb(0_0_0/0.2)_9%,rgb(0_0_0/0.8)_25%,#000_34%)]";
-
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
 
@@ -78,30 +61,18 @@ export default function HomeHero(_props: { promoData?: PromoData }) {
   return (
     <section aria-labelledby="home-hero-title" className="relative w-full">
       <div aria-hidden="true" className="texture-zellige zellige-fade-down pointer-events-none absolute inset-x-0 bottom-[-6rem] h-56 opacity-70" />
-      {/* Photo band with the headline: five slanted photos blended into each other, from the Hoggar to the Mediterranean coast, across the full width */}
+      {/* Photo band with the headline: one panorama of Algeria from south to north (Hoggar, Ghardaia, Constantine, Kabylie, Algiers) */}
       <div className="relative isolate overflow-hidden bg-primary-900">
-        {/* The row overhangs both edges so the slant never leaves an empty corner. */}
-        <div aria-hidden="true" className="absolute inset-y-0 -inset-x-12 -z-10 flex">
-          {HERO_SLICES.map(({ src, position, mobile }, i) => (
-            <div
-              key={src}
-              className={`relative min-w-0 flex-1 -skew-x-[8deg] overflow-hidden ${i > 0 ? SLICE_BLEND : ""} ${mobile ? "" : "hidden md:block"}`}
-            >
-              {/* Counter-skew keeps the photo upright; the extra width covers the slanted corners. */}
-              <div className="absolute inset-y-0 -inset-x-10 skew-x-[8deg]">
-                <Image
-                  src={withParams(src, "auto=format&fit=crop&q=75&w=1400")}
-                  alt=""
-                  fill
-                  loading={mobile ? "eager" : "lazy"}
-                  fetchPriority={mobile ? "high" : "auto"}
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                  className={`object-cover ${position}`}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Below lg the band is narrower than the panorama, so the image is sized by its height (about 1200px wide). */}
+        <Image
+          src="/assets/hero-algeria.webp"
+          alt=""
+          fill
+          preload
+          fetchPriority="high"
+          sizes="(min-width: 1200px) 100vw, 1200px"
+          className="-z-10 object-cover object-[42%_50%] lg:object-center"
+        />
         {/* Navy scrim: dark behind the headline, light enough at the far end to show the photos */}
         <div
           aria-hidden="true"
