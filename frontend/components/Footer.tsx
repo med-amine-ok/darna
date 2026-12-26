@@ -190,8 +190,6 @@ export default function Footer() {
               {[
                 { label: t("privacy"), href: LEGAL_PATHS.privacy },
                 { label: t("terms"), href: LEGAL_PATHS.terms },
-                { label: t("refunds"), href: LEGAL_PATHS.refunds },
-                { label: t("cookies"), href: LEGAL_PATHS.cookies },
               ].map((l) => (
                 <li key={l.label} className="flex items-center gap-3">
                   <span aria-hidden="true">·</span>
@@ -205,12 +203,6 @@ export default function Footer() {
                 <CookieSettingsButton className={cn("hover:text-primary-900 hover:underline underline-offset-4", linkFocus)}>
                   {t("cookieSettings")}
                 </CookieSettingsButton>
-              </li>
-              <li className="flex items-center gap-3">
-                <span aria-hidden="true">·</span>
-                <a href="/sitemap.xml" className={cn("hover:text-primary-900 hover:underline underline-offset-4", linkFocus)}>
-                  {t("sitemap")}
-                </a>
               </li>
             </ul>
           </nav>

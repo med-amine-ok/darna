@@ -21,7 +21,6 @@
   "legal": "Mentions légales",
   "privacy": "Confidentialité",
   "terms": "Conditions",
-  "sitemap": "Plan du site",
   "companyDetails": "Informations sur l'entreprise",
   "copyright": "© {year} BLADUS",
   "currency": "DZD – Dinar algérien",
@@ -32,7 +31,5 @@
   "tagline": "Une façon chaleureuse de découvrir l'Algérie : hôtes vérifiés, prix en dinars et aucun frais pour les voyageurs.",
   "language": "Langue",
   "pricesInDzd": "Prix affichés en dinars algériens (DZD)",
-  "refunds": "Remboursements",
-  "cookies": "Cookies",
   "cookieSettings": "Paramètres des cookies"
 }

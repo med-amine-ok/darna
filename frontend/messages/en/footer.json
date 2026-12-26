@@ -21,7 +21,6 @@
   "legal": "Legal",
   "privacy": "Privacy",
   "terms": "Terms",
-  "sitemap": "Sitemap",
   "companyDetails": "Company details",
   "copyright": "© {year} BLADUS",
   "currency": "DZD – Algerian dinar",
@@ -32,7 +31,5 @@
   "tagline": "A warm way to discover Algeria: verified hosts, prices in dinars and no guest fees.",
   "language": "Language",
   "pricesInDzd": "Prices shown in Algerian dinars (DZD)",
-  "refunds": "Refunds",
-  "cookies": "Cookies",
   "cookieSettings": "Cookie settings"
 }
