@@ -43,6 +43,8 @@ import PhotoLightbox, { type PhotoGroup } from "./PhotoLightbox";
 import RoomCard from "./hotel/RoomCard";
 import ReviewsSummary from "./detail/ReviewsSummary";
 import type { HostProfileLink } from "@/lib/host-profile";
+import LegalText from "@/components/legal/LegalText";
+import ReportHostButton from "@/components/profile/ReportHostButton";
 import MobileBookingBar from "./detail/MobileBookingBar";
 import NoGuestFees from "./detail/NoGuestFees";
 import BookingSuccessDialog, { type BookingSummaryRow } from "./detail/BookingSuccessDialog";
@@ -568,19 +570,6 @@ export default function HotelHostelDetailClient({
               <p className="text-body-lg text-primary-700 [text-wrap:pretty]">
                 {listing.description || tp("defaultDescription", { title: listing.title, city: listing.city || t("algeria") })}
               </p>
-              <RevealGroup as="ul" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { Icon: BrandClockIcon, key: "frontDesk" },
-                  { Icon: BrandShieldIcon, key: "licensing" },
-                  { Icon: BrandWifiIcon, key: "fiberWifi" },
-                ].map(({ Icon, key }) => (
-                  <RevealItem as="li" key={key} className="p-5 rounded-2xl bg-white shadow-e1">
-                    <Icon size={22} className="text-secondary-700" />
-                    <p className="mt-3 text-body font-semibold text-primary-900">{tp(`highlights.${key}.title`)}</p>
-                    <p className="mt-0.5 text-meta text-primary-500">{tp(`highlights.${key}.desc`)}</p>
-                  </RevealItem>
-                ))}
-              </RevealGroup>
             </section>
 
             {/* Rooms */}
@@ -661,7 +650,6 @@ export default function HotelHostelDetailClient({
                   </h3>
                   <p className="text-body text-primary-600">{t("checkInFrom", { time: rules.checkInTime })}</p>
                   <p className="text-body text-primary-600">{tp("checkOutUntil", { time: rules.checkOutTime })}</p>
-                  <p className="text-meta text-primary-500">{tp("keycardReception")}</p>
                 </li>
                 <li className="p-5 rounded-2xl bg-white shadow-e1 space-y-2">
                   <h3 className="flex items-center gap-2 text-body font-semibold text-primary-900">
@@ -739,13 +727,9 @@ export default function HotelHostelDetailClient({
                     <p className="text-eyebrow uppercase font-semibold text-secondary-700">{t(`hostKind.${hostProfile.kind}`)}</p>
                   )}
                   <p className="font-serif text-[1.5rem] text-primary-900">{hostName}</p>
-                  <p className="text-meta text-primary-500">{tp("hostMeta")}</p>
                   <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
                     <Badge tone="success" size="md" icon={<BrandBadgeCheckIcon size={13} />}>
                       {tp("identityVerified")}
-                    </Badge>
-                    <Badge tone="sand" size="md" icon={<BrandShieldIcon size={13} />}>
-                      {tp("licensedPartner")}
                     </Badge>
                   </div>
                 </div>
@@ -800,20 +784,23 @@ export default function HotelHostelDetailClient({
               <Button size="lg" fullWidth variant={isRequestToBook ? "primary" : "confirm"} onClick={handleReserveRoom} loading={isReserving} disabled={!canReserve}>
                 {ctaLabel}
               </Button>
+              <p className="text-center text-meta text-primary-600">
+                <LegalText id="booking" />
+              </p>
               <p className="text-center text-meta text-primary-500">{tp("notChargedUntilConfirmed")}</p>
 
               <div className="border-t border-primary/10 pt-5">{breakdown}</div>
 
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => toast.info(t("reportSuccess"))}
-                  className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-meta text-primary-500 hover:text-primary-900 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
-                >
-                  <BrandFlagIcon size={14} />
-                  <span>{tp("reportProperty")}</span>
-                </button>
-              </div>
+              {listing.hostAccountId && (
+                <div className="text-center">
+                  <ReportHostButton
+                    target={{ hostAccountId: listing.hostAccountId }}
+                    name={listing.title}
+                    about={`${listing.title}, /listings/${listing.id}`}
+                    label={tp("reportProperty")}
+                  />
+                </div>
+              )}
             </section>
           </div>
           )}
@@ -858,6 +845,10 @@ export default function HotelHostelDetailClient({
         size="lg"
         bodyClassName="space-y-5"
         footer={
+          <div className="space-y-2">
+            <p className="text-meta text-primary-600">
+              <LegalText id="booking" />
+            </p>
           <div className="flex items-center justify-between gap-4">
             <p className="min-w-0">
               <AnimatedNumber value={quote.total} format={quoted} className="block font-semibold text-title text-primary-900 tabular-nums" />
@@ -868,6 +859,7 @@ export default function HotelHostelDetailClient({
             <Button size="lg" variant={isRequestToBook ? "primary" : "confirm"} onClick={handleReserveRoom} loading={isReserving} disabled={!canReserve} className="shrink-0">
               {isRequestToBook ? tp("requestRoom") : t("reserve")}
             </Button>
+          </div>
           </div>
         }
       >

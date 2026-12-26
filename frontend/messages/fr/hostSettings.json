@@ -20,7 +20,7 @@
   },
   "payouts": {
     "title": "Comptes de versement algériens (DZD)",
-    "description": "Vos revenus sont versés automatiquement en dinars algériens (DZD) 24 heures après l'arrivée du voyageur.",
+    "description": "Vos voyageurs vous paient directement. BLADUS n'effectue aucun versement : ces comptes sont seulement enregistrés.",
     "add": "Ajouter un moyen de versement",
     "badgeCcp": "CCP",
     "badgeRib": "RIB",

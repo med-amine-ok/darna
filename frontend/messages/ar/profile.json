@@ -100,7 +100,7 @@
     "verifiedHost": "مضيف موثّق",
     "verifiedTraveler": "مسافر موثّق",
     "confirmedInfo": "معلومات مؤكَّدة",
-    "identityVerified": "تم التحقق من الهوية ببطاقة تعريف جزائرية",
+    "identityVerified": "هوية موثّقة",
     "emailConfirmed": "تم تأكيد البريد الإلكتروني",
     "phoneVerified": "تم التحقق من رقم الهاتف",
     "yearsHosting": "سنوات الاستضافة",
@@ -162,26 +162,5 @@
     "cancel": "إلغاء",
     "saved": "تم تحديث رابط ملفك الشخصي.",
     "shareTitle": "ملفي على BLADUS"
-  },
-  "reportHost": {
-    "button": "الإبلاغ عن المضيف",
-    "title": "الإبلاغ عن {name}",
-    "description": "يصل بلاغك إلى فريق BLADUS، ولا يتم إعلام المضيف.",
-    "reasonLabel": "السبب",
-    "reasonPlaceholder": "اختر سبباً",
-    "reasonRequired": "اختر سبباً.",
-    "reasons": {
-      "scam": "احتيال أو نصب",
-      "fake_profile": "ملف أو هوية مزيفة",
-      "misconduct": "سلوك مسيء أو غير لائق",
-      "discrimination": "تمييز",
-      "unsafe": "خطر على الضيوف",
-      "other": "سبب آخر"
-    },
-    "noteLabel": "صف المشكلة",
-    "noteHelp": "{min} أحرف على الأقل.",
-    "cancel": "إلغاء",
-    "submit": "إرسال البلاغ",
-    "success": "تم إرسال بلاغك إلى فريق BLADUS."
   }
 }

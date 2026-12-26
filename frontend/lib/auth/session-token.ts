@@ -24,6 +24,8 @@ export interface SessionPayload {
   organizationId: string | null;
   /** Expiry, seconds since epoch. */
   exp: number;
+  /** True when the person unticked "Keep me signed in": the cookies end with the browser. */
+  browserOnly?: boolean;
 }
 
 const DEV_FALLBACK_SECRET = "darna-dev-only-insecure-session-secret-change-me";
@@ -151,6 +153,7 @@ export async function verifySession(
           ? parsed.organizationId
           : null,
       exp: parsed.exp,
+      ...(parsed.browserOnly === true ? { browserOnly: true } : {}),
     };
   } catch {
     return null;

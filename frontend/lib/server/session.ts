@@ -66,7 +66,9 @@ function claimsFor(bundle: MeBundle, sid: string, exp: number): SessionPayload {
 }
 
 async function writeCookies(apiToken: string, payload: SessionPayload): Promise<void> {
-  const options = sessionCookieOptions(SESSION_MAX_AGE_SECONDS);
+  const { maxAge, ...base } = sessionCookieOptions(SESSION_MAX_AGE_SECONDS);
+  // Without maxAge the browser drops the cookies when it closes.
+  const options = payload.browserOnly ? base : { ...base, maxAge };
   (await cookies()).set(API_TOKEN_COOKIE, apiToken, options);
   (await cookies()).set(SESSION_COOKIE, await signSession(payload), options);
 }
@@ -74,14 +76,18 @@ async function writeCookies(apiToken: string, payload: SessionPayload): Promise<
 /**
  * Start a session from a Django session token just issued by /auth/login,
  * /auth/signup or a second-factor step (route handlers and server actions only).
- * Returns the user, or null when the token is not usable.
+ * Returns the user, or null when the token is not usable. ``remember: false``
+ * ("Keep me signed in" unticked) ends the session with the browser.
  */
-export async function startSession(apiToken: string): Promise<User | null> {
+export async function startSession(apiToken: string, { remember = true }: { remember?: boolean } = {}): Promise<User | null> {
   const bundle = await loadMe(apiToken);
   if (!bundle) return null;
   await writeCookies(
     apiToken,
-    claimsFor(bundle, globalThis.crypto.randomUUID(), Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS),
+    {
+      ...claimsFor(bundle, globalThis.crypto.randomUUID(), Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS),
+      ...(remember ? {} : { browserOnly: true }),
+    },
   );
   return bundle.user;
 }
@@ -108,11 +114,14 @@ export async function refreshSession(_user?: User | null, preferredOrganizationI
   const current = await getSession();
   await writeCookies(
     apiToken,
-    claimsFor(
-      bundle,
-      current?.sid ?? globalThis.crypto.randomUUID(),
-      current?.exp ?? Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
-    ),
+    {
+      ...claimsFor(
+        bundle,
+        current?.sid ?? globalThis.crypto.randomUUID(),
+        current?.exp ?? Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
+      ),
+      ...(current?.browserOnly ? { browserOnly: true } : {}),
+    },
   );
   return bundle.user;
 }

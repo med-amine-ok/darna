@@ -128,7 +128,8 @@
     "REVIEW_NOT_ALLOWED": "You can review a stay once it is over, for 14 days.",
     "REVIEW_EXISTS": "You already reviewed this stay.",
     "ALREADY_REPORTED": "You already reported this host today.",
-    "CANNOT_REPORT_SELF": "You cannot report yourself or your own team."
+    "CANNOT_REPORT_SELF": "You cannot report yourself or your own team.",
+    "TERMS_REQUIRED": "Accept the Terms of service to create your account."
   },
   "errorEyebrow": "Unexpected error",
   "errorReference": "Reference:",

@@ -272,7 +272,7 @@ export default async function HomePage(props: HomePageProps) {
               subtitle={t("sections.weekendSubtitle")}
               listings={featuredListings.slice(0, RAIL_LIMIT).map(toCardListing)}
               currentUser={currentUser}
-              viewMoreHref="/search?instantBook=true"
+              viewMoreHref="/search"
             />
 
             <HostCta />

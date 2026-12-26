@@ -39,5 +39,6 @@ export const namespaces = [
   "notifications",
   "help",
   "ui",
+  "legal",
   "uploads",
 ] as const;

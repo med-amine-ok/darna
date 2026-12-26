@@ -93,7 +93,6 @@
     "dates": "Dates",
     "guests": "Nombre de voyageurs",
     "paymentChannel": "Moyen de paiement",
-    "paymentChannelDefault": "Carte CIB / Edahabia (SATIM)",
     "breakdown": "Détail du versement (DZD)",
     "grossTotal": "Total brut payé par le voyageur",
     "subtotal": "Sous-total hébergement",
@@ -128,7 +127,7 @@
   },
   "cancelDialog": {
     "title": "Confirmer l'annulation par l'hôte",
-    "message": "L'annulation d'une réservation confirmée avertit immédiatement le voyageur et déclenche un remboursement automatique SATIM Edahabia/CIB. Des annulations fréquentes peuvent affecter votre statut de Superhôte sur BLADUS.",
+    "message": "Le voyageur est prévenu immédiatement. S'il vous a déjà payé, vous devez tout lui rembourser sous 7 jours.",
     "callout": "La politique hôte de BLADUS garantit un remboursement intégral au voyageur en cas d'annulation par l'hôte.",
     "confirm": "Annuler la réservation",
     "keep": "Conserver la réservation",

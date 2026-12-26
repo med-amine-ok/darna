@@ -48,3 +48,10 @@ class NotificationPreferenceListSerializer(serializers.Serializer):
     """Body and answer of ``/me/notification-preferences``: ``{"results": [...]}``."""
 
     results = NotificationPreferenceSerializer(many=True)
+
+
+class UnsubscribeSerializer(serializers.Serializer):
+    """Body of ``POST /notifications/unsubscribe``: the token of the email link; ``all`` stops every optional kind."""
+
+    token = serializers.CharField(max_length=500)
+    all = serializers.BooleanField(default=False)

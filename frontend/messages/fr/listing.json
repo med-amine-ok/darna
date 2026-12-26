@@ -41,9 +41,8 @@
   "cleaningFee": "Frais de ménage",
   "serviceFee": "Frais de service BLADUS",
   "taxes": "Taxes",
-  "youWontBeCharged": "Aucun montant ne vous sera débité pour l'instant",
+  "youWontBeCharged": "Rien à payer sur BLADUS. Vous payez l'hôte directement.",
   "reportListing": "Signaler ce logement",
-  "reportSuccess": "Merci pour votre signalement. Notre équipe va examiner ce logement.",
   "priceSuffix": {
     "night": "/ nuit",
     "day": "/ jour",
@@ -213,13 +212,13 @@
   "minimumNights": "{count, plural, one {Minimum # nuit.} other {Minimum # nuits.}}",
   "bookAhead": "{count, plural, one {Réservez au moins # jour à l'avance.} other {Réservez au moins # jours à l'avance.}}",
   "hostApprovalRequired": "Approbation de l'hôte requise",
-  "hostApprovalDesc": "Aucun montant ne sera débité pour le moment. L'hôte répond sous 24 heures.",
+  "hostApprovalDesc": "Rien à payer maintenant. L'hôte a 24 heures pour répondre, ensuite la demande expire.",
   "instantConfirmation": "Confirmation instantanée disponible",
   "noteToHost": "Message à l'hôte (facultatif)",
   "noteToHostHint": "Motif du voyage / arrivée",
   "noteToHostPlaceholder": "Salam ! Présentez-vous ou indiquez votre heure d'arrivée estimée…",
   "requestToBook": "Demander à réserver",
-  "freeCancelNoResponse": "Annulation gratuite si l'hôte ne répond pas sous 24 h",
+  "freeCancelNoResponse": "Si l'hôte ne répond pas à temps, la demande expire sans frais.",
   "request": "Demander",
   "requestBooking": "Demande de réservation",
   "confirmReservation": "Confirmer la réservation",
@@ -263,34 +262,17 @@
     "selectRoomNamed": "Choisir {name}",
     "aboutProperty": "À propos de l'établissement",
     "defaultDescription": "Découvrez l'hospitalité algérienne authentique à {title}. Idéalement situé à {city}, l'établissement propose un hébergement raffiné, des services dédiés et un accès facile aux sites locaux.",
-    "highlights": {
-      "frontDesk": {
-        "title": "Réception 24 h/24",
-        "desc": "Conciergerie disponible jour et nuit"
-      },
-      "licensing": {
-        "title": "Agrément officiel",
-        "desc": "Établissement commercial enregistré (CNRC)"
-      },
-      "fiberWifi": {
-        "title": "Wi-Fi fibre optique",
-        "desc": "Haut débit dans toutes les chambres"
-      }
-    },
     "whatOffers": "Ce que propose l'établissement",
     "whatOffersDesc": "Installations et services accessibles à tous les clients",
     "policiesTitle": "Règlement et conditions de l'établissement",
     "checkInOut": "Arrivée et départ",
     "checkOutUntil": "Départ jusqu'à {time}",
-    "keycardReception": "Réception par carte magnétique 24 h/24 pour les arrivées tardives",
     "curfewTitle": "Couvre-feu",
     "curfewDesc": "Pas de couvre-feu · accès par carte 24 h/24 pour les clients enregistrés.",
     "agePolicyTitle": "Clients et âge",
     "agePolicyDesc": "Tous âges acceptés en chambre privée ; 18 ans minimum en dortoir partagé.",
     "managedBy": "Géré par {name}",
-    "hostMeta": "Hôte professionnel sur BLADUS · Répond en moins d'une heure",
     "identityVerified": "Identité vérifiée",
-    "licensedPartner": "Partenaire hôtelier agréé",
     "metrics": {
       "cleanliness": "Propreté",
       "staff": "Personnel et réception",
@@ -314,7 +296,7 @@
     "specialRequestsPlaceholder": "Heure d'arrivée estimée ou préférences de chambre…",
     "requestToBookRoom": "Demander à réserver la chambre",
     "reserveNamed": "Réserver {name}",
-    "notChargedUntilConfirmed": "Aucun débit avant la confirmation de la réservation",
+    "notChargedUntilConfirmed": "Rien à payer sur BLADUS. Vous payez l'établissement directement une fois la réservation confirmée.",
     "rateBreakdown": "{rate} × {units} × {nights}",
     "reportProperty": "Signaler cet établissement",
     "similarStays": "Séjours et hôtels similaires en Algérie",
@@ -344,7 +326,7 @@
     "confirmedTitle": "Votre réservation est confirmée",
     "requestTitle": "Demande envoyée",
     "confirmedDesc": "Tout est prêt. Vous retrouverez les détails et le contact de votre hôte dans vos voyages.",
-    "requestDesc": "L'hôte répond généralement sous 24 heures. Nous vous prévenons dès sa réponse, et rien n'est débité d'ici là.",
+    "requestDesc": "L'hôte a un temps limité pour répondre, normalement 24 heures. Nous vous prévenons dès sa réponse. D'ici là, il n'y a rien à payer.",
     "statusInstant": "Confirmée",
     "statusRequest": "En attente d'accord",
     "dates": "Dates",
@@ -439,5 +421,27 @@
     "timeRange": "De {start} à {end}",
     "startsAt": "Début à {start}",
     "mapLabel": "Carte du point de rendez-vous"
-  }
+  },
+  "reportHost": {
+    "button": "Signaler l'hôte",
+    "title": "Signaler {name}",
+    "description": "Votre signalement est envoyé à l'équipe BLADUS. L'hôte n'en est pas informé.",
+    "reasonLabel": "Motif",
+    "reasonPlaceholder": "Choisissez un motif",
+    "reasonRequired": "Choisissez un motif.",
+    "reasons": {
+      "scam": "Arnaque ou fraude",
+      "fake_profile": "Faux profil ou fausse identité",
+      "misconduct": "Comportement déplacé ou irrespectueux",
+      "discrimination": "Discrimination",
+      "unsafe": "Danger pour les voyageurs",
+      "other": "Autre raison"
+    },
+    "noteLabel": "Décrivez le problème",
+    "noteHelp": "Au moins {min} caractères.",
+    "cancel": "Annuler",
+    "submit": "Envoyer le signalement",
+    "success": "Votre signalement a été envoyé à l'équipe BLADUS."
+  },
+  "plusCleaningFee": "plus {amount} de ménage par séjour"
 }

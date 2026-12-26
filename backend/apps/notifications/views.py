@@ -3,19 +3,21 @@ HTTP endpoints of the notifications app (thin layer: rules live in ``services.py
 
 - ``GET /me/notifications`` (cursor page, ``unread`` filter, ``unread_count``);
 - ``POST /me/notifications/{id}/read`` and ``POST /me/notifications/read-all``;
-- ``GET`` and ``PUT /me/notification-preferences`` (BR-PRV-03).
+- ``GET`` and ``PUT /me/notification-preferences`` (BR-PRV-03);
+- ``POST /notifications/unsubscribe`` (public, the signed link of an email).
 
-Every route acts on the signed-in user's own rows only (OWASP API1).
+The ``/me`` routes act on the signed-in user's own rows only (OWASP API1).
 """
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers, status
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import selectors, services
 from .cursor import CURSOR_PARAMETERS, cursor_body, cursor_page_schema, cursor_slice, read_bool
-from .serializers import NotificationPreferenceListSerializer, NotificationSerializer
+from .serializers import NotificationPreferenceListSerializer, NotificationSerializer, UnsubscribeSerializer
 
 
 class MyNotificationListView(APIView):
@@ -78,3 +80,20 @@ class MyNotificationPreferencesView(APIView):
         data.is_valid(raise_exception=True)
         services.replace_preferences(user=request.user, items=data.validated_data["results"])
         return Response({"results": selectors.preferences_for(request.user)})
+
+
+class UnsubscribeView(APIView):
+    """``POST /notifications/unsubscribe``: stop optional emails with the signed link, without signing in."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = UnsubscribeSerializer
+
+    @extend_schema(operation_id="unsubscribeFromEmails", request=UnsubscribeSerializer, responses={204: None},
+                   tags=["notifications"])
+    def post(self, request):
+        """204 when stored; a wrong token answers 400 ``invalid_token``."""
+        data = UnsubscribeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        services.unsubscribe(data.validated_data["token"], every_kind=data.validated_data["all"])
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -38,6 +38,7 @@ import ArchImage from "@/components/ui/ArchImage";
 import Logo from "@/components/navbar/Logo";
 import { imagery } from "@/lib/imagery";
 import { dur, ease } from "@/lib/motion";
+import LegalText from "@/components/legal/LegalText";
 import { TEST_MODE } from "@/lib/test-mode";
 
 export type AuthMode = "login" | "signup";
@@ -54,7 +55,7 @@ class AuthError extends Error {
   }
 }
 
-async function postAuth(path: string, payload: Record<string, string>) {
+async function postAuth(path: string, payload: Record<string, string | boolean>) {
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -68,7 +69,7 @@ async function postAuth(path: string, payload: Record<string, string>) {
   };
 }
 
-type FieldErrors = { name?: string; email?: string; password?: string };
+type FieldErrors = { name?: string; email?: string; password?: string; terms?: string };
 
 /** Reasons the Google callback can send back (texts in auth.google.errors.*). */
 const GOOGLE_ERRORS = new Set([
@@ -108,6 +109,8 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+  /** Consent to the Terms: starts unticked, and account creation waits for it. */
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -168,7 +171,7 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
     setError(null);
     setIsLoading(true);
     try {
-      const data = await postAuth("/api/auth/2fa", { code });
+      const data = await postAuth("/api/auth/2fa", { code, remember: rememberMe });
       const userName = typeof data.user?.name === "string" ? data.user.name : "";
       setIsLoading(false);
       finish(userName ? t("welcomeBackName", { name: userName }) : t("welcomeToast"), data.user?.profileComplete !== false);
@@ -216,6 +219,7 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
     if (!email.trim()) next.email = t("errors.emailRequired");
     else if (!EMAIL_RE.test(email.trim())) next.email = t("errors.emailInvalid");
     if (!password) next.password = t("errors.passwordRequired");
+    if (isSignup && !acceptTerms) next.terms = t("errors.termsRequired");
     return next;
   };
 
@@ -224,7 +228,7 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
     if (isLoading || success) return;
     const next = validate();
     setFieldErrors(next);
-    if (next.name || next.email || next.password) {
+    if (next.name || next.email || next.password || next.terms) {
       setError(null);
       return;
     }
@@ -232,12 +236,12 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
     setIsLoading(true);
     try {
       if (isSignup) {
-        const data = await postAuth("/api/auth/register", { name: name.trim(), email: email.trim(), password });
+        const data = await postAuth("/api/auth/register", { name: name.trim(), email: email.trim(), password, acceptTerms });
         const userName = typeof data.user?.name === "string" ? data.user.name : name.trim();
         setIsLoading(false);
         finish(t("welcomeName", { name: userName }), false, true);
       } else {
-        const data = await postAuth("/api/auth/login", { email: email.trim(), password });
+        const data = await postAuth("/api/auth/login", { email: email.trim(), password, remember: rememberMe });
         if (data.mfaRequired) {
           setIsLoading(false);
           askSecondFactor();
@@ -428,6 +432,20 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
           </div>
         )}
 
+        {isSignup && (
+          <Checkbox
+            label={<LegalText id="signup" />}
+            required
+            checked={acceptTerms}
+            disabled={busy}
+            onChange={(e) => {
+              setAcceptTerms(e.target.checked);
+              clearFieldError("terms");
+            }}
+            error={fieldErrors.terms}
+          />
+        )}
+
         <Button
           type="submit"
           size="lg"
@@ -455,7 +473,9 @@ export function AuthPanel({ mode, onModeChange, onAuthenticated, showDemo, title
       >
         Google
       </Button>
-      <p className="mt-3 text-center text-[11px] leading-relaxed text-primary-500">{t("google.terms")}</p>
+      <p className="mt-3 text-center text-[12px] leading-relaxed text-primary-600">
+        <LegalText id="google" />
+      </p>
 
       <p className="mt-6 text-center text-meta text-primary-600">
         {isSignup ? t("haveAccount") : t("noAccount")}{" "}

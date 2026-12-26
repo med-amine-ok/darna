@@ -93,7 +93,6 @@
     "dates": "Dates",
     "guests": "Number of Guests",
     "paymentChannel": "Payment Channel",
-    "paymentChannelDefault": "CIB / Edahabia Card (SATIM)",
     "breakdown": "Payout Breakdown (DZD)",
     "grossTotal": "Guest Gross Total",
     "subtotal": "Accommodation subtotal",
@@ -128,7 +127,7 @@
   },
   "cancelDialog": {
     "title": "Confirm Host Cancellation",
-    "message": "Cancelling a confirmed reservation will notify the guest immediately and issue an automatic SATIM Edahabia/CIB refund. Frequent cancellations can affect your Superhost standing on BLADUS.",
+    "message": "The guest is told immediately. If they already paid you, you must pay back everything within 7 days.",
     "callout": "BLADUS host policy guarantees a full refund to the guest if the host cancels.",
     "confirm": "Cancel booking",
     "keep": "Keep reservation",

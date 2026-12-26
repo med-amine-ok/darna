@@ -105,7 +105,7 @@
   },
   "payments": {
     "title": "Paiements et versements",
-    "description": "Gérez vos cartes CIB / Edahabia et les comptes bancaires de versement hôte",
+    "description": "Comment se passent les paiements entre voyageurs et hôtes",
     "savedMethods": "Moyens de paiement enregistrés",
     "addMethod": "Ajouter un moyen",
     "addMethodSoon": "L'ajout d'une carte de paiement arrive bientôt.",
@@ -163,9 +163,9 @@
     "description": "Contrôlez votre visibilité publique et exportez l'historique de votre compte BLADUS",
     "searchIndexing": "Référencement dans les moteurs de recherche",
     "searchIndexingDescription": "Autoriser les moteurs de recherche à indexer votre profil d'hôte public",
-    "downloadData": "Télécharger vos données personnelles",
-    "downloadDataDescription": "Obtenez une copie de vos réservations, avis et messages",
-    "exportZip": "Exporter en ZIP",
+    "downloadData": "Obtenir une copie de vos données personnelles",
+    "downloadDataDescription": "Demandez vos réservations, avis et messages. Nous répondons sous 30 jours.",
+    "exportZip": "Demander mes données",
     "exportRequested": "Demande envoyée. Nous vous enverrons une copie de vos données sous 30 jours."
   },
   "work": {

@@ -22,9 +22,12 @@ import hashlib
 import hmac
 import logging
 import uuid
+from urllib.parse import urlencode
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.contrib.auth import get_user_model
+from django.core import signing
+from django.core.mail import EmailMessage
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.module_loading import import_string
@@ -81,6 +84,61 @@ def replace_preferences(*, user, items: list[dict]) -> None:
             continue  # always on, nothing to store
         NotificationPreference.objects.update_or_create(user=user, kind=kind, channel=channel,
                                                         defaults={"enabled": enabled})
+
+
+# ---------------------------------------------------------------------------
+# Unsubscribe link of the optional emails (no sign-in needed)
+# ---------------------------------------------------------------------------
+_UNSUBSCRIBE_SALT = "notifications.unsubscribe"
+_UNSUBSCRIBE_TEXT = {
+    "en": "You can stop receiving this type of email: {url}",
+    "fr": "Vous pouvez ne plus recevoir ce type d'e-mail : {url}",
+    "ar": "يمكنك إيقاف هذا النوع من الرسائل: {url}",
+}
+
+
+def unsubscribe_token(user, kind: str) -> str:
+    """Signed token of the link: it only allows switching off optional emails of this user, and never expires."""
+    return signing.dumps({"u": str(user.pk), "k": kind}, salt=_UNSUBSCRIBE_SALT)
+
+
+@transaction.atomic
+def unsubscribe(token: str, *, every_kind: bool = False) -> None:
+    """
+    Switch off the email of the token's kind, or of every optional kind.
+
+    Critical emails stay on (BR-PRV-03). A wrong token answers 400
+    ``invalid_token``; repeating a valid one changes nothing.
+    """
+    try:
+        data = signing.loads(token, salt=_UNSUBSCRIBE_SALT)
+        user = get_user_model().objects.get(pk=data["u"], deleted_at__isnull=True)
+    except (signing.BadSignature, get_user_model().DoesNotExist) as exc:
+        raise DomainError("This link is not valid.", code="invalid_token") from exc
+    kinds = KINDS if every_kind else [data["k"]]
+    replace_preferences(user=user, items=[
+        {"kind": kind, "channel": Channel.EMAIL, "enabled": False}
+        for kind in kinds if kind in KINDS and not is_locked(kind, Channel.EMAIL)
+    ])
+
+
+def _send_email(user, kind: str, title: str, body: str, address: str) -> None:
+    """
+    Send one notification email. Optional kinds carry an unsubscribe link in the
+    text and the one-click headers mail apps use for their own button (RFC 8058).
+    """
+    headers = {}
+    if not is_locked(kind, Channel.EMAIL):
+        site = settings.FRONTEND_URL.rstrip("/")
+        locale = getattr(user, "preferred_locale", "fr")
+        locale = locale if locale in _UNSUBSCRIBE_TEXT else "fr"
+        query = urlencode({"token": unsubscribe_token(user, kind)})
+        body = f"{body}\n\n{_UNSUBSCRIBE_TEXT[locale].format(url=f'{site}/{locale}/unsubscribe?{query}')}"
+        headers = {
+            "List-Unsubscribe": f"<{site}/api/unsubscribe?{query}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+    EmailMessage(title, body, None, [address], headers=headers).send()
 
 
 # ---------------------------------------------------------------------------
@@ -197,7 +255,7 @@ def deliver_handler(payload: dict) -> None:
         _log(notification, channel, "none", "", DeliveryStatus.SKIPPED)
         return
     if channel == Channel.EMAIL:
-        send_mail(title, body, None, [address])
+        _send_email(user, notification.kind, title, body, address)
         provider = "django_mail"
     else:
         backend_path = getattr(settings, "SMS_BACKEND", "")

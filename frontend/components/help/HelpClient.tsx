@@ -21,6 +21,8 @@ import {
 } from "@/components/icons";
 import { Accordion, Banner, Button, Input, KitEmptyState, Select, Textarea, cn, focusRing } from "@/components/ui";
 import { Reveal, RevealGroup, RevealItem } from "@/components/motion/Reveal";
+import LegalText from "@/components/legal/LegalText";
+import { COMPANY, SUPPORT_EMAIL } from "@/lib/legal";
 import { Link } from "@/navigation";
 import { dur, ease } from "@/lib/motion";
 
@@ -30,15 +32,11 @@ const ARTICLE_IDS = [
   { id: "art_03", category: "account" },
   { id: "art_04", category: "safety" },
   { id: "art_05", category: "hosting" },
-  { id: "art_06", category: "booking" },
+  { id: "art_06", category: "safety" },
 ] as const;
 
 const TOPICS = ["booking", "payments", "host", "safety", "other"] as const;
 
-/** Support contacts (the same published numbers as before; no WhatsApp line exists yet). */
-const SUPPORT_PHONE_HREF = "tel:+21321000000";
-const SUPPORT_PHONE_LABEL = "+213 21 00 00 00";
-const SUPPORT_EMAIL = "support@bladus.dz";
 
 type SupportField = "name" | "email" | "message";
 
@@ -370,7 +368,10 @@ export default function HelpClient() {
               required
               error={errors.message}
             />
-            <div className="flex justify-end pt-1">
+            <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-meta text-primary-600">
+                <LegalText id="contact" />
+              </p>
               <Button
                 type="submit"
                 success={sent}
@@ -387,9 +388,11 @@ export default function HelpClient() {
             <div aria-hidden="true" className="absolute -top-10 -end-10 h-36 w-36 rounded-full texture-zellige opacity-80" />
             <h2 className="relative font-serif text-heading text-primary-900">{t("channels.title")}</h2>
             <ul className="relative mt-5 space-y-3">
+              {/* Shown once a real number is set in lib/legal.ts. */}
+              {COMPANY.phone && (
               <li>
                 <a
-                  href={SUPPORT_PHONE_HREF}
+                  href={`tel:${COMPANY.phone.replace(/[^+\d]/g, "")}`}
                   className={cn(
                     "group flex items-start gap-3 rounded-2xl bg-white p-4 shadow-e1 transition-[box-shadow,transform] duration-base ease-out hover:-translate-y-0.5 hover:shadow-e2 motion-reduce:hover:translate-y-0",
                     focusRing
@@ -401,12 +404,12 @@ export default function HelpClient() {
                   <span className="min-w-0">
                     <span className="block text-meta font-semibold text-primary-600">{t("channels.hotline")}</span>
                     <span dir="ltr" className="mt-0.5 block text-body font-semibold text-primary-900 tabular-nums">
-                      {SUPPORT_PHONE_LABEL}
+                      {COMPANY.phone}
                     </span>
-                    <span className="mt-0.5 block text-meta text-primary-500">{t("channels.hotlineHours")}</span>
                   </span>
                 </a>
               </li>
+              )}
               <li>
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
@@ -423,7 +426,6 @@ export default function HelpClient() {
                     <span dir="ltr" className="mt-0.5 block truncate text-body font-semibold text-primary-900">
                       {SUPPORT_EMAIL}
                     </span>
-                    <span className="mt-0.5 block text-meta text-primary-500">{t("channels.emailResponse")}</span>
                   </span>
                 </a>
               </li>

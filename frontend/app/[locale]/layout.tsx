@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider } from "next-intl";
 import type { Metadata } from "next";
@@ -12,6 +13,8 @@ import MotionProvider from "@/components/motion/MotionProvider";
 import { fontVariables } from "@/lib/fonts";
 import { GLOBAL_NAMESPACES, pickMessages } from "@/components/i18n/ScopedIntlProvider";
 import { TopProgressBar } from "@/components/ui/Loader";
+import CookieConsent from "@/components/legal/CookieConsent";
+import { CONSENT_COOKIE, parseConsent } from "@/lib/consent";
 import WebVitals from "@/components/WebVitals";
 
 export function generateStaticParams() {
@@ -74,6 +77,8 @@ export default async function LocaleLayout(props: LocaleLayoutProps) {
   const t = await getTranslations({ locale, namespace: "meta" });
   // A backend outage shows the site signed out instead of an error page.
   const currentUser = await getSessionUser().catch(() => null);
+  // Read on the server so the banner never flashes for people who already answered.
+  const consent = parseConsent((await cookies()).get(CONSENT_COOKIE)?.value);
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
@@ -89,6 +94,7 @@ export default async function LocaleLayout(props: LocaleLayoutProps) {
         <WebVitals />
         <NextIntlClientProvider locale={locale} messages={pickMessages(messages, GLOBAL_NAMESPACES)}>
           <MotionProvider>
+          <CookieConsent initialChoice={consent} />
           <TopProgressBar />
           <ToastContainerBar />
           <LazyModals />

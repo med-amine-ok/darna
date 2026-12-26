@@ -1,0 +1,42 @@
+{
+  "updated": "Dernière mise à jour : {date}",
+  "contents": "Sur cette page",
+  "related": "Voir aussi",
+  "company": {
+    "legalName": "Entreprise",
+    "address": "Adresse",
+    "rc": "Registre de commerce (RC)",
+    "nif": "Numéro fiscal (NIF)",
+    "phone": "Téléphone"
+  },
+  "consent": {
+    "title": "Votre choix sur les cookies",
+    "body": "Nous utilisons les cookies nécessaires au site. Avec votre accord, nous mesurons aussi la vitesse des pages. Aucune publicité.",
+    "policy": "Politique relative aux cookies",
+    "refuse": "Refuser",
+    "accept": "Accepter",
+    "currentAll": "Choix actuel : mesure acceptée.",
+    "currentNecessary": "Choix actuel : cookies nécessaires uniquement.",
+    "change": "Modifier mon choix"
+  },
+  "notice": {
+    "newTab": "s'ouvre dans un nouvel onglet",
+    "signup": "J'ai 18 ans ou plus et j'accepte les <terms>Conditions d'utilisation</terms>. J'ai lu la <privacy>Politique de confidentialité</privacy>.",
+    "google": "Si vous créez un compte avec Google, vous confirmez avoir 18 ans ou plus et acceptez les <terms>Conditions d'utilisation</terms>. Voir la <privacy>Politique de confidentialité</privacy>.",
+    "booking": "En réservant, vous acceptez les <terms>Conditions d'utilisation</terms> et la <refunds>Politique de remboursement</refunds>.",
+    "host": "En envoyant votre dossier, vous acceptez les <terms>Conditions d'utilisation</terms>, y compris les règles pour les hôtes. Vos documents servent uniquement à vous vérifier, comme l'explique la <privacy>Politique de confidentialité</privacy>.",
+    "contact": "Nous utilisons ce que vous écrivez uniquement pour vous répondre. Voir la <privacy>Politique de confidentialité</privacy>."
+  },
+  "unsubscribe": {
+    "metaTitle": "Se désabonner des e-mails",
+    "title": "Ne plus recevoir ces e-mails ?",
+    "body": "Choisissez ce que vous ne voulez plus recevoir. Vous recevrez toujours les e-mails sur vos réservations, vos remboursements et la sécurité du compte.",
+    "one": "Arrêter ce type d'e-mail",
+    "all": "Arrêter tous les e-mails facultatifs",
+    "doneTitle": "C'est fait, vous êtes désabonné",
+    "doneBody": "Votre choix s'applique dès maintenant. Vous pouvez le modifier à tout moment dans vos préférences de notification.",
+    "preferences": "Préférences de notification",
+    "invalid": "Ce lien n'est pas valide. Ouvrez vos préférences de notification pour choisir vos e-mails.",
+    "failed": "Votre choix n'a pas pu être enregistré. Réessayez."
+  }
+}

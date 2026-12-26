@@ -1,11 +1,13 @@
 "use client";
 
 import { useReportWebVitals } from "next/web-vitals";
+import { readConsent } from "@/lib/consent";
 
 /**
  * Real User Monitoring of Core Web Vitals.
  *
- * Every visitor's browser reports LCP, INP and CLS (plus FCP and TTFB) once
+ * Only when the visitor accepted the measurement in the cookie banner
+ * (lib/consent.ts), the browser reports LCP, INP and CLS (plus FCP and TTFB) once
  * per page to POST /api/vitals, which writes one log line per metric (see
  * app/api/vitals/route.ts). No third party, no cookie, no personal data.
  *
@@ -45,6 +47,7 @@ function send(metric: VitalMetric) {
 export default function WebVitals() {
   useReportWebVitals((metric) => {
     if (!sampled || !REPORTED.has(metric.name)) return;
+    if (readConsent() !== "all") return;
     send(metric as VitalMetric);
   });
   return null;

@@ -14,11 +14,15 @@ interface ReportHostButtonProps {
   /** The profile being reported: a person, or an organisation's host account. */
   target: { userId: string } | { hostAccountId: string };
   name: string;
+  /** On a listing page: what is reported, written at the top of the note for the admins. */
+  about?: string;
+  /** Button text; "Report host" by default. */
+  label?: string;
 }
 
 /** "Report host" on a public host profile: the report goes to the BLADUS admins, never to the host. */
-export default function ReportHostButton({ target, name }: ReportHostButtonProps) {
-  const t = useTranslations("profile.reportHost");
+export default function ReportHostButton({ target, name, about, label }: ReportHostButtonProps) {
+  const t = useTranslations("listing.reportHost");
   const errorText = useActionError();
   const openLogin = useLoginModal((s) => s.onOpen);
   const [isOpen, setIsOpen] = useState(false);
@@ -38,7 +42,7 @@ export default function ReportHostButton({ target, name }: ReportHostButtonProps
     }
     setBusy(true);
     try {
-      const result = await reportHostAction(target, { reason, note });
+      const result = await reportHostAction(target, { reason, note: about ? `[${about}]\n${note.trim()}` : note });
       if (!result.ok) {
         if (result.code === "UNAUTHENTICATED") {
           setIsOpen(false);
@@ -68,7 +72,7 @@ export default function ReportHostButton({ target, name }: ReportHostButtonProps
         aria-haspopup="dialog"
         onClick={() => setIsOpen(true)}
       >
-        {t("button")}
+        {label ?? t("button")}
       </Button>
       <Dialog
         isOpen={isOpen}
@@ -92,7 +96,7 @@ export default function ReportHostButton({ target, name }: ReportHostButtonProps
             helper={t("noteHelp", { min: MIN_REPORT_LENGTH })}
             error={showErrors && tooShort ? t("noteHelp", { min: MIN_REPORT_LENGTH }) : undefined}
             rows={5}
-            maxLength={2000}
+            maxLength={1800}
             showCount
             value={note}
             onChange={(e) => setNote(e.target.value)}

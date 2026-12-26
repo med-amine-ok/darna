@@ -41,9 +41,8 @@
   "cleaningFee": "رسوم التنظيف",
   "serviceFee": "رسوم خدمة BLADUS",
   "taxes": "الضرائب",
-  "youWontBeCharged": "لن يتم تحصيل أي مبالغ منك الآن",
+  "youWontBeCharged": "لا تدفع شيئا على BLADUS. تدفع للمضيف مباشرة.",
   "reportListing": "الإبلاغ عن هذا الإعلان",
-  "reportSuccess": "شكراً لك! سيقوم فريق الثقة والأمان لدينا بمراجعة هذا الإعلان.",
   "priceSuffix": {
     "night": "/ الليلة",
     "day": "/ اليوم",
@@ -213,13 +212,13 @@
   "minimumNights": "{count, plural, =1 {الحد الأدنى ليلة واحدة.} =2 {الحد الأدنى ليلتان.} few {الحد الأدنى # ليالٍ.} many {الحد الأدنى # ليلة.} other {الحد الأدنى # ليلة.}}",
   "bookAhead": "{count, plural, =1 {احجز قبل يوم واحد على الأقل.} =2 {احجز قبل يومين على الأقل.} few {احجز قبل # أيام على الأقل.} many {احجز قبل # يوماً على الأقل.} other {احجز قبل # يوم على الأقل.}}",
   "hostApprovalRequired": "يتطلب موافقة المضيف",
-  "hostApprovalDesc": "لن يتم خصم أي مبلغ الآن. يراجع المضيف طلبك ويرد خلال 24 ساعة.",
+  "hostApprovalDesc": "لا تدفع شيئا الآن. أمام المضيف 24 ساعة للرد، ثم ينتهي الطلب.",
   "instantConfirmation": "تأكيد فوري متاح",
   "noteToHost": "رسالة إلى المضيف (اختياري)",
   "noteToHostHint": "غرض الرحلة / موعد الوصول",
   "noteToHostPlaceholder": "السلام عليكم! عرّف بنفسك أو شارك موعد وصولك المتوقع…",
   "requestToBook": "طلب الحجز",
-  "freeCancelNoResponse": "إلغاء مجاني إذا لم يرد المضيف خلال 24 ساعة",
+  "freeCancelNoResponse": "إذا لم يرد المضيف في الوقت المحدد، ينتهي الطلب دون أي تكلفة.",
   "request": "طلب",
   "requestBooking": "طلب حجز",
   "confirmReservation": "تأكيد الحجز",
@@ -263,34 +262,17 @@
     "selectRoomNamed": "اختيار {name}",
     "aboutProperty": "عن هذا المكان",
     "defaultDescription": "عِش الضيافة الجزائرية الأصيلة في {title}. يقع في موقع مميز في {city}، ويوفر إقامة راقية وخدمات مخصصة للضيوف ووصولاً سهلاً إلى المعالم المحلية.",
-    "highlights": {
-      "frontDesk": {
-        "title": "استقبال على مدار الساعة",
-        "desc": "خدمة الكونسيرج متاحة ليلاً ونهاراً"
-      },
-      "licensing": {
-        "title": "ترخيص رسمي",
-        "desc": "منشأة تجارية مسجّلة (CNRC)"
-      },
-      "fiberWifi": {
-        "title": "واي فاي بالألياف البصرية",
-        "desc": "سرعة عالية في كل الغرف"
-      }
-    },
     "whatOffers": "ما يقدّمه هذا المكان",
     "whatOffersDesc": "مرافق وخدمات متاحة لجميع الضيوف",
     "policiesTitle": "سياسات المكان وقواعده",
     "checkInOut": "الوصول والمغادرة",
     "checkOutUntil": "المغادرة حتى {time}",
-    "keycardReception": "استقبال بالبطاقة على مدار الساعة للوصول المتأخر",
     "curfewTitle": "سياسة حظر التجول",
     "curfewDesc": "لا يوجد حظر تجول · دخول بالبطاقة على مدار الساعة للضيوف المسجلين.",
     "agePolicyTitle": "سياسة الضيوف والسن",
     "agePolicyDesc": "جميع الأعمار مرحب بها في الغرف الخاصة؛ الحد الأدنى للسن 18 عاماً في المهاجع المشتركة.",
     "managedBy": "يديره {name}",
-    "hostMeta": "مضيف ضيافة على BLADUS · يرد خلال ساعة",
     "identityVerified": "هوية موثّقة",
-    "licensedPartner": "شريك ضيافة مرخّص",
     "metrics": {
       "cleanliness": "النظافة",
       "staff": "الطاقم والاستقبال",
@@ -314,7 +296,7 @@
     "specialRequestsPlaceholder": "موعد الوصول المتوقع أو تفضيلات الغرفة…",
     "requestToBookRoom": "طلب حجز الغرفة",
     "reserveNamed": "حجز {name}",
-    "notChargedUntilConfirmed": "لن يتم خصم أي مبلغ حتى تأكيد الحجز",
+    "notChargedUntilConfirmed": "لا تدفع شيئا على BLADUS. تدفع للمنشأة مباشرة بعد تأكيد الحجز.",
     "rateBreakdown": "{rate} × {units} × {nights}",
     "reportProperty": "الإبلاغ عن هذا المكان",
     "similarStays": "إقامات وفنادق مشابهة في الجزائر",
@@ -344,7 +326,7 @@
     "confirmedTitle": "تم تأكيد حجزك",
     "requestTitle": "تم إرسال الطلب",
     "confirmedDesc": "كل شيء جاهز. ستجد التفاصيل ووسيلة التواصل مع مضيفك في رحلاتك.",
-    "requestDesc": "يرد المضيف عادة خلال 24 ساعة. سنعلمك فور رده، ولن يُخصم أي مبلغ قبل ذلك.",
+    "requestDesc": "أمام المضيف وقت محدود للرد، عادة 24 ساعة. سنُعلمك فور رده، ولا تدفع شيئا قبل ذلك.",
     "statusInstant": "مؤكد",
     "statusRequest": "بانتظار الموافقة",
     "dates": "التواريخ",
@@ -439,5 +421,27 @@
     "timeRange": "من {start} إلى {end}",
     "startsAt": "يبدأ على الساعة {start}",
     "mapLabel": "خريطة نقطة اللقاء"
-  }
+  },
+  "reportHost": {
+    "button": "الإبلاغ عن المضيف",
+    "title": "الإبلاغ عن {name}",
+    "description": "يصل بلاغك إلى فريق BLADUS، ولا يتم إعلام المضيف.",
+    "reasonLabel": "السبب",
+    "reasonPlaceholder": "اختر سبباً",
+    "reasonRequired": "اختر سبباً.",
+    "reasons": {
+      "scam": "احتيال أو نصب",
+      "fake_profile": "ملف أو هوية مزيفة",
+      "misconduct": "سلوك مسيء أو غير لائق",
+      "discrimination": "تمييز",
+      "unsafe": "خطر على الضيوف",
+      "other": "سبب آخر"
+    },
+    "noteLabel": "صف المشكلة",
+    "noteHelp": "{min} أحرف على الأقل.",
+    "cancel": "إلغاء",
+    "submit": "إرسال البلاغ",
+    "success": "تم إرسال بلاغك إلى فريق BLADUS."
+  },
+  "plusCleaningFee": "بالإضافة إلى {amount} للتنظيف لكل إقامة"
 }

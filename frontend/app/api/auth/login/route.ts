@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       return res;
     }
 
-    const user = await startSession(answer.session_token);
+    const user = await startSession(answer.session_token, { remember: body?.remember !== false });
     if (!user) {
       return NextResponse.json(actionFail("INVALID_CREDENTIALS"), { status: 401 });
     }

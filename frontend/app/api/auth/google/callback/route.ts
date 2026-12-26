@@ -1,3 +1,4 @@
+import { LEGAL_VERSION } from "@/lib/legal";
 import { NextRequest, NextResponse } from "next/server";
 import { ApiError, api } from "@/lib/api/client";
 import { MFA_PENDING_COOKIE, MFA_PENDING_MAX_AGE_SECONDS } from "@/lib/api/account";
@@ -13,9 +14,6 @@ import { sessionCookieOptions } from "@/lib/auth/session-token";
 import { startSession } from "@/lib/server/session";
 
 export const dynamic = "force-dynamic";
-
-/** Terms version accepted by continuing with Google (the button shows the notice). */
-const TERMS_VERSION = "2026-11";
 
 /** Backend error codes the login page explains; anything else is a generic Google failure. */
 const KNOWN_ERRORS = new Set([
@@ -70,7 +68,8 @@ export async function GET(request: NextRequest) {
         code,
         code_verifier: flow.verifier,
         redirect_uri: googleCallbackUrl(request),
-        accept_terms_version: TERMS_VERSION,
+        // The notice under the Google button links to both texts.
+        accept_terms_version: LEGAL_VERSION,
         locale,
       },
     });

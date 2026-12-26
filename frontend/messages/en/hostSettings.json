@@ -20,7 +20,7 @@
   },
   "payouts": {
     "title": "Algerian payout accounts (DZD)",
-    "description": "Earnings are paid out automatically in Algerian dinars (DZD) 24 hours after guest check-in.",
+    "description": "Your guests pay you directly. BLADUS does not send payouts: these accounts are only kept on file.",
     "add": "Add payout method",
     "badgeCcp": "CCP",
     "badgeRib": "RIB",

@@ -10,6 +10,7 @@ from django.core import mail
 from apps.core import outbox
 from apps.core.models import OutboxMessage
 from apps.notifications import services
+from apps.notifications.catalogue import KINDS
 from apps.notifications.models import DeliveryLog, Notification
 from conftest import client_for, make_user
 
@@ -109,3 +110,49 @@ def test_unknown_kind_is_a_programming_error(user):
     """A typo in a kind fails loudly instead of creating an empty notification."""
     with pytest.raises(ValueError):
         services.notify(user, "booking.typo")
+
+
+UNSUBSCRIBE = "/api/v1/notifications/unsubscribe"
+
+
+def _email_for(user, kind):
+    """Deliver one email of ``kind`` to ``user`` and return it."""
+    mail.outbox.clear()
+    notification = services.notify(user, kind, params={"title": "X"}, external=False)
+    services.deliver_handler({"notification_id": str(notification.id), "channel": "email"})
+    return mail.outbox[0]
+
+
+def test_optional_email_has_unsubscribe_link_and_critical_has_none(user):
+    """Optional kinds carry the link and the one-click headers; critical ones carry neither."""
+    optional = _email_for(user, "booking.completed")
+    assert "/unsubscribe?token=" in optional.body
+    assert optional.extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
+    assert "/api/unsubscribe?token=" in optional.extra_headers["List-Unsubscribe"]
+    critical = _email_for(user, "booking.confirmed")
+    assert "unsubscribe" not in critical.body and not critical.extra_headers
+
+
+def test_unsubscribe_one_kind_without_signing_in(api, user):
+    """The link stops that kind only, and using it twice is fine."""
+    token = services.unsubscribe_token(user, "booking.completed")
+    for _ in range(2):
+        assert api.post(UNSUBSCRIBE, {"token": token}).status_code == 204
+    assert services.channel_enabled(user, "booking.completed", "email") is False
+    assert services.channel_enabled(user, "booking.request_sent", "email") is True
+
+
+def test_unsubscribe_all_keeps_critical_emails(api, user):
+    """``all`` stops every optional email; booking confirmations still go out (BR-PRV-03)."""
+    token = services.unsubscribe_token(user, "booking.completed")
+    assert api.post(UNSUBSCRIBE, {"token": token, "all": True}, format="json").status_code == 204
+    for kind in KINDS:
+        assert services.channel_enabled(user, kind, "email") is KINDS[kind].critical, kind
+
+
+def test_unsubscribe_refuses_a_changed_token(api, user):
+    """A token edited by hand changes nothing."""
+    token = services.unsubscribe_token(user, "booking.completed")
+    response = api.post(UNSUBSCRIBE, {"token": token[:-2] + "xx"})
+    assert response.status_code == 400 and response.data["code"] == "invalid_token"
+    assert services.channel_enabled(user, "booking.completed", "email") is True

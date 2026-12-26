@@ -100,7 +100,7 @@
     "verifiedHost": "Verified host",
     "verifiedTraveler": "Verified traveler",
     "confirmedInfo": "Confirmed information",
-    "identityVerified": "Identity verified with an Algerian ID",
+    "identityVerified": "Identity verified",
     "emailConfirmed": "Email address confirmed",
     "phoneVerified": "Phone number verified",
     "yearsHosting": "Years hosting",
@@ -162,26 +162,5 @@
     "cancel": "Cancel",
     "saved": "Your profile link was updated.",
     "shareTitle": "My BLADUS profile"
-  },
-  "reportHost": {
-    "button": "Report host",
-    "title": "Report {name}",
-    "description": "Your report goes to the BLADUS team. The host is not told.",
-    "reasonLabel": "Reason",
-    "reasonPlaceholder": "Choose a reason",
-    "reasonRequired": "Choose a reason.",
-    "reasons": {
-      "scam": "Scam or fraud",
-      "fake_profile": "Fake profile or identity",
-      "misconduct": "Rude or inappropriate behaviour",
-      "discrimination": "Discrimination",
-      "unsafe": "Unsafe for guests",
-      "other": "Other reason"
-    },
-    "noteLabel": "Describe the problem",
-    "noteHelp": "At least {min} characters.",
-    "cancel": "Cancel",
-    "submit": "Send report",
-    "success": "Your report was sent to the BLADUS team."
   }
 }

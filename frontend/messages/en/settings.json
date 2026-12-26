@@ -105,7 +105,7 @@
   },
   "payments": {
     "title": "Payments & payouts",
-    "description": "Manage your Algerian CIB / Edahabia cards and host bank payout accounts",
+    "description": "How payments work between guests and hosts",
     "savedMethods": "Saved payment methods",
     "addMethod": "Add method",
     "addMethodSoon": "Adding a payment card is coming soon.",
@@ -163,9 +163,9 @@
     "description": "Control your public visibility and export your BLADUS account history",
     "searchIndexing": "Search engine listing",
     "searchIndexingDescription": "Allow search engines to index your public host profile",
-    "downloadData": "Download your personal data",
-    "downloadDataDescription": "Get a copy of your bookings, reviews and messages",
-    "exportZip": "Export ZIP",
+    "downloadData": "Get a copy of your personal data",
+    "downloadDataDescription": "Ask for your bookings, reviews and messages. We answer within 30 days.",
+    "exportZip": "Request my data",
     "exportRequested": "Request sent. We will send you a copy of your data within 30 days."
   },
   "work": {

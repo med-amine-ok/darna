@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     }
 
     const token = answer.session_token || pending;
-    const user = answer.status === "authenticated" ? await startSession(token) : null;
+    const user = answer.status === "authenticated" ? await startSession(token, { remember: body?.remember !== false }) : null;
     if (!user) return NextResponse.json(actionFail("INVALID_CODE"), { status: 400 });
 
     const res = NextResponse.json({

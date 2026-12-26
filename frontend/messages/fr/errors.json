@@ -128,7 +128,8 @@
     "REVIEW_NOT_ALLOWED": "Vous pouvez évaluer un séjour une fois terminé, pendant 14 jours.",
     "REVIEW_EXISTS": "Vous avez déjà évalué ce séjour.",
     "ALREADY_REPORTED": "Vous avez déjà signalé cet hôte aujourd'hui.",
-    "CANNOT_REPORT_SELF": "Vous ne pouvez pas vous signaler vous-même ni votre équipe."
+    "CANNOT_REPORT_SELF": "Vous ne pouvez pas vous signaler vous-même ni votre équipe.",
+    "TERMS_REQUIRED": "Acceptez les Conditions d'utilisation pour créer votre compte."
   },
   "errorEyebrow": "Erreur inattendue",
   "errorReference": "Référence :",

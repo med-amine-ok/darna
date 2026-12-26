@@ -12,6 +12,8 @@ import { AnimatedNumber, Banner, Button, Select, Sheet, Textarea } from "@/compo
 import BookingSuccessDialog, { type BookingSummaryRow } from "./detail/BookingSuccessDialog";
 import MobileBookingBar from "./detail/MobileBookingBar";
 import NoGuestFees from "./detail/NoGuestFees";
+import LegalText from "@/components/legal/LegalText";
+import ReportHostButton from "@/components/profile/ReportHostButton";
 import MessageButton from "@/components/messages/MessageButton";
 import { useLoginModal } from "@/hook/useLoginModal";
 import { createBookingAction } from "@/app/actions/bookings";
@@ -36,7 +38,7 @@ import {
   type DateKey,
 } from "@/lib/booking/dates";
 import { toast } from "react-toastify";
-import { BrandStarIcon, BrandFlagIcon, BrandClockIcon } from "@/components/icons";
+import { BrandStarIcon, BrandClockIcon } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { formatNumber, formatRating } from "@/lib/i18n/date-locale";
@@ -360,7 +362,7 @@ export default function ListingReservation({
               <span className="text-body text-primary-500">{periodLabel}</span>
             </p>
             <p className="mt-1.5 text-meta text-primary-500 tabular-nums">
-              {t("noFeesShort")} · {durationLabel}
+              {quote.cleaningFee > 0 ? t("plusCleaningFee", { amount: money(quote.cleaningFee) }) : t("noFeesShort")} · {durationLabel}
             </p>
           </div>
           <div className="text-meta font-semibold text-primary-800 flex items-center gap-1 tabular-nums pt-1">
@@ -481,6 +483,9 @@ export default function ListingReservation({
           {isRequestToBook ? t("requestToBook") : t("reserve")}
         </Button>
 
+        <p className="text-center text-meta text-primary-600">
+          <LegalText id="booking" />
+        </p>
         <p className="text-center text-meta text-primary-500">
           {isRequestToBook ? t("freeCancelNoResponse") : t("youWontBeCharged")}
         </p>
@@ -497,23 +502,23 @@ export default function ListingReservation({
           </div>
         </div>
 
-        <div className="pt-1 text-center">
-          <button
-            type="button"
-            onClick={() => toast.info(t("reportSuccess"))}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-2 text-meta text-primary-500 hover:text-primary-900 transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-600"
-          >
-            <BrandFlagIcon size={14} strokeWidth={1.8} />
-            <span>{t("reportListing")}</span>
-          </button>
-        </div>
+        {listing.hostAccountId && (
+          <div className="pt-1 text-center">
+            <ReportHostButton
+              target={{ hostAccountId: listing.hostAccountId }}
+              name={listing.title}
+              about={`${listing.title}, /listings/${listing.id}`}
+              label={t("reportListing")}
+            />
+          </div>
+        )}
       </div>
 
       {/* 2. Phones and tablets: sticky bottom bar + booking sheet */}
       <MobileBookingBar
         price={money(listing.price)}
         priceSuffix={periodLabel}
-        detail={`${t("noFeesShort")} · ${datesLabel}`}
+        detail={`${quote.cleaningFee > 0 ? t("plusCleaningFee", { amount: money(quote.cleaningFee) }) : t("noFeesShort")} · ${datesLabel}`}
         detailLabel={t("editDates", { dates: datesLabel })}
         ctaLabel={isRequestToBook ? t("request") : t("reserve")}
         onCta={() => setIsMobileSheetOpen(true)}
@@ -528,6 +533,10 @@ export default function ListingReservation({
         size="lg"
         bodyClassName="space-y-5"
         footer={
+          <div className="space-y-2">
+            <p className="text-meta text-primary-600">
+              <LegalText id="booking" />
+            </p>
           <div className="flex items-center justify-between gap-4">
             <p className="min-w-0">
               <AnimatedNumber value={quote.total} format={quoted} className="block font-semibold text-title text-primary-900 tabular-nums" />
@@ -538,6 +547,7 @@ export default function ListingReservation({
             <Button size="lg" onClick={handleReserve} loading={isLoading} disabled={!canReserve} className="shrink-0">
               {isRequestToBook ? t("submitBookingRequest") : t("completeReservation")}
             </Button>
+          </div>
           </div>
         }
       >

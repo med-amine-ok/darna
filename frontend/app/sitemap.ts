@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { locales } from "@/i18n";
+import { LEGAL_PATHS, LEGAL_UPDATED } from "@/lib/legal";
 import { SITE_URL } from "@/lib/site";
 import { getListings } from "@/lib/data/listings";
 import { getTrips } from "@/lib/data/trips";
@@ -33,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("", 1),
     entry("/search", 0.8),
     entry("/help", 0.3),
+    ...Object.values(LEGAL_PATHS).map((path) => entry(path, 0.2, LEGAL_UPDATED)),
     ...listings.map((l) => entry(`/listings/${l.id}`, 0.7, l.createdAt || undefined)),
     ...trips.map((t) => entry(`/trips/${t.slug || t.id}`, 0.6, t.createdAt || undefined)),
     ...organizations.map((o) => entry(`${ORG_PROFILE_PATH[o.business_category]}/${encodeURIComponent(o.slug)}`, 0.5)),

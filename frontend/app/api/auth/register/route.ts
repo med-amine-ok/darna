@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { api, ApiError } from "@/lib/api/client";
 import type { ApiSession } from "@/lib/api/account";
+import { LEGAL_VERSION } from "@/lib/legal";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password-rules";
 import { actionFail } from "@/lib/action-result";
 import { startSession } from "@/lib/server/session";
@@ -22,6 +23,10 @@ export async function POST(request: NextRequest) {
     if (!email || !password) {
       return NextResponse.json(actionFail("INVALID_REGISTRATION"), { status: 400 });
     }
+    // The consent recorded below must be one the person really gave (unticked box in the form).
+    if (body?.acceptTerms !== true) {
+      return NextResponse.json(actionFail("TERMS_REQUIRED"), { status: 400 });
+    }
     if (password.length < MIN_PASSWORD_LENGTH) {
       return NextResponse.json(actionFail("PASSWORD_TOO_SHORT", { min: MIN_PASSWORD_LENGTH }), { status: 400 });
     }
@@ -37,7 +42,7 @@ export async function POST(request: NextRequest) {
           first_name: firstName ?? "",
           last_name: rest.join(" "),
           locale: request.cookies.get("NEXT_LOCALE")?.value ?? "fr",
-          accept_terms_version: "2026-11",
+          accept_terms_version: LEGAL_VERSION,
         },
       });
     } catch (error) {

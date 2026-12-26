@@ -1,6 +1,6 @@
 import "server-only";
 import type { Listing, Reservation, ReservationStatus, Trip } from "@/types";
-import { api, apiAll, apiOrNull, newIdempotencyKey } from "@/lib/api/client";
+import { ApiError, api, apiAll, apiOrNull, newIdempotencyKey } from "@/lib/api/client";
 import {
   toCancellationPreview,
   toRefund,
@@ -222,7 +222,13 @@ export interface QuoteRequest {
 }
 
 export async function createQuote(body: QuoteRequest, model?: PricingModel): Promise<ServerQuote> {
-  const quote = await api<ApiQuote>("/quotes", { method: "POST", body });
+  const quote = await api<ApiQuote>("/quotes", { method: "POST", body }).catch((error) => {
+    // Prices are public: an expired sign-in must not hide the total.
+    if (error instanceof ApiError && error.status === 401) {
+      return api<ApiQuote>("/quotes", { method: "POST", body, anonymous: true });
+    }
+    throw error;
+  });
   return toServerQuote(quote, model);
 }
 

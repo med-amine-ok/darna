@@ -11,6 +11,8 @@ import { usePathname, Link } from "@/navigation";
 import { Accordion, cn } from "@/components/ui";
 import { POPULAR_DESTINATIONS } from "@/components/search/destinations";
 import { BrandArrowRightIcon, BrandGlobeIcon, BrandCashIcon } from "@/components/icons";
+import { CookieSettingsButton } from "@/components/legal/CookieConsent";
+import { LEGAL_PATHS } from "@/lib/legal";
 import { locales, type Locale } from "@/i18n";
 
 const linkFocus =
@@ -58,10 +60,8 @@ export default function Footer() {
       title: t("support"),
       links: [
         { label: t("helpCenter"), href: "/help" },
-        { label: t("darnaCover"), href: "/help" },
-        { label: t("antiDiscrimination"), href: "/help" },
-        { label: t("accessibility"), href: "/help" },
-        { label: t("cancellation"), href: "/help" },
+        { label: t("cancellation"), href: LEGAL_PATHS.refunds },
+        { label: t("antiDiscrimination"), href: `${LEGAL_PATHS.terms}#respect` },
       ],
     },
     {
@@ -79,8 +79,8 @@ export default function Footer() {
       id: "about",
       title: t("about"),
       links: [
-        { label: t("aboutDarna"), href: "/help" },
-        { label: t("emergency"), href: "/help" },
+        { label: t("aboutDarna"), href: `${LEGAL_PATHS.terms}#role` },
+        { label: t("companyDetails"), href: `${LEGAL_PATHS.terms}#operator` },
       ],
     },
   ];
@@ -188,9 +188,10 @@ export default function Footer() {
             <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 md:justify-start">
               <li>{t("copyright", { year: new Date().getFullYear() })}</li>
               {[
-                { label: t("privacy"), href: "/help" },
-                { label: t("terms"), href: "/help" },
-                { label: t("companyDetails"), href: "/help" },
+                { label: t("privacy"), href: LEGAL_PATHS.privacy },
+                { label: t("terms"), href: LEGAL_PATHS.terms },
+                { label: t("refunds"), href: LEGAL_PATHS.refunds },
+                { label: t("cookies"), href: LEGAL_PATHS.cookies },
               ].map((l) => (
                 <li key={l.label} className="flex items-center gap-3">
                   <span aria-hidden="true">·</span>
@@ -199,6 +200,12 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li className="flex items-center gap-3">
+                <span aria-hidden="true">·</span>
+                <CookieSettingsButton className={cn("hover:text-primary-900 hover:underline underline-offset-4", linkFocus)}>
+                  {t("cookieSettings")}
+                </CookieSettingsButton>
+              </li>
               <li className="flex items-center gap-3">
                 <span aria-hidden="true">·</span>
                 <a href="/sitemap.xml" className={cn("hover:text-primary-900 hover:underline underline-offset-4", linkFocus)}>

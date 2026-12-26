@@ -1,0 +1,42 @@
+{
+  "updated": "Last updated: {date}",
+  "contents": "On this page",
+  "related": "See also",
+  "company": {
+    "legalName": "Company",
+    "address": "Address",
+    "rc": "Commercial register (RC)",
+    "nif": "Tax number (NIF)",
+    "phone": "Phone"
+  },
+  "consent": {
+    "title": "Your cookie choice",
+    "body": "We use cookies the site needs to work. With your agreement, we also measure how fast pages load. No advertising.",
+    "policy": "Cookie policy",
+    "refuse": "Refuse",
+    "accept": "Accept",
+    "currentAll": "Current choice: measurement accepted.",
+    "currentNecessary": "Current choice: necessary cookies only.",
+    "change": "Change my choice"
+  },
+  "notice": {
+    "newTab": "opens in a new tab",
+    "signup": "I am 18 or older and I accept the <terms>Terms of service</terms>. I have read the <privacy>Privacy policy</privacy>.",
+    "google": "If you create an account with Google, you confirm you are 18 or older and accept the <terms>Terms of service</terms>. See the <privacy>Privacy policy</privacy>.",
+    "booking": "By booking, you accept the <terms>Terms of service</terms> and the <refunds>Refund policy</refunds>.",
+    "host": "By sending your application, you accept the <terms>Terms of service</terms>, including the host rules. Your documents are used only to verify you, as the <privacy>Privacy policy</privacy> explains.",
+    "contact": "We use what you write only to answer you. See the <privacy>Privacy policy</privacy>."
+  },
+  "unsubscribe": {
+    "metaTitle": "Unsubscribe from emails",
+    "title": "Stop these emails?",
+    "body": "Choose what you no longer want to receive. You will still get emails about your bookings, refunds and account security.",
+    "one": "Stop this type of email",
+    "all": "Stop all optional emails",
+    "doneTitle": "Done, you are unsubscribed",
+    "doneBody": "Your choice applies from now on. You can change it at any time in your notification preferences.",
+    "preferences": "Notification preferences",
+    "invalid": "This link is not valid. Open your notification preferences to choose your emails.",
+    "failed": "We could not save your choice. Please try again."
+  }
+}

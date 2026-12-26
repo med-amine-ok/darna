@@ -49,6 +49,7 @@ import { allowedOffersFor } from "@/lib/host-types";
 import { useLoginModal } from "@/hook/useLoginModal";
 import Counter from "@/components/inputs/Counter";
 import { toast } from "react-toastify";
+import LegalText from "@/components/legal/LegalText";
 import ConfirmDialog from "@/components/models/ConfirmDialog";
 import { getOnboardingSteps } from "@/lib/onboarding-config";
 import type { HostType, OnboardingStepConfig } from "@/types";
@@ -1868,6 +1869,15 @@ export default function BecomeHostFlow({
     </div>
   );
 
+  /** The step whose button sends the application. */
+  const isSubmitStep = isHotelFlow
+    ? hotelStep >= HOTEL_STEPS
+    : isHostelFlow
+      ? hostelStep >= HOSTEL_STEPS
+      : isAgencyFlow
+        ? agencyStep >= AGENCY_STEPS
+        : isSoloFlow && soloStep >= SOLO_STEPS;
+
   const primaryAction = (() => {
     if (isHotelFlow) {
       return hotelStep < HOTEL_STEPS
@@ -3356,6 +3366,12 @@ export default function BecomeHostFlow({
               >
                 <BrandAlertCircleIcon size={16} aria-hidden="true" className="mt-0.5 shrink-0" />
                 <span>{stepError.message}</span>
+              </p>
+            )}
+            {/* Sending an application is also accepting the host rules. */}
+            {!isCreate && isSubmitStep && (
+              <p className="text-meta text-primary-600">
+                <LegalText id="host" />
               </p>
             )}
             <div className="flex min-h-[3rem] items-center justify-between gap-3">

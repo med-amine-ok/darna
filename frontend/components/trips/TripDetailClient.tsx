@@ -42,6 +42,7 @@ import PhotoLightbox from "@/components/listing/PhotoLightbox";
 import Timeline from "@/components/listing/detail/Timeline";
 import { tripTypeLabel } from "@/lib/catalog-types";
 import MobileBookingBar from "@/components/listing/detail/MobileBookingBar";
+import LegalText from "@/components/legal/LegalText";
 import BookingSuccessDialog, { type BookingSummaryRow } from "@/components/listing/detail/BookingSuccessDialog";
 
 function MapLoading() {
@@ -118,7 +119,7 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
   const { quote: serverQuote, loading: quoteLoading, error: quoteError } = useServerQuote(selection);
   const validationError = rulesError ?? quoteError;
   const isRequest = serverQuote ? serverQuote.approvalMode === "request" : isRequestFallback;
-  const quote = serverQuote ?? { subtotal: 0, total: 0 };
+  const quote = serverQuote ?? { subtotal: 0, discount: 0, cleaningFee: 0, taxes: 0, total: 0 };
   const canBook = Boolean(serverQuote) && !validationError && !quoteLoading;
   const quoted = (amount: number) => (serverQuote ? formatDzd(amount) : quoteLoading ? "…" : "–");
   const validationMessage = validationError ? errorText(validationError) : null;
@@ -276,6 +277,24 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
           <span>{t("detail.priceTimesTravelers", { price: formatDzd(trip.pricePerPerson), count: guestCount })}</span>
           <AnimatedNumber value={quote.subtotal} format={quoted} className="tabular-nums shrink-0" />
         </div>
+        {quote.discount > 0 && (
+          <div className="flex justify-between gap-4">
+            <span>{t("detail.discount")}</span>
+            <span className="tabular-nums shrink-0">−{formatDzd(quote.discount)}</span>
+          </div>
+        )}
+        {quote.cleaningFee > 0 && (
+          <div className="flex justify-between gap-4">
+            <span>{t("detail.extraFees")}</span>
+            <span className="tabular-nums shrink-0">{formatDzd(quote.cleaningFee)}</span>
+          </div>
+        )}
+        {quote.taxes > 0 && (
+          <div className="flex justify-between gap-4">
+            <span>{t("detail.taxes")}</span>
+            <span className="tabular-nums shrink-0">{formatDzd(quote.taxes)}</span>
+          </div>
+        )}
         <div className="flex justify-between gap-4">
           <span>{t("detail.platformFee")}</span>
           <span className="font-semibold text-secondary-700">{t("detail.platformFeeFree", { amount: formatDzd(0) })}</span>
@@ -650,6 +669,9 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
               >
                 {ctaLabel}
               </Button>
+              <p className="text-center text-meta text-primary-600">
+                <LegalText id="booking" />
+              </p>
               <p className="text-center text-meta text-primary-500 flex items-center justify-center gap-1.5">
                 <BrandClockIcon size={14} aria-hidden="true" />
                 {t("detail.noChargeNote")}
@@ -679,6 +701,10 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
         size="lg"
         bodyClassName="space-y-6"
         footer={
+          <div className="space-y-2">
+            <p className="text-meta text-primary-600">
+              <LegalText id="booking" />
+            </p>
           <div className="flex items-center justify-between gap-4">
             <p className="min-w-0">
               <AnimatedNumber value={quote.total} format={quoted} className="block font-semibold text-title text-primary-900 tabular-nums" />
@@ -687,6 +713,7 @@ export default function TripDetailClient({ trip, currentUser, seatsSold, today }
             <Button size="lg" variant={isRequest ? "primary" : "confirm"} onClick={handleBookTrip} loading={isBooking} disabled={!canBook} className="shrink-0">
               {ctaLabel}
             </Button>
+          </div>
           </div>
         }
       >

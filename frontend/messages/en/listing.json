@@ -41,9 +41,8 @@
   "cleaningFee": "Cleaning fee",
   "serviceFee": "BLADUS service fee",
   "taxes": "Taxes",
-  "youWontBeCharged": "You won't be charged yet",
+  "youWontBeCharged": "Nothing to pay on BLADUS. You pay the host directly.",
   "reportListing": "Report this listing",
-  "reportSuccess": "Thank you! Our trust and safety team will review this listing.",
   "priceSuffix": {
     "night": "/ night",
     "day": "/ day",
@@ -213,13 +212,13 @@
   "minimumNights": "{count, plural, one {Minimum # night.} other {Minimum # nights.}}",
   "bookAhead": "{count, plural, one {Book at least # day ahead.} other {Book at least # days ahead.}}",
   "hostApprovalRequired": "Host approval required",
-  "hostApprovalDesc": "You won't be charged yet. The host reviews and responds within 24 hours.",
+  "hostApprovalDesc": "Nothing to pay now. The host has 24 hours to answer, then the request expires.",
   "instantConfirmation": "Instant confirmation available",
   "noteToHost": "Note to host (optional)",
   "noteToHostHint": "Trip purpose / arrival",
   "noteToHostPlaceholder": "Salam! Introduce yourself or share your estimated arrival time…",
   "requestToBook": "Request to book",
-  "freeCancelNoResponse": "Free cancellation if the host doesn't respond within 24h",
+  "freeCancelNoResponse": "If the host does not answer in time, the request expires at no cost.",
   "request": "Request",
   "requestBooking": "Request booking",
   "confirmReservation": "Confirm reservation",
@@ -263,34 +262,17 @@
     "selectRoomNamed": "Select {name}",
     "aboutProperty": "About this property",
     "defaultDescription": "Experience authentic Algerian hospitality at {title}. Conveniently located in {city}, offering refined accommodation, dedicated guest services and easy access to local attractions.",
-    "highlights": {
-      "frontDesk": {
-        "title": "24/7 front desk",
-        "desc": "Concierge on duty day and night"
-      },
-      "licensing": {
-        "title": "Officially licensed",
-        "desc": "Registered (CNRC) commercial property"
-      },
-      "fiberWifi": {
-        "title": "Fiber-optic Wi-Fi",
-        "desc": "High speed in every room"
-      }
-    },
     "whatOffers": "What this property offers",
     "whatOffersDesc": "Property-wide facilities and services available to all guests",
     "policiesTitle": "Property policies & house rules",
     "checkInOut": "Check-in & check-out",
     "checkOutUntil": "Check-out until {time}",
-    "keycardReception": "24/7 keycard reception for late arrivals",
     "curfewTitle": "Curfew policy",
     "curfewDesc": "No curfew · 24h keycard access for registered guests.",
     "agePolicyTitle": "Guest & age policy",
     "agePolicyDesc": "All ages welcome in private rooms; minimum age 18 in shared dormitories.",
     "managedBy": "Managed by {name}",
-    "hostMeta": "Hospitality host on BLADUS · Responds within an hour",
     "identityVerified": "Identity verified",
-    "licensedPartner": "Licensed hospitality partner",
     "metrics": {
       "cleanliness": "Cleanliness",
       "staff": "Staff & reception",
@@ -314,7 +296,7 @@
     "specialRequestsPlaceholder": "Estimated check-in time or room preferences…",
     "requestToBookRoom": "Request to book room",
     "reserveNamed": "Reserve {name}",
-    "notChargedUntilConfirmed": "You won't be charged until the booking is confirmed",
+    "notChargedUntilConfirmed": "Nothing to pay on BLADUS. You pay the property directly once the booking is confirmed.",
     "rateBreakdown": "{rate} × {units} × {nights}",
     "reportProperty": "Report this property",
     "similarStays": "Similar stays & hotels in Algeria",
@@ -344,7 +326,7 @@
     "confirmedTitle": "Your booking is confirmed",
     "requestTitle": "Request sent",
     "confirmedDesc": "Everything is set. You will find the details and your host's contact in your trips.",
-    "requestDesc": "The host usually replies within 24 hours. We will notify you as soon as they respond, and you are not charged until then.",
+    "requestDesc": "The host has a limited time to answer, normally 24 hours. We will notify you as soon as they respond. There is nothing to pay until then.",
     "statusInstant": "Confirmed",
     "statusRequest": "Awaiting approval",
     "dates": "Dates",
@@ -439,5 +421,27 @@
     "timeRange": "{start} to {end}",
     "startsAt": "Starts at {start}",
     "mapLabel": "Map of the meeting point"
-  }
+  },
+  "reportHost": {
+    "button": "Report host",
+    "title": "Report {name}",
+    "description": "Your report goes to the BLADUS team. The host is not told.",
+    "reasonLabel": "Reason",
+    "reasonPlaceholder": "Choose a reason",
+    "reasonRequired": "Choose a reason.",
+    "reasons": {
+      "scam": "Scam or fraud",
+      "fake_profile": "Fake profile or identity",
+      "misconduct": "Rude or inappropriate behaviour",
+      "discrimination": "Discrimination",
+      "unsafe": "Unsafe for guests",
+      "other": "Other reason"
+    },
+    "noteLabel": "Describe the problem",
+    "noteHelp": "At least {min} characters.",
+    "cancel": "Cancel",
+    "submit": "Send report",
+    "success": "Your report was sent to the BLADUS team."
+  },
+  "plusCleaningFee": "plus {amount} cleaning fee per stay"
 }
